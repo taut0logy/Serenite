@@ -9,13 +9,14 @@ export interface MailSender {
   send(m: OutgoingMail): Promise<{ messageId: string }>;
 }
 
+// message is safe to log; detail may quote addresses and only goes to the delivery record.
 export class MailError extends Error {
   constructor(
     message: string,
     readonly permanent: boolean,
-    options?: ErrorOptions,
+    readonly detail?: string,
   ) {
-    super(message, options);
+    super(message);
   }
 }
 

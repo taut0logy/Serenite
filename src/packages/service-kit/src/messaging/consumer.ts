@@ -73,7 +73,7 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
       await runWithTraceparent(event.traceparent, () =>
         db.$transaction(async (tx) => {
           const rows = await tx.$queryRawUnsafe<unknown[]>(
-            'insert into processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
+            'insert into kit.processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
             event.id,
             durable,
           );

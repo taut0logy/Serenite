@@ -22,8 +22,15 @@ export class SmtpMailSender implements MailSender {
       const info = await this.transport.sendMail({ from: this.from, ...m });
       return { messageId: info.messageId };
     } catch (e) {
-      const err = e as NodemailerError;
-      throw new MailError(err.response ?? err.message, err.permanent === true, { cause: e });
+      throw toMailError(e as NodemailerError);
     }
   }
 }
+
+// Only a refused recipient is the address's fault; relay or sender rejections are retried.
+export const toMailError = (err: NodemailerError): MailError =>
+  new MailError(
+    `smtp ${err.responseCode ?? err.code ?? 'error'} at ${err.command ?? 'send'}`,
+    err.command === 'RCPT TO' && err.permanent === true,
+    err.response ?? err.message,
+  );

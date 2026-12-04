@@ -54,7 +54,7 @@ const processedRows = async (): Promise<number> =>
   Number(
     (
       await pool.query<{ c: string }>(
-        'select count(*) c from processed_event where consumer = $1',
+        'select count(*) c from kit.processed_event where consumer = $1',
         [durable],
       )
     ).rows[0]?.c,
@@ -82,14 +82,14 @@ beforeAll(async () => {
   nc = await connectAdmin();
   js = jetstream(nc);
   jsm = await jetstreamManager(nc);
-  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
+  await pool.query('drop schema if exists kit cascade');
   await pool.query(KIT_DDL);
   await ensureDlqStream(jsm);
 });
 
 beforeEach(async () => {
   durable = `kit-test-${randomUUID()}`;
-  await pool.query('truncate processed_event');
+  await pool.query('truncate kit.processed_event');
   await jsm.streams.delete('TEST').catch(() => false);
   await jsm.streams.add({ name: 'TEST', subjects: ['test.>'] });
   await jsm.consumers.add('TEST', {

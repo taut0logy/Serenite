@@ -19,6 +19,7 @@ test('values are escaped and links must be https', () => {
   );
   expect(() => renderEmail(verify({ url: 'javascript:alert(1)' }), 'en')).toThrow();
   expect(() => renderEmail(verify({ url: 'http://evil.test/' }), 'en')).toThrow();
+  expect(() => renderEmail(verify({ url: 'https://user:pw@evil.test/' }), 'en')).toThrow();
 });
 
 test('the configured dev origin may use http', () => {

@@ -39,7 +39,7 @@ beforeAll(async () => {
   const pair = await generateKeyPair('EdDSA');
   privateKey = pair.privateKey;
   const keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: 'k1' }] });
-  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
+  await pool.query('drop schema if exists kit cascade');
   await pool.query(KIT_DDL);
   app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
   userAuth(app.public, createUserTokenVerifier({ keys }));
@@ -91,7 +91,7 @@ test('keys are scoped per user', async () => {
 
 test('a key still in progress answers 409', async () => {
   await pool.query(
-    "insert into idempotency_key (user_id, route, key, request_hash) values ('user-a', 'POST /things', 'k5', $1)",
+    "insert into kit.idempotency_key (user_id, route, key, request_hash) values ('user-a', 'POST /things', 'k5', $1)",
     [(await import('node:crypto')).createHash('sha256').update('{"n":5}').digest('hex')],
   );
   expect((await post('/things', { n: 5 }, 'k5')).json()).toMatchObject({
@@ -102,7 +102,7 @@ test('a key still in progress answers 409', async () => {
 
 test('a claim abandoned past its lease is taken over', async () => {
   await pool.query(
-    "insert into idempotency_key (user_id, route, key, request_hash, created_at) values ('user-a', 'POST /things', 'k9', 'x', now() - interval '61 seconds')",
+    "insert into kit.idempotency_key (user_id, route, key, request_hash, created_at) values ('user-a', 'POST /things', 'k9', 'x', now() - interval '61 seconds')",
   );
   const before = calls;
   expect((await post('/things', { n: 9 }, 'k9')).statusCode).toBe(201);
@@ -112,7 +112,7 @@ test('a claim abandoned past its lease is taken over', async () => {
 test('an expired key is overwritten', async () => {
   await post('/things', { n: 6 }, 'k6');
   await pool.query(
-    "update idempotency_key set created_at = now() - interval '25 hours' where key = 'k6'",
+    "update kit.idempotency_key set created_at = now() - interval '25 hours' where key = 'k6'",
   );
   const before = calls;
   expect((await post('/things', { n: 7 }, 'k6')).statusCode).toBe(201);

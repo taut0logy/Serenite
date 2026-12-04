@@ -25,7 +25,7 @@ export async function deliverEmail(
     await deliveries.record({ ...base, status: 'sent', messageId });
   } catch (err) {
     if (!(err instanceof MailError && err.permanent)) throw err;
-    await deliveries.record({ ...base, status: 'failed', error: err.message });
+    await deliveries.record({ ...base, status: 'failed', error: err.detail ?? err.message });
     await deliveries.suppress(to, err.message);
   }
 }

@@ -72,7 +72,7 @@ beforeAll(async () => {
   if ((await pending()) > 0) throw new Error(`${DURABLE} has pending messages; drain it first`);
   profileSeq = await lastSeq('PROFILE');
   dlqSeq = await lastSeq('DLQ');
-  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
+  await pool.query('drop schema if exists kit cascade');
   await pool.query(KIT_DDL);
   profile = await connectAs('profile');
   matcher = await connectAs('matcher');

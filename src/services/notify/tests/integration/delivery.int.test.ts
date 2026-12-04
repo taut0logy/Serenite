@@ -14,6 +14,7 @@ import {
 import { connect, type NatsConnection } from '@nats-io/transport-node';
 import { buildEnvelope, EmailRequested, type EventEnvelope } from '@serenite/contracts';
 import pg from 'pg';
+import { ensureKitSchema } from '@serenite/service-kit';
 import pino from 'pino';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { EmailRequest } from '../../src/domain/email-request.js';
@@ -123,6 +124,7 @@ beforeAll(async () => {
     },
   );
   db = createPrisma(url);
+  await ensureKitSchema(db);
 
   nc = await connect({ servers: env('NATS_URL'), user: 'admin', pass: env('NATS_ADMIN_PASSWORD') });
   js = jetstream(nc);

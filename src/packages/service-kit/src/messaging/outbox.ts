@@ -13,7 +13,7 @@ export async function enqueue<T>(
   const envelope = buildEnvelope(def, args);
   if (traceparent) envelope.traceparent = traceparent;
   await tx.$executeRawUnsafe(
-    'insert into outbox_event (id, type, subject, envelope) values ($1::uuid, $2, $3, $4::jsonb)',
+    'insert into kit.outbox_event (id, type, subject, envelope) values ($1::uuid, $2, $3, $4::jsonb)',
     envelope.id,
     envelope.type,
     envelope.subject,
@@ -44,7 +44,7 @@ export function startOutboxRelay(opts: {
   const cycle = (): Promise<number> =>
     db.$transaction(async (tx) => {
       const rows = await tx.$queryRawUnsafe<Row[]>(
-        'select id, type, envelope from outbox_event where published_at is null order by created_at, id limit $1 for update skip locked',
+        'select id, type, envelope from kit.outbox_event where published_at is null order by created_at, id limit $1 for update skip locked',
         batchSize,
       );
       let published = 0;
@@ -59,7 +59,7 @@ export function startOutboxRelay(opts: {
           break;
         }
         await tx.$executeRawUnsafe(
-          'update outbox_event set published_at = now() where id = $1::uuid',
+          'update kit.outbox_event set published_at = now() where id = $1::uuid',
           row.id,
         );
         published++;

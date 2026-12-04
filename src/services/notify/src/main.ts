@@ -4,10 +4,11 @@ import {
   createLogger,
   createService,
   dbReady,
+  ensureKitSchema,
   natsReady,
   type ReadinessCheck,
 } from '@serenite/service-kit';
-import { startAuthEmailConsumer } from './infrastructure/auth-email-consumer.js';
+import { AUTH_EMAIL, startAuthEmailConsumer } from './infrastructure/auth-email-consumer.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { SmtpMailSender } from './infrastructure/smtp-mail-sender.js';
 
@@ -36,12 +37,13 @@ const app = await createService({
   readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
 });
 await app.start();
+await ensureKitSchema(db);
 
 const nc = await nats;
 const consumer = await startAuthEmailConsumer({
   js: jetstream(nc),
   db,
-  durable: 'notify-auth-email',
+  durable: AUTH_EMAIL.durable,
   mail,
   log,
   ...(process.env['DEV_ORIGIN'] && { devOrigin: process.env['DEV_ORIGIN'] }),

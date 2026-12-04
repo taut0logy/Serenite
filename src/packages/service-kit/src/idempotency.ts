@@ -22,7 +22,7 @@ interface Row {
 }
 
 // An in-progress claim older than the 60 s lease belongs to a crashed process; take it over.
-const CLAIM = `insert into idempotency_key (user_id, route, key, request_hash)
+const CLAIM = `insert into kit.idempotency_key (user_id, route, key, request_hash)
   values ($1, $2, $3, $4)
   on conflict (user_id, route, key) do update
     set request_hash = excluded.request_hash, status = null, body = null, created_at = now()
@@ -54,7 +54,7 @@ export function registerIdempotency(
       return;
     }
     const [row] = await db.$queryRawUnsafe<Row[]>(
-      `select request_hash, status, body from idempotency_key ${WHERE}`,
+      `select request_hash, status, body from kit.idempotency_key ${WHERE}`,
       ...args(claim),
     );
     if (!row) throw new AppError('idempotency.in_progress', 409);
@@ -69,7 +69,7 @@ export function registerIdempotency(
     const claim = claims.get(req);
     if (!claim) return payload;
     if (reply.statusCode >= 500) {
-      await db.$executeRawUnsafe(`delete from idempotency_key ${WHERE}`, ...args(claim));
+      await db.$executeRawUnsafe(`delete from kit.idempotency_key ${WHERE}`, ...args(claim));
       return payload;
     }
     let body: string | null = null;
@@ -81,7 +81,7 @@ export function registerIdempotency(
       }
     }
     await db.$executeRawUnsafe(
-      `update idempotency_key set status = $4, body = $5::jsonb ${WHERE}`,
+      `update kit.idempotency_key set status = $4, body = $5::jsonb ${WHERE}`,
       ...args(claim),
       reply.statusCode,
       body,
@@ -94,7 +94,7 @@ export function registerIdempotency(
     const claim = claims.get(req);
     if (claim) {
       await db.$executeRawUnsafe(
-        `delete from idempotency_key ${WHERE} and status is null`,
+        `delete from kit.idempotency_key ${WHERE} and status is null`,
         ...args(claim),
       );
     }

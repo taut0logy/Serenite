@@ -30,7 +30,7 @@ const pendingRows = async (): Promise<number> =>
   Number(
     (
       await db.$queryRawUnsafe<{ c: string }[]>(
-        'select count(*) c from outbox_event where published_at is null',
+        'select count(*) c from kit.outbox_event where published_at is null',
       )
     )[0]?.c,
   );
@@ -46,12 +46,12 @@ async function runRelayOnce(): Promise<void> {
 beforeAll(async () => {
   nc = await connectAdmin();
   js = jetstream(nc);
-  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
+  await pool.query('drop schema if exists kit cascade');
   await pool.query(KIT_DDL);
 });
 
 beforeEach(async () => {
-  await pool.query('truncate outbox_event, processed_event');
+  await pool.query('truncate kit.outbox_event, kit.processed_event');
   const jsm = await jetstreamManager(nc);
   await jsm.streams.delete('TEST').catch(() => false);
   await jsm.streams.add({ name: 'TEST', subjects: ['test.>'] });

@@ -8,7 +8,9 @@ export class PrismaDeliveryLog implements DeliveryLog {
     return (await this.tx.emailSuppression.count({ where: { address: to } })) > 0;
   }
 
-  sentWithin(to: string, minutes: number): Promise<number> {
+  async sentWithin(to: string, minutes: number): Promise<number> {
+    // Serializes sends to one address across replicas until this transaction ends.
+    await this.tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${to}))`;
     const since = new Date(Date.now() - minutes * 60_000);
     return this.tx.emailDelivery.count({
       where: { to, status: 'sent', createdAt: { gte: since } },

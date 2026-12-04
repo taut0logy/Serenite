@@ -48,9 +48,11 @@ test('sends and records the message id', async () => {
 
 test('permanent rejection suppresses the address', async () => {
   const { log, records, suppressed } = fakeLog();
-  const mail = sender(() => Promise.reject(new MailError('550 no such user', true)));
+  const mail = sender(() =>
+    Promise.reject(new MailError('smtp 550 at RCPT TO', true, '550 <a@example.com> unknown')),
+  );
   await deliverEmail(event, { mail, deliveries: log });
-  expect(records[0]).toMatchObject({ status: 'failed', error: '550 no such user' });
+  expect(records[0]).toMatchObject({ status: 'failed', error: '550 <a@example.com> unknown' });
   expect(suppressed).toEqual(['a@example.com']);
 });
 

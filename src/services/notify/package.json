@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "prisma generate",
+    "generate": "prisma generate",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"**/integration/**\"",
     "test:int": "vitest run tests/integration --no-file-parallelism",

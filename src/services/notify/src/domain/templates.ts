@@ -20,6 +20,7 @@ function safeLink(raw: string, devOrigin: string | undefined): string {
   if (url.protocol !== 'https:' && url.origin !== devOrigin) {
     throw new Error(`refusing to email a link with origin ${url.origin}`);
   }
+  if (url.username || url.password) throw new Error('refusing to email a link with credentials');
   return url.href;
 }
 

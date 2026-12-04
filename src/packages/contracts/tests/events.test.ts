@@ -1,6 +1,12 @@
 import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { buildEnvelope, defineEvent, newEventId } from '../src/index.js';
+import {
+  buildEnvelope,
+  defineEvent,
+  EmailRequested,
+  newEventId,
+  UserRolesChanged,
+} from '../src/index.js';
 
 const Sample = defineEvent({
   service: 'profile',
@@ -64,4 +70,35 @@ test('event ids increase within one millisecond, past counter overflow', () => {
   } finally {
     spy.mockRestore();
   }
+});
+
+test('roles.changed keeps its dotted subject', () => {
+  expect(UserRolesChanged.type).toBe('auth.user.roles.changed.v1');
+});
+
+test('malformed event types are refused', () => {
+  const data = z.object({});
+  const make = (aggregate: string, name: string, version = 1) =>
+    defineEvent({ service: 'auth', aggregate, name, version, data });
+  expect(() => make('user', 'roles.changed.extra')).toThrow();
+  expect(() => make('user', 'roles.changed.v1.x')).toThrow();
+  expect(() => make('user', '')).toThrow();
+  expect(() => make('', 'changed')).toThrow();
+  expect(() => make('user', 'changed', 0)).toThrow();
+});
+
+test('EmailRequested accepts each template and rejects mismatched fields', () => {
+  const base = { to: 'a@b.co', name: 'A' };
+  const url = 'https://x.test/y';
+  for (const d of [
+    { template: 'verify-email', ...base, url },
+    { template: 'reset-password', ...base, url },
+    { template: 'account-exists', ...base, signInUrl: url, resetUrl: url },
+  ])
+    expect(EmailRequested.data.safeParse(d).success).toBe(true);
+  expect(EmailRequested.data.safeParse({ template: 'verify-email', ...base }).success).toBe(false);
+  expect(EmailRequested.data.safeParse({ template: 'account-exists', ...base, url }).success).toBe(
+    false,
+  );
+  expect(EmailRequested.data.safeParse({ template: 'other', ...base, url }).success).toBe(false);
 });

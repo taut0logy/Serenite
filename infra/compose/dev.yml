@@ -30,7 +30,7 @@ services:
       - ../.data/nats:/data
 
   mailpit:
-    image: axllent/mailpit
+    image: axllent/mailpit:v1.34
     ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
     environment:
       MP_DATABASE: /data/mailpit.db

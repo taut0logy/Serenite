@@ -13,9 +13,15 @@ import {
   userAuth,
 } from '@serenite/service-kit';
 import { createRemoteJWKSet } from 'jose';
-import { registerAuthRoutes } from './http/auth-routes.js';
+import { purgeUnverified } from './application/purge-unverified.js';
+import { registerAltchaRoutes } from './http/altcha-routes.js';
+import { forwardTo, registerAuthRoutes } from './http/auth-routes.js';
+import { registerSignUp } from './http/sign-up-guard.js';
+import { createAltcha } from './infrastructure/altcha.js';
 import { createAuth } from './infrastructure/better-auth.js';
+import { transactionalOutbox } from './infrastructure/outbox-publisher.js';
 import { createPrisma } from './infrastructure/prisma.js';
+import { createUserPurge } from './infrastructure/user-purge.js';
 
 const env = (key: string): string => {
   const value = process.env[key];
@@ -24,6 +30,7 @@ const env = (key: string): string => {
 };
 
 const PUBLIC_PORT = 4010;
+const HOUR_MS = 60 * 60 * 1000;
 const log = createLogger({ service: 'auth', level: process.env['LOG_LEVEL'] ?? 'info' });
 const db = createPrisma(env('DATABASE_URL'));
 const nats = connectNats({
@@ -33,9 +40,11 @@ const nats = connectNats({
   service: 'auth',
 });
 const denylist = new SessionDenylist();
+const clock = () => new Date();
+const altcha = createAltcha(db, env('ALTCHA_HMAC_KEY'));
 const auth = createAuth({
   db,
-  clock: () => new Date(),
+  clock,
   config: {
     baseURL: env('WEB_ORIGIN'),
     secret: env('BETTER_AUTH_SECRET'),
@@ -58,15 +67,27 @@ userAuth(
     denylist,
   }),
 );
-registerAuthRoutes(app.public, auth);
+const forward = forwardTo(auth);
+registerAltchaRoutes(app.public, altcha);
+registerSignUp(app.public, forward, altcha);
+registerAuthRoutes(app.public, forward);
 await app.start();
 await ensureKitSchema(db);
 
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const revocations = subscribeRevocations(nc, denylist, log);
+const outbox = transactionalOutbox(db);
+const users = createUserPurge(outbox.db);
+const hourly = setInterval(() => {
+  Promise.all([
+    purgeUnverified({ users, events: outbox.events, clock }, { olderThanHours: 48 }),
+    altcha.prune(),
+  ]).catch((err: unknown) => log.error({ err }, 'hourly cleanup failed'));
+}, HOUR_MS);
 
 const shutdown = async (): Promise<void> => {
+  clearInterval(hourly);
   await relay.stop();
   revocations.unsubscribe();
   await app.stop();

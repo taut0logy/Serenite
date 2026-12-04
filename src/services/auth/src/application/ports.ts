@@ -5,3 +5,12 @@ export interface EventPublisher {
 }
 
 export type Clock = () => Date;
+
+export interface UserPurge {
+  // `onDeleted` runs inside the deleting transaction.
+  deleteUnverified(
+    createdBefore: Date,
+    limit: number,
+    onDeleted: (userId: string) => Promise<void>,
+  ): Promise<number>;
+}

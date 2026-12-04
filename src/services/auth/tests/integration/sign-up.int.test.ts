@@ -10,7 +10,7 @@ afterAll(() => h?.stop());
 const userCount = (email: string) => h.db.user.count({ where: { email } });
 
 test('sign-up enqueues registered and verify-email exactly once', async () => {
-  expect((await h.signUp('u1@example.com')).status).toBe(200);
+  expect((await h.signUp('u1@example.com')).status).toBe(202);
   expect((await h.outbox('u1@example.com')).map((r) => r.type)).toEqual([
     'auth.user.registered.v1',
     'auth.email.requested.v1',

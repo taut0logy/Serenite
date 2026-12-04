@@ -32,6 +32,14 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       requireEmailVerification: true,
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
+      onExistingUserSignUp: ({ user }) =>
+        emailRequested(events, user.id, {
+          template: 'account-exists',
+          to: user.email,
+          name: user.name,
+          signInUrl: `${config.webOrigin}/sign-in`,
+          resetUrl: `${config.webOrigin}/forgot-password`,
+        }),
       sendResetPassword: ({ user, url }) =>
         emailRequested(events, user.id, {
           template: 'reset-password',

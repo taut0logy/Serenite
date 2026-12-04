@@ -14,12 +14,20 @@ import {
   startOutboxRelay,
   subscribeRevocations,
 } from '@serenite/service-kit';
+import { solveChallenge, type Challenge } from 'altcha-lib';
+import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import { createRemoteJWKSet } from 'jose';
 import pg from 'pg';
 import pino from 'pino';
+import { purgeUnverified } from '../../src/application/purge-unverified.js';
+import { registerAltchaRoutes } from '../../src/http/altcha-routes.js';
+import { forwardTo, registerAuthRoutes } from '../../src/http/auth-routes.js';
+import { registerSignUp } from '../../src/http/sign-up-guard.js';
+import { createAltcha } from '../../src/infrastructure/altcha.js';
 import { createAuth } from '../../src/infrastructure/better-auth.js';
+import { transactionalOutbox } from '../../src/infrastructure/outbox-publisher.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
-import { registerAuthRoutes } from '../../src/http/auth-routes.js';
+import { createUserPurge } from '../../src/infrastructure/user-purge.js';
 
 process.loadEnvFile(
   fileURLToPath(new URL('../../../../../infra/compose/.env.dev', import.meta.url)),
@@ -102,7 +110,11 @@ export async function startAuth(dbName: string) {
     logger: log,
     sensitiveRoutes: ['/v1/auth'],
   });
-  registerAuthRoutes(app.public, auth);
+  const altcha = createAltcha(db, 'test-altcha-hmac-key');
+  const forward = forwardTo(auth);
+  registerAltchaRoutes(app.public, altcha);
+  registerSignUp(app.public, forward, altcha);
+  registerAuthRoutes(app.public, forward);
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;
 
@@ -140,8 +152,34 @@ export async function startAuth(dbName: string) {
     return new URL(rows.at(-1)!.envelope.data['url']!);
   };
 
-  const signUp = (email: string, password = 'correct-horse-battery') =>
-    call('/sign-up/email', { body: { email, password, name: 'Ana' } });
+  const solve = async (): Promise<string> => {
+    const challenge = (await (await call('/altcha')).json()) as Challenge;
+    const solution = await solveChallenge({ challenge, deriveKey });
+    return Buffer.from(JSON.stringify({ challenge, solution })).toString('base64');
+  };
+
+  const signUp = async (email: string, extra: Record<string, unknown> = {}, ip?: string) =>
+    call('/sign-up/email', {
+      body: {
+        email,
+        password: 'correct-horse-battery',
+        name: 'Ana',
+        ...(!('altcha' in extra) && { altcha: await solve() }),
+        ...extra,
+      },
+      ...(ip && { ip }),
+    });
+
+  const purgeOutbox = transactionalOutbox(db);
+  const purge = (olderThanHours: number) =>
+    purgeUnverified(
+      {
+        users: createUserPurge(purgeOutbox.db),
+        events: purgeOutbox.events,
+        clock: () => new Date(),
+      },
+      { olderThanHours },
+    );
 
   const signIn = (email: string, password = 'correct-horse-battery', ip?: string) =>
     call('/sign-in/email', { body: { email, password }, ...(ip && { ip }) });
@@ -190,7 +228,10 @@ export async function startAuth(dbName: string) {
     call,
     outbox,
     lastUrl,
+    altcha,
+    solve,
     signUp,
+    purge,
     signIn,
     verifiedSession,
     getToken,

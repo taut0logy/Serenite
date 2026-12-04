@@ -1,4 +1,10 @@
-import { EmailRequested, SessionRevoked, UserRegistered, type EventDef } from '@serenite/contracts';
+import {
+  EmailRequested,
+  SessionRevoked,
+  UserDeleted,
+  UserRegistered,
+  type EventDef,
+} from '@serenite/contracts';
 import type { Clock, EventPublisher } from './ports.js';
 
 type EmailRequest = typeof EmailRequested extends EventDef<infer T> ? T : never;
@@ -13,6 +19,9 @@ export const userRegistered = (
     subject: user.id,
     data: { userId: user.id, name: user.name, email: user.email },
   });
+
+export const userDeleted = (events: EventPublisher, userId: string): Promise<void> =>
+  events.publish(UserDeleted, { subject: userId, data: { userId } });
 
 export const emailRequested = (
   events: EventPublisher,

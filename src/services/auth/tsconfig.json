@@ -1,5 +1,10 @@
 {
   "extends": "../../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "types": ["node"], "skipLibCheck": true },
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
   "include": ["src", "tests", "prisma.config.ts", "vitest.config.ts"]
 }

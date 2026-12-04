@@ -2,7 +2,14 @@ import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
-const forbidden = ['fastify*', '@prisma/*', '@nats-io/*', 'pg', '@serenite/service-kit'];
+const forbidden = [
+  'fastify*',
+  '@fastify/*',
+  '@prisma/*',
+  '@nats-io/*',
+  'pg',
+  '@serenite/service-kit',
+];
 const layers = ['**/infrastructure/**', '**/http/**'];
 
 export default tseslint.config(

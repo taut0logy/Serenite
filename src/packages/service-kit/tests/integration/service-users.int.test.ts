@@ -32,8 +32,8 @@ let admin: NatsConnection;
 let jsm: JetStreamManager;
 let profile: NatsConnection;
 let matcher: NatsConnection;
-let profileSeq = 0;
-let dlqSeq = 0;
+let profileSeq: number | undefined;
+let dlqSeq: number | undefined;
 
 const connectAs = (service: ServiceName): Promise<NatsConnection> =>
   connectNats({
@@ -55,7 +55,9 @@ async function waitFor(cond: () => boolean | Promise<boolean>): Promise<void> {
   }
   throw new Error('timeout');
 }
-async function dropSince(stream: string, after: number): Promise<void> {
+// unset start means setup never recorded it, so there is nothing of ours to drop
+async function dropSince(stream: string, after: number | undefined): Promise<void> {
+  if (after === undefined) return;
   const last = await lastSeq(stream);
   for (let seq = after + 1; seq <= last; seq++) {
     await jsm.streams.deleteMessage(stream, seq).catch(() => false);
@@ -107,7 +109,7 @@ test('service users relay, consume, retry and dead-letter on the real durable', 
 
   // a schema failure is dead-lettered by matcher and terminated
   await jetstream(profile).publish(Completed.type, JSON.stringify({ bad: true }));
-  await waitFor(async () => (await lastSeq('DLQ')) > dlqSeq);
+  await waitFor(async () => (await lastSeq('DLQ')) > (dlqSeq ?? 0));
   await waitFor(async () => (await pending()) === 0);
   const dead = await jsm.streams.getMessage('DLQ', { last_by_subj: `dlq.${DURABLE}` });
   expect(dead?.header.get('Serenite-Dlq-Reason')).toBe('schema');

@@ -6,3 +6,6 @@ export const parseRoles = (stored: string): Role[] =>
     .split(',')
     .map((r) => r.trim())
     .filter((r): r is Role => ROLES.includes(r as Role));
+
+export const isRoleList = (stored: string): boolean =>
+  parseRoles(stored).length === stored.split(',').length;

@@ -1,0 +1,23 @@
+import { expect, test } from 'vitest';
+import { wrappedKeySchema } from '../src/domain/key-vault.js';
+
+const key = {
+  version: 1,
+  passphraseWrapped: 'aGVsbG8',
+  recoveryWrapped: 'd29y_-bGQ',
+  salt: 'c2FsdA',
+};
+
+test('wrapped keys are base64url strings of at most 4096 chars with a positive integer version', () => {
+  expect(wrappedKeySchema.safeParse(key).success).toBe(true);
+  expect(wrappedKeySchema.safeParse({ ...key, salt: 'a'.repeat(4096) }).success).toBe(true);
+  for (const bad of [
+    { salt: 'a'.repeat(4097) },
+    { passphraseWrapped: 'a+b/' },
+    { recoveryWrapped: '' },
+    { version: 0 },
+    { version: 1.5 },
+  ]) {
+    expect(wrappedKeySchema.safeParse({ ...key, ...bad }).success).toBe(false);
+  }
+});

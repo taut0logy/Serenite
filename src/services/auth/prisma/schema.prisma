@@ -18,11 +18,13 @@ model User {
   banReason        String?     @map("ban_reason")
   banExpires       DateTime?   @map("ban_expires") @db.Timestamptz
   twoFactorEnabled Boolean     @default(false) @map("two_factor_enabled")
+  dateOfBirth      DateTime?   @map("date_of_birth") @db.Date
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   sessions         Session[]
   accounts         Account[]
   twoFactors       TwoFactor[]
+  wrappedKey       WrappedKey?
 
   @@map("user")
 }
@@ -117,4 +119,16 @@ model AltchaChallenge {
 
   @@index([expiresAt])
   @@map("altcha_challenge")
+}
+
+model WrappedKey {
+  userId            String   @id @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version           Int
+  passphraseWrapped String   @map("passphrase_wrapped")
+  recoveryWrapped   String   @map("recovery_wrapped")
+  salt              String
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("wrapped_key")
 }

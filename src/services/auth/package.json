@@ -29,6 +29,7 @@
     "better-auth": "1.7.29",
     "disposable-email-domains": "^1.0.62",
     "jose": "^6.2.19",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
   }
 }

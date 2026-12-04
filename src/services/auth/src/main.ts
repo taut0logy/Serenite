@@ -15,12 +15,16 @@ import {
 import { createRemoteJWKSet } from 'jose';
 import { purgeUnverified } from './application/purge-unverified.js';
 import { registerAltchaRoutes } from './http/altcha-routes.js';
+import { registerDeleteAccount } from './http/account-routes.js';
 import { forwardTo, registerAuthRoutes } from './http/auth-routes.js';
+import { registerKeyVaultRoutes } from './http/key-vault-routes.js';
 import { registerSignUp } from './http/sign-up-guard.js';
 import { createAltcha } from './infrastructure/altcha.js';
-import { createAuth } from './infrastructure/better-auth.js';
+import { createAuth, socialProviders } from './infrastructure/better-auth.js';
+import { createKeyVault } from './infrastructure/key-vault.js';
 import { transactionalOutbox } from './infrastructure/outbox-publisher.js';
 import { createPrisma } from './infrastructure/prisma.js';
+import { createReauthState } from './infrastructure/reauth-state.js';
 import { createUserPurge } from './infrastructure/user-purge.js';
 
 const env = (key: string): string => {
@@ -49,6 +53,7 @@ const auth = createAuth({
     baseURL: env('WEB_ORIGIN'),
     secret: env('BETTER_AUTH_SECRET'),
     webOrigin: env('WEB_ORIGIN'),
+    socialProviders: socialProviders(process.env),
   },
 });
 
@@ -70,6 +75,8 @@ userAuth(
 const forward = forwardTo(auth);
 registerAltchaRoutes(app.public, altcha);
 registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
+registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
+registerKeyVaultRoutes(app.public, createKeyVault(db));
 registerAuthRoutes(app.public, forward);
 await app.start();
 await ensureKitSchema(db);

@@ -8,8 +8,12 @@ const SKIPPED = new Set(['content-length', 'content-type', 'content-encoding', '
 const problemCode = (body: unknown, status: number): string => {
   const code = (body as { code?: unknown } | null)?.code;
   const name = typeof code === 'string' && code ? code : (STATUS_CODES[status] ?? 'error');
+  if (status === 403 && name.startsWith('YOU_ARE_NOT_ALLOWED')) return 'auth.forbidden';
   return `auth.${name.replace(/[^A-Za-z0-9]+/g, '_').toLowerCase()}`;
 };
+
+const rawBody = (body: unknown): Buffer | undefined =>
+  Buffer.isBuffer(body) || body === undefined ? body : Buffer.from(JSON.stringify(body));
 
 export type Forward = (req: FastifyRequest, reply: FastifyReply) => Promise<Response>;
 
@@ -19,11 +23,12 @@ export const forwardTo =
     const url = new URL(req.url, `${req.protocol}://${req.host}`);
     // Dot segments would reach a guarded Better Auth route past its Fastify guard.
     if (url.pathname !== req.url.split('?')[0]) throw new AppError('auth.not_found', 404);
+    const body = rawBody(req.body);
     const res = await auth.handler(
       new Request(url, {
         method: req.method,
         headers: fromNodeHeaders(req.headers),
-        ...(req.body !== undefined && { body: JSON.stringify(req.body) }),
+        ...(body?.length ? { body: new Uint8Array(body) } : {}),
       }),
     );
     res.headers.forEach((value, key) => {
@@ -38,15 +43,21 @@ export const forwardTo =
     return res;
   };
 
+export const relay = async (res: Response, reply: FastifyReply): Promise<FastifyReply> => {
+  const type = res.headers.get('content-type');
+  if (type) void reply.type(type);
+  return reply.status(res.status).send(res.body ? Buffer.from(await res.arrayBuffer()) : null);
+};
+
 export function registerAuthRoutes(app: ZodApp, forward: Forward): void {
-  app.route({
-    method: ['GET', 'POST'],
-    url: '/v1/auth/*',
-    handler: async (req, reply) => {
-      const res = await forward(req, reply);
-      const type = res.headers.get('content-type');
-      if (type) void reply.type(type);
-      return reply.status(res.status).send(res.body ? Buffer.from(await res.arrayBuffer()) : null);
-    },
+  void app.register((raw, _opts, done) => {
+    raw.removeAllContentTypeParsers();
+    raw.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, next) => next(null, body));
+    raw.route({
+      method: ['GET', 'POST'],
+      url: '/v1/auth/*',
+      handler: async (req, reply) => relay(await forward(req, reply), reply),
+    });
+    done();
   });
 }

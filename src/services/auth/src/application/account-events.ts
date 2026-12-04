@@ -3,6 +3,8 @@ import {
   SessionRevoked,
   UserDeleted,
   UserRegistered,
+  UserRolesChanged,
+  UserUpdated,
   type EventDef,
 } from '@serenite/contracts';
 import type { Clock, EventPublisher } from './ports.js';
@@ -19,6 +21,21 @@ export const userRegistered = (
     subject: user.id,
     data: { userId: user.id, name: user.name, email: user.email },
   });
+
+export const userUpdated = (
+  events: EventPublisher,
+  user: { id: string; name: string; image?: string | null | undefined },
+): Promise<void> =>
+  events.publish(UserUpdated, {
+    subject: user.id,
+    data: { userId: user.id, name: user.name, image: user.image ?? null },
+  });
+
+export const rolesChanged = (
+  events: EventPublisher,
+  userId: string,
+  roles: string[],
+): Promise<void> => events.publish(UserRolesChanged, { subject: userId, data: { userId, roles } });
 
 export const userDeleted = (events: EventPublisher, userId: string): Promise<void> =>
   events.publish(UserDeleted, { subject: userId, data: { userId } });

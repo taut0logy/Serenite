@@ -2,31 +2,80 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
+import { admin } from 'better-auth/plugins/admin';
 import { jwt } from 'better-auth/plugins/jwt';
-import { emailRequested, sessionRevoked, userRegistered } from '../application/account-events.js';
+import { twoFactor } from 'better-auth/plugins/two-factor';
+import {
+  emailRequested,
+  rolesChanged,
+  sessionRevoked,
+  userDeleted,
+  userRegistered,
+  userUpdated,
+} from '../application/account-events.js';
 import type { Clock } from '../application/ports.js';
-import { parseRoles } from '../domain/roles.js';
+import { isValidProfile } from '../domain/account.js';
+import { isRoleList, parseRoles } from '../domain/roles.js';
 import { transactionalOutbox } from './outbox-publisher.js';
 import type { Db } from './prisma.js';
+
+type OAuthClient = { clientId: string; clientSecret: string };
+export type SocialProviders = Partial<Record<'google' | 'github', OAuthClient>>;
+
+export const socialProviders = (env: Record<string, string | undefined>): SocialProviders =>
+  Object.fromEntries(
+    (['google', 'github'] as const).flatMap((name) => {
+      const clientId = env[`${name.toUpperCase()}_CLIENT_ID`];
+      const clientSecret = env[`${name.toUpperCase()}_CLIENT_SECRET`];
+      return clientId && clientSecret ? [[name, { clientId, clientSecret }]] : [];
+    }),
+  );
 
 export interface AuthConfig {
   baseURL: string;
   secret: string;
   webOrigin: string;
+  socialProviders: SocialProviders;
 }
+
+const DISABLED_ADMIN = [
+  'create-user',
+  'update-user',
+  'remove-user',
+  'set-user-password',
+  'ban-user',
+  'unban-user',
+  'impersonate-user',
+  'stop-impersonating',
+  'list-user-sessions',
+  'revoke-user-session',
+  'revoke-user-sessions',
+  'has-permission',
+].map((p) => `/admin/${p}`);
 
 export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
   const { clock, config } = deps;
   const { db, events } = transactionalOutbox(deps.db);
+  const validate = (data: Record<string, unknown>): void => {
+    if (typeof data['role'] === 'string' && !isRoleList(data['role'])) {
+      throw APIError.from('BAD_REQUEST', { code: 'INVALID_ROLE', message: 'Unknown role' });
+    }
+    if (!isValidProfile(data, clock())) {
+      throw APIError.from('BAD_REQUEST', { code: 'INVALID_PROFILE', message: 'Invalid profile' });
+    }
+  };
   return betterAuth({
     baseURL: config.baseURL,
     basePath: '/v1/auth',
     secret: config.secret,
     trustedOrigins: [config.webOrigin],
     database: prismaAdapter(db, { provider: 'postgresql', transaction: true }),
+    disabledPaths: [...DISABLED_ADMIN, '/delete-user/callback'],
     user: {
-      additionalFields: { role: { type: 'string', input: false, defaultValue: 'user' } },
+      additionalFields: { dateOfBirth: { type: 'date', required: false } },
+      deleteUser: { enabled: true },
     },
+    socialProviders: config.socialProviders,
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -67,22 +116,36 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
         '/sign-up/email': { window: 60 * 60, max: 3 },
       },
     },
+    // "after" hooks run once the transaction has committed; "before" runs inside it.
     databaseHooks: {
       user: {
         create: {
-          // "after" hooks run once the transaction has committed; "before" runs inside it.
           before: async (user) => {
+            validate(user);
             const id = randomUUID();
             await userRegistered(events, { id, name: user.name, email: user.email });
             return { data: { ...user, id } };
           },
         },
+        update: {
+          before: (data) => Promise.resolve(validate(data)),
+          after: async (user, ctx) => {
+            if (ctx?.path === '/update-user') await userUpdated(events, user);
+            if (ctx?.path === '/admin/set-role') {
+              await rolesChanged(events, user.id, parseRoles(user['role'] as string));
+              await ctx.context.internalAdapter.deleteUserSessions(user.id);
+            }
+          },
+        },
+        delete: { before: (user) => userDeleted(events, user.id) },
       },
       session: {
-        delete: { after: (session) => sessionRevoked(events, clock, session.id) },
+        delete: { before: (session) => sessionRevoked(events, clock, session.id) },
       },
     },
     plugins: [
+      twoFactor({ issuer: 'Serenite', trustDeviceMaxAge: 30 * 24 * 60 * 60 }),
+      admin({ adminRoles: ['admin'] }),
       jwt({
         jwks: { keyPairConfig: { alg: 'EdDSA', crv: 'Ed25519' } },
         jwt: {

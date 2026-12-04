@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { nextIp, startAuth, type Harness } from './harness.js';
+import { nextIp, ORIGIN, startAuth, type Harness } from './harness.js';
 
 let h: Harness;
 beforeAll(async () => {
@@ -23,4 +23,27 @@ test('sign-in rate limit returns 429 problem after 5 attempts', async () => {
     status: 429,
     code: 'auth.too_many_requests',
   });
+});
+
+test('form-encoded bodies reach Better Auth untouched', async () => {
+  const res = await fetch(`${h.base}/v1/auth/sign-in/email`, {
+    method: 'POST',
+    headers: {
+      origin: ORIGIN,
+      'x-forwarded-for': nextIp(),
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ email: 'nobody@example.com', password: 'wrong-password' }),
+  });
+  expect(await res.json()).toMatchObject({ status: 401, code: 'auth.invalid_email_or_password' });
+});
+
+test('a JSON post without a body is forwarded', async () => {
+  const s = await h.verifiedSession('empty@example.com');
+  const res = await fetch(`${h.base}/v1/auth/sign-out`, {
+    method: 'POST',
+    headers: { origin: ORIGIN, 'content-type': 'application/json', cookie: s.cookie },
+  });
+  expect(res.status).toBe(200);
+  expect(await h.db.session.count({ where: { userId: s.userId } })).toBe(0);
 });

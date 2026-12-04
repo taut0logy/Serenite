@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { request } from 'node:http';
-import { randomInt } from 'node:crypto';
+import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -8,26 +8,31 @@ import { jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jets
 import { connect } from '@nats-io/transport-node';
 import {
   connectNats,
+  createLogger,
   createService,
   createUserTokenVerifier,
   ensureKitSchema,
   SessionDenylist,
   startOutboxRelay,
   subscribeRevocations,
+  userAuth,
 } from '@serenite/service-kit';
 import { solveChallenge, type Challenge } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
-import { createRemoteJWKSet } from 'jose';
+import { createRemoteJWKSet, type JWTVerifyGetKey } from 'jose';
 import pg from 'pg';
-import pino from 'pino';
 import { purgeUnverified } from '../../src/application/purge-unverified.js';
 import { registerAltchaRoutes } from '../../src/http/altcha-routes.js';
+import { registerDeleteAccount } from '../../src/http/account-routes.js';
 import { forwardTo, registerAuthRoutes } from '../../src/http/auth-routes.js';
+import { registerKeyVaultRoutes } from '../../src/http/key-vault-routes.js';
 import { registerSignUp } from '../../src/http/sign-up-guard.js';
 import { createAltcha } from '../../src/infrastructure/altcha.js';
-import { createAuth } from '../../src/infrastructure/better-auth.js';
+import { createAuth, socialProviders } from '../../src/infrastructure/better-auth.js';
+import { createKeyVault } from '../../src/infrastructure/key-vault.js';
 import { transactionalOutbox } from '../../src/infrastructure/outbox-publisher.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
+import { createReauthState } from '../../src/infrastructure/reauth-state.js';
 import { createUserPurge } from '../../src/infrastructure/user-purge.js';
 
 process.loadEnvFile(
@@ -36,6 +41,20 @@ process.loadEnvFile(
 const env = (key: string): string => process.env[key] ?? '';
 const server = `postgres://postgres:${env('POSTGRES_PASSWORD')}@${env('PG_HOST')}:5432`;
 export const ORIGIN = 'http://127.0.0.1:8081';
+const SECRET = 'test-secret-at-least-32-characters-long';
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+export function totp(uri: string): string {
+  const bits = [...new URL(uri).searchParams.get('secret')!]
+    .map((c) => BASE32.indexOf(c).toString(2).padStart(5, '0'))
+    .join('');
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const code = (mac.readUInt32BE(mac[19]! & 15) & 0x7fffffff) % 1_000_000;
+  return String(code).padStart(6, '0');
+}
 
 export async function asSuperuser(db: string, ...sql: string[]): Promise<void> {
   const client = new pg.Client({ connectionString: `${server}/${db}` });
@@ -55,7 +74,7 @@ export async function waitFor(cond: () => Promise<boolean>, timeoutMs = 10_000):
   throw new Error('timeout');
 }
 
-export async function startAuth(dbName: string) {
+export async function startAuth(dbName: string, oauthEnv: Record<string, string> = {}) {
   await asSuperuser(
     'postgres',
     `drop database if exists ${dbName} with (force)`,
@@ -73,7 +92,12 @@ export async function startAuth(dbName: string) {
   );
   const db = createPrisma(dbUrl);
   await ensureKitSchema(db);
-  const log = pino({ level: 'silent' });
+  const logs: string[] = [];
+  const log = createLogger({
+    service: 'auth',
+    level: 'debug',
+    destination: { write: (line: string) => void logs.push(line) },
+  });
 
   const nc = await connectNats({
     servers: env('NATS_URL'),
@@ -100,8 +124,9 @@ export async function startAuth(dbName: string) {
     clock: () => new Date(),
     config: {
       baseURL: ORIGIN,
-      secret: 'test-secret-at-least-32-characters-long',
+      secret: SECRET,
       webOrigin: ORIGIN,
+      socialProviders: socialProviders(oauthEnv),
     },
   });
   const app = await createService({
@@ -111,22 +136,25 @@ export async function startAuth(dbName: string) {
     logger: log,
     sensitiveRoutes: ['/v1/auth'],
   });
+  // The JWKS URL needs the port, which is only known once the app listens.
+  const keys: { remote?: JWTVerifyGetKey } = {};
+  const verifier = createUserTokenVerifier({ keys: (...args) => keys.remote!(...args), denylist });
+  userAuth(app.public, verifier);
   const altcha = createAltcha(db, 'test-altcha-hmac-key');
   const forward = forwardTo(auth);
+  const clock = () => new Date();
   registerAltchaRoutes(app.public, altcha);
   registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
+  registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
+  registerKeyVaultRoutes(app.public, createKeyVault(db));
   registerAuthRoutes(app.public, forward);
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;
-
-  const verifier = createUserTokenVerifier({
-    keys: createRemoteJWKSet(new URL(`${base}/v1/auth/jwks`)),
-    denylist,
-  });
+  keys.remote = createRemoteJWKSet(new URL(`${base}/v1/auth/jwks`));
 
   const call = (
     path: string,
-    opts: { method?: string; body?: unknown; ip?: string; cookie?: string } = {},
+    opts: { method?: string; body?: unknown; ip?: string; cookie?: string; token?: string } = {},
   ) =>
     fetch(`${base}/v1/auth${path}`, {
       method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
@@ -136,6 +164,7 @@ export async function startAuth(dbName: string) {
         'x-forwarded-for': opts.ip ?? nextIp(),
         ...(opts.body !== undefined && { 'content-type': 'application/json' }),
         ...(opts.cookie && { cookie: opts.cookie }),
+        ...(opts.token && { authorization: `Bearer ${opts.token}` }),
       },
       ...(opts.body !== undefined && { body: JSON.stringify(opts.body) }),
     });
@@ -219,6 +248,42 @@ export async function startAuth(dbName: string) {
 
   const getToken = (cookie?: string) => call('/token', cookie ? { cookie } : {});
 
+  const accessToken = async (cookie: string): Promise<string> =>
+    ((await (await getToken(cookie)).json()) as { token: string }).token;
+
+  // Real providers are out of scope, so a social-only user is written straight to the tables.
+  async function socialSession(
+    email: string,
+    ageMs = 0,
+  ): Promise<{ cookie: string; userId: string }> {
+    const userId = randomUUID();
+    const token = randomUUID();
+    await db.user.create({ data: { id: userId, name: 'Gh', email, emailVerified: true } });
+    await db.account.create({
+      data: { id: randomUUID(), accountId: userId, providerId: 'github', userId },
+    });
+    await db.session.create({
+      data: {
+        id: randomUUID(),
+        token,
+        userId,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        createdAt: new Date(Date.now() - ageMs),
+      },
+    });
+    const signature = createHmac('sha256', SECRET).update(token).digest('base64');
+    return {
+      cookie: `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`,
+      userId,
+    };
+  }
+
+  const events = (type: string) =>
+    db.$queryRawUnsafe<Array<{ subject: string; data: Record<string, unknown> }>>(
+      `select subject, envelope->'data' as data from kit.outbox_event where type = $1 order by created_at, id`,
+      type,
+    );
+
   async function stop(): Promise<void> {
     await relay.stop();
     revocations.unsubscribe();
@@ -239,6 +304,7 @@ export async function startAuth(dbName: string) {
   }
 
   return {
+    base,
     db,
     dbName,
     verifier,
@@ -253,6 +319,11 @@ export async function startAuth(dbName: string) {
     signIn,
     verifiedSession,
     getToken,
+    accessToken,
+    socialSession,
+    cookieOf,
+    events,
+    logs,
     stop,
   };
 }

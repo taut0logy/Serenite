@@ -59,6 +59,7 @@ export function registerAuthRoutes(app: ZodApp, forward: Forward): void {
     raw.route({
       method: ['GET', 'POST'],
       url: '/v1/auth/*',
+      schema: { hide: true },
       handler: async (req, reply) => relay(await forward(req, reply), reply),
     });
     done();

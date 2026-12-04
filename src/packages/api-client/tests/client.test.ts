@@ -1,0 +1,39 @@
+import { expect, expectTypeOf, test } from 'vitest';
+import { createApiClient } from '../src/index.js';
+
+const challenge = {
+  parameters: {
+    algorithm: 'PBKDF2/SHA-256',
+    nonce: 'n',
+    salt: 's',
+    cost: 1000,
+    keyLength: 32,
+    keyPrefix: '00',
+  },
+  signature: 'sig',
+};
+
+const fakeFetch = (seen: Request[] = []): typeof fetch =>
+  ((input: Request) => {
+    seen.push(input);
+    return Promise.resolve(Response.json(challenge));
+  }) as typeof fetch;
+
+test('client is typed from the auth document', async () => {
+  const api = createApiClient({ baseUrl: 'http://api.test', fetch: fakeFetch() });
+  const { data } = await api.auth.GET('/v1/auth/altcha');
+  expectTypeOf(data!).toHaveProperty('parameters');
+  expect(data).toEqual(challenge);
+});
+
+test('bearer token is attached when provided', async () => {
+  const seen: Request[] = [];
+  const token = () => Promise.resolve('abc');
+  await createApiClient({ baseUrl: 'http://api.test', token, fetch: fakeFetch(seen) }).auth.GET(
+    '/v1/auth/altcha',
+  );
+  await createApiClient({ baseUrl: 'http://api.test', fetch: fakeFetch(seen) }).auth.GET(
+    '/v1/auth/altcha',
+  );
+  expect(seen.map((r) => r.headers.get('authorization'))).toEqual(['Bearer abc', null]);
+});

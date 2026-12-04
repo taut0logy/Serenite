@@ -1,0 +1,22 @@
+import { createService, writeOpenApi } from '@serenite/service-kit';
+import { registerHttp } from './http/app.js';
+
+const unused = (): never => {
+  throw new Error('not available while generating the document');
+};
+
+const app = await createService({ name: 'auth', publicPort: 0, internalPort: 0 });
+registerHttp(app.public, {
+  forward: unused,
+  altcha: { challenge: unused, verify: unused },
+  hashPassword: unused,
+  reauthState: unused,
+  clock: unused,
+  keyVault: {
+    vault: { find: unused, save: unused },
+    sealer: { seal: unused, open: unused },
+    sessionStart: unused,
+    clock: unused,
+  },
+});
+await writeOpenApi(app.public, 'openapi.json');

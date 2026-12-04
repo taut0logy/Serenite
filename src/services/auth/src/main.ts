@@ -14,11 +14,8 @@ import {
 } from '@serenite/service-kit';
 import { createRemoteJWKSet } from 'jose';
 import { purgeUnverified } from './application/purge-unverified.js';
-import { registerAltchaRoutes } from './http/altcha-routes.js';
-import { registerDeleteAccount } from './http/account-routes.js';
-import { forwardTo, registerAuthRoutes } from './http/auth-routes.js';
-import { registerKeyVaultRoutes } from './http/key-vault-routes.js';
-import { registerSignUp } from './http/sign-up-guard.js';
+import { registerHttp } from './http/app.js';
+import { forwardTo } from './http/auth-routes.js';
 import { createAltcha } from './infrastructure/altcha.js';
 import { createAuth, socialProviders } from './infrastructure/better-auth.js';
 import { createAesKeySealer } from './infrastructure/aes-key-sealer.js';
@@ -74,17 +71,19 @@ userAuth(
     denylist,
   }),
 );
-const forward = forwardTo(auth);
-registerAltchaRoutes(app.public, altcha);
-registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
-registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
-registerKeyVaultRoutes(app.public, {
-  vault: createKeyVault(db),
-  sealer,
-  sessionStart: createSessionStart(db),
+registerHttp(app.public, {
+  forward: forwardTo(auth),
+  altcha,
+  hashPassword: async (p) => (await auth.$context).password.hash(p),
+  reauthState: createReauthState(auth, db),
   clock,
+  keyVault: {
+    vault: createKeyVault(db),
+    sealer,
+    sessionStart: createSessionStart(db),
+    clock,
+  },
 });
-registerAuthRoutes(app.public, forward);
 await app.start();
 await ensureKitSchema(db);
 

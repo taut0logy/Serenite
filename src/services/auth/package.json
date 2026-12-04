@@ -9,6 +9,7 @@
     "test": "vitest run --dir tests --exclude \"**/integration/**\" --passWithNoTests",
     "test:int": "vitest run tests/integration --no-file-parallelism",
     "build": "prisma generate && tsc -p tsconfig.build.json",
+    "openapi": "pnpm build && node dist/openapi.js",
     "migrate": "prisma migrate deploy",
     "start": "node --import @serenite/service-kit/telemetry dist/main.js"
   },

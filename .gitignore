@@ -3,6 +3,7 @@ node_modules/
 __pycache__/
 *.py[cod]
 generated/
+!src/packages/api-client/src/generated/
 .vscode/
 .idea/
 *.log

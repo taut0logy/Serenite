@@ -1,0 +1,24 @@
+{
+  "name": "@serenite/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../services/auth/openapi.json -o src/generated/auth.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir tests",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
+}

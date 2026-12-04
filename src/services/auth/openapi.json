@@ -1,0 +1,274 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Serenite auth",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/v1/auth/altcha": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "algorithm": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        },
+                        "salt": {
+                          "type": "string"
+                        },
+                        "cost": {
+                          "type": "number"
+                        },
+                        "keyLength": {
+                          "type": "number"
+                        },
+                        "keyPrefix": {
+                          "type": "string"
+                        },
+                        "keySignature": {
+                          "type": "string"
+                        },
+                        "memoryCost": {
+                          "type": "number"
+                        },
+                        "parallelism": {
+                          "type": "number"
+                        },
+                        "expiresAt": {
+                          "type": "number"
+                        },
+                        "data": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "algorithm",
+                        "nonce",
+                        "salt",
+                        "cost",
+                        "keyLength",
+                        "keyPrefix"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "signature": {
+                      "type": "string"
+                    },
+                    "codeChallenge": {
+                      "type": "object",
+                      "properties": {
+                        "image": {
+                          "type": "string"
+                        },
+                        "audio": {
+                          "type": "string"
+                        },
+                        "length": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "image"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "parameters"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/keys": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "passphraseWrapped": {
+                          "type": "string",
+                          "maxLength": 4096,
+                          "pattern": "^[\\w-]+$"
+                        },
+                        "recoveryWrapped": {
+                          "type": "string",
+                          "maxLength": 4096,
+                          "pattern": "^[\\w-]+$"
+                        },
+                        "salt": {
+                          "type": "string",
+                          "maxLength": 4096,
+                          "pattern": "^[\\w-]+$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "passphrase"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "passphraseWrapped",
+                        "recoveryWrapped",
+                        "salt",
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "masterKey": {
+                          "type": "string",
+                          "pattern": "^[\\w-]{42}[AEIMQUYcgkosw048]$"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "managed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "masterKey",
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "passphraseWrapped": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "pattern": "^[\\w-]+$"
+                  },
+                  "recoveryWrapped": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "pattern": "^[\\w-]+$"
+                  },
+                  "salt": {
+                    "type": "string",
+                    "maxLength": 4096,
+                    "pattern": "^[\\w-]+$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "passphraseWrapped",
+                  "recoveryWrapped",
+                  "salt"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/auth/keys/managed": {
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "masterKey": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{42}[AEIMQUYcgkosw048]$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "masterKey"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          }
+        }
+      }
+    }
+  }
+}

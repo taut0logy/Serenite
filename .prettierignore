@@ -2,6 +2,8 @@ node_modules
 .turbo
 dist
 /pnpm-lock.yaml
+/src/packages/api-client/src/generated
+/src/services/auth/openapi.json
 /client
 /agents
 /meet

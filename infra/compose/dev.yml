@@ -9,7 +9,7 @@ services:
     environment:
       # subdirectory so initdb owns the dir instead of the bind mount root
       PGDATA: /var/lib/postgresql/data/pgdata
-    ports: ['5432:5432']
+    ports: ['127.0.0.1:5432:5432']
     volumes:
       - ../.data/postgres:/var/lib/postgresql/data
       - ../postgres/init:/docker-entrypoint-initdb.d:ro
@@ -22,19 +22,19 @@ services:
     image: nats:2.12
     command: ['-c', '/etc/nats/nats.conf']
     env_file: .env.dev
-    ports: ['4222:4222', '8222:8222']
+    ports: ['127.0.0.1:4222:4222', '127.0.0.1:8222:8222']
     volumes:
       - ../nats/nats.conf:/etc/nats/nats.conf:ro
       - ../.data/nats:/data
 
   traefik:
     image: traefik:v3
-    ports: ['8081:80', '8080:8080'] # rootless podman cannot bind < 1024
+    ports: ['127.0.0.1:8081:80', '127.0.0.1:8080:8080'] # rootless podman cannot bind < 1024
     volumes:
       - ../traefik/traefik.yml:/etc/traefik/traefik.yml:ro
 
   otel:
     image: grafana/otel-lgtm
-    ports: ['3001:3000', '4317:4317', '4318:4318']
+    ports: ['127.0.0.1:3001:3000', '127.0.0.1:4317:4317', '127.0.0.1:4318:4318']
     volumes:
       - ../.data/otel:/data

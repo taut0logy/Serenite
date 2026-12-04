@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { connect, type NatsConnection } from '@nats-io/transport-node';
-import { AckPolicy, jetstream, jetstreamManager } from '@nats-io/jetstream';
+import { AckPolicy, jetstream, jetstreamManager, type ConsumerConfig } from '@nats-io/jetstream';
+import { SERVICE_POLICY } from '@serenite/contracts';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -41,10 +42,22 @@ async function pgConnect(opts: { user: string; database: string }): Promise<void
   await client.end();
 }
 
+const COMPLETED = 'profile.assessment.completed.v1';
+const SUMMARY = 'profile.assessment.summary.v1';
+
 beforeAll(async () => {
   const jsm = await jetstreamManager(await connectAs('admin'));
   await jsm.streams.delete('PROFILE').catch(() => false);
   await jsm.streams.add({ name: 'PROFILE', subjects: ['profile.>'] });
+  // admin provisions consumers from the policy; services cannot create them
+  const rows = Object.values(SERVICE_POLICY).flatMap((p) => p.consume);
+  for (const { stream, filter, durable } of rows.filter((r) => r.stream === 'PROFILE')) {
+    await jsm.consumers.add(stream, {
+      durable_name: durable,
+      filter_subject: filter,
+      ack_policy: AckPolicy.Explicit,
+    });
+  }
 });
 
 afterAll(async () => {
@@ -53,44 +66,41 @@ afterAll(async () => {
 
 test('a service can publish only on its own prefix', async () => {
   const nc = await connectAs('profile');
-  await expect(publishAndFlush(nc, 'profile.assessment.completed.v1')).resolves.toBeUndefined();
+  await expect(publishAndFlush(nc, COMPLETED)).resolves.toBeUndefined();
   await expect(publishAndFlush(nc, 'groups.membership.joined.v1')).rejects.toThrow(/permission/i);
 });
 
-test('analytics cannot read full assessment events', async () => {
-  const jsm = await jetstreamManager(await connectAs('analytics'));
-  const consumer = (durable: string, filter: string) =>
-    jsm.consumers.add('PROFILE', {
-      durable_name: durable,
-      filter_subject: filter,
-      ack_policy: AckPolicy.Explicit,
-    });
-  await expect(consumer('analytics-x', 'profile.assessment.completed.v1')).rejects.toThrow();
-  await expect(
-    consumer('analytics-summary', 'profile.assessment.summary.v1'),
-  ).resolves.toBeTruthy();
+test('a service can dead-letter only its own consumers', async () => {
+  const nc = await connectAs('analytics');
+  await expect(publishAndFlush(nc, 'dlq.analytics-summary')).resolves.toBeUndefined();
+  await expect(publishAndFlush(nc, 'dlq.matcher-assessments')).rejects.toThrow(/permission/i);
 });
 
-test('a service cannot pull from another service consumer', async () => {
-  const matcher = await jetstreamManager(await connectAs('matcher'));
-  await matcher.consumers.add('PROFILE', {
-    durable_name: 'matcher-assessments',
-    filter_subject: 'profile.assessment.completed.v1',
-    ack_policy: AckPolicy.Explicit,
-  });
-  const analytics = jetstream(await connectAs('analytics'));
-  await expect(analytics.consumers.get('PROFILE', 'matcher-assessments')).rejects.toThrow(
+test('analytics reads its summary consumer but not full assessment events', async () => {
+  const js = jetstream(await connectAs('analytics'));
+  await expect(js.consumers.get('PROFILE', 'analytics-summary')).resolves.toBeTruthy();
+  await expect(js.consumers.get('PROFILE', 'matcher-assessments')).rejects.toThrow(/permission/i);
+});
+
+test('services cannot create consumers or steer deliveries', async () => {
+  const jsm = await jetstreamManager(await connectAs('analytics'));
+  const add = (cfg: Partial<ConsumerConfig>) =>
+    jsm.consumers.add('PROFILE', {
+      durable_name: 'analytics-summary',
+      ack_policy: AckPolicy.Explicit,
+      ...cfg,
+    });
+  await expect(add({ filter_subject: COMPLETED })).rejects.toThrow(/permission/i);
+  // push to a subject outside its scope, e.g. another user's inbox
+  await expect(add({ filter_subject: SUMMARY, deliver_subject: '_INBOX.x' })).rejects.toThrow(
     /permission/i,
   );
-});
-
-test('the legacy durable create api is denied', async () => {
-  const nc = await connectAs('matcher');
-  const legacy = '$JS.API.CONSUMER.DURABLE.CREATE.PROFILE.matcher-x';
-  await expect(publishAndFlush(nc, legacy)).rejects.toThrow(/permission/i);
+  // filter_subjects makes the client fall back to legacy DURABLE.CREATE
+  await expect(add({ filter_subjects: [COMPLETED] })).rejects.toThrow(/permission/i);
 });
 
 test('each service database role cannot open another service database', async () => {
   await expect(pgConnect({ user: 'analytics', database: 'analytics' })).resolves.toBeUndefined();
   await expect(pgConnect({ user: 'analytics', database: 'profile' })).rejects.toThrow();
+  await expect(pgConnect({ user: 'analytics', database: 'postgres' })).rejects.toThrow();
 });

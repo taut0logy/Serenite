@@ -6,28 +6,33 @@ import { SERVICE_POLICY, type ServicePolicy } from '@serenite/contracts';
 
 const list = (subjects: string[]): string => subjects.map((s) => `"${s}"`).join(', ');
 
+// Services never create consumers: the create body can set a push deliver_subject
+// anywhere, which permissions cannot see. Admin provisions them from the policy.
 function user(name: string, policy: ServicePolicy): string {
   const publish = [
     ...policy.publish,
-    'dlq.>',
     '$JS.API.INFO',
-    // filtered create only: the server rejects a body filter that differs from the subject
-    ...policy.consume.flatMap(({ stream, filter, durable }) => [
-      `$JS.API.CONSUMER.CREATE.${stream}.${durable}.${filter}`,
+    ...policy.consume.flatMap(({ stream, durable }) => [
       `$JS.API.CONSUMER.INFO.${stream}.${durable}`,
       `$JS.API.CONSUMER.MSG.NEXT.${stream}.${durable}`,
       `$JS.ACK.${stream}.${durable}.>`,
+      `dlq.${durable}`,
     ]),
   ];
   return `    {
       user: ${name}
       password: $NATS_${name.toUpperCase()}_PASSWORD
       permissions: {
-        publish: { allow: [${list(publish)}], deny: ["$JS.API.CONSUMER.DURABLE.CREATE.>"] }
+        publish: { allow: [${list(publish)}], deny: ["$JS.API.CONSUMER.CREATE.>", "$JS.API.CONSUMER.DURABLE.CREATE.>"] }
         subscribe: { allow: ["_INBOX.>"] }
       }
     }`;
 }
+
+// durables double as dlq subjects, so they must be unique across all services
+const durables = Object.values(SERVICE_POLICY).flatMap((p) => p.consume.map((c) => c.durable));
+const dup = durables.find((d, i) => durables.indexOf(d) !== i);
+if (dup) throw new Error(`duplicate durable in SERVICE_POLICY: ${dup}`);
 
 const users = Object.entries(SERVICE_POLICY).map(([name, policy]) => user(name, policy));
 

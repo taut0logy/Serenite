@@ -27,3 +27,6 @@ infra/compose/.env.dev
 
 infra/.data/
 !infra/compose/.env.dev.example
+.next/
+next-env.d.ts
+*.tsbuildinfo

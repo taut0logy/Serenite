@@ -1,0 +1,26 @@
+import { useTranslations } from 'next-intl';
+import { AccountMenu } from '@/features/auth/account-menu';
+import { BrandLink } from './brand-link';
+import { LocaleSwitcher } from './locale-switcher';
+import { MobileNav } from './mobile-nav';
+import { NavLinks } from './nav-links';
+import { PageContainer } from './page-container';
+
+export function SiteHeader() {
+  const t = useTranslations('shell.nav');
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background">
+      <PageContainer className="flex min-h-16 items-center gap-2">
+        <MobileNav />
+        <BrandLink />
+        <nav aria-label={t('label')} className="ml-4 hidden md:block">
+          <NavLinks />
+        </nav>
+        <div className="ml-auto flex items-center gap-1">
+          <LocaleSwitcher />
+          <AccountMenu />
+        </div>
+      </PageContainer>
+    </header>
+  );
+}

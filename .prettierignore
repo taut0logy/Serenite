@@ -1,5 +1,6 @@
 node_modules
 .turbo
+.next
 dist
 /pnpm-lock.yaml
 /src/packages/api-client/src/generated

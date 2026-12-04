@@ -1,7 +1,13 @@
 # Dev only: insecure dashboard on :8080.
+# No forwardedHeaders trust on purpose: Traefik overwrites client X-Forwarded-For.
+global:
+  aliasHeadersStrategy: delete
 entryPoints:
   web:
     address: ':80'
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
 api:
   dashboard: true
   insecure: true

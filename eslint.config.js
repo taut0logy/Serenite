@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import next from '@next/eslint-plugin-next';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
@@ -13,9 +14,21 @@ const forbidden = [
 const layers = ['**/infrastructure/**', '**/http/**'];
 
 export default tseslint.config(
-  { ignores: ['client/', 'agents/', 'meet/', 'samples/', 'docs/', '**/dist/', '**/node_modules/'] },
   {
-    files: ['src/**/*.ts', 'infra/**/*.ts'],
+    ignores: [
+      'client/',
+      'agents/',
+      'meet/',
+      'samples/',
+      'docs/',
+      '**/dist/',
+      '**/node_modules/',
+      '**/.next/',
+      '**/next-env.d.ts',
+    ],
+  },
+  {
+    files: ['src/**/*.{ts,tsx}', 'infra/**/*.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
@@ -28,7 +41,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.config.*'],
+    files: ['src/apps/web/**/*.{ts,tsx}'],
+    extends: [next.configs['core-web-vitals']],
+    rules: { '@next/next/no-html-link-for-pages': 'off' },
+  },
+  {
+    files: ['**/*.config.*', 'src/apps/web/src/app/**', 'src/apps/web/src/i18n/request.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   {

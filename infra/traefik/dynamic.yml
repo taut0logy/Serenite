@@ -1,0 +1,20 @@
+# Dev routes: services run on the host, Traefik runs in a container.
+http:
+  routers:
+    auth:
+      rule: Path(`/v1/auth`) || PathPrefix(`/v1/auth/`)
+      entryPoints: [web]
+      service: auth
+    web:
+      rule: PathPrefix(`/`)
+      entryPoints: [web]
+      service: web
+  services:
+    auth:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4010
+    web:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:3000

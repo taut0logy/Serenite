@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AckPolicy,
@@ -11,9 +12,9 @@ import { buildEnvelope, defineEvent } from '@serenite/contracts';
 import pg from 'pg';
 import pino from 'pino';
 import { z } from 'zod';
-import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { startConsumer } from '../../src/messaging/consumer.js';
-import { ensureDlqStream } from '../../src/messaging/provision.js';
+import { ensureDlqStream } from '../../src/admin.js';
 import { KIT_DDL, type SqlDb } from '../../src/messaging/sql.js';
 import { connectAdmin } from '../helpers/nats.js';
 import { pgAsSqlDb, testDatabaseUrl } from '../helpers/pg.js';
@@ -32,6 +33,9 @@ const db: SqlDb = pgAsSqlDb(pool);
 let nc: NatsConnection;
 let js: JetStreamClient;
 let jsm: JetStreamManager;
+// A fresh durable per test gives each one its own dlq subject and dedup ids,
+// so the shared DLQ stream is never deleted, only purged of this test's subject.
+let durable = '';
 let base: {
   js: JetStreamClient;
   db: SqlDb;
@@ -50,15 +54,20 @@ const processedRows = async (): Promise<number> =>
   Number(
     (
       await pool.query<{ c: string }>(
-        "select count(*) c from processed_event where consumer = 'c1'",
+        'select count(*) c from processed_event where consumer = $1',
+        [durable],
       )
     ).rows[0]?.c,
   );
-const dlqCount = async (): Promise<number> => (await jsm.streams.info('DLQ')).state.messages;
+const dlqSubject = (): string => `dlq.${durable}`;
+const dlqCount = async (): Promise<number> =>
+  (await jsm.streams.info('DLQ', { subjects_filter: dlqSubject() })).state.subjects?.[
+    dlqSubject()
+  ] ?? 0;
 const dlqHeader = async (name: string): Promise<string | undefined> =>
-  (await jsm.streams.getMessage('DLQ', { last_by_subj: 'dlq.c1' }))?.header.get(name);
+  (await jsm.streams.getMessage('DLQ', { last_by_subj: dlqSubject() }))?.header.get(name);
 const pending = async (): Promise<number> => {
-  const i = await jsm.consumers.info('TEST', 'c1');
+  const i = await jsm.consumers.info('TEST', durable);
   return i.num_pending + i.num_ack_pending;
 };
 async function waitFor(cond: () => boolean | Promise<boolean>): Promise<void> {
@@ -79,20 +88,22 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  durable = `kit-test-${randomUUID()}`;
   await pool.query('truncate processed_event');
   await jsm.streams.delete('TEST').catch(() => false);
   await jsm.streams.add({ name: 'TEST', subjects: ['test.>'] });
   await jsm.consumers.add('TEST', {
-    durable_name: 'c1',
+    durable_name: durable,
     filter_subject: Ping.type,
     ack_policy: AckPolicy.Explicit,
     max_deliver: 5,
     backoff: [10, 10, 10, 10].map((ms) => ms * 1_000_000),
   });
-  // Recreate rather than purge: purge keeps the dedup window, and ids repeat across test streams.
-  await jsm.streams.delete('DLQ').catch(() => false);
-  await ensureDlqStream(jsm);
-  base = { js, db, stream: 'TEST', durable: 'c1', def: Ping, log };
+  base = { js, db, stream: 'TEST', durable, def: Ping, log };
+});
+
+afterEach(async () => {
+  await jsm.streams.purge('DLQ', { filter: dlqSubject() });
 });
 
 afterAll(async () => {
@@ -172,9 +183,9 @@ test('missing durable rejects at startup naming stream and durable', async () =>
 });
 
 test('slow handler is kept alive and not redelivered', async () => {
-  await jsm.consumers.delete('TEST', 'c1');
+  await jsm.consumers.delete('TEST', durable);
   await jsm.consumers.add('TEST', {
-    durable_name: 'c1',
+    durable_name: durable,
     filter_subject: Ping.type,
     ack_policy: AckPolicy.Explicit,
     max_deliver: 5,

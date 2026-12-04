@@ -1,13 +1,21 @@
 import { join } from 'node:path';
 import { connect, type NatsConnection } from '@nats-io/transport-node';
-import { AckPolicy, jetstream, jetstreamManager, type ConsumerConfig } from '@nats-io/jetstream';
-import { inboxPrefix, SERVICE_POLICY, type ServiceName } from '@serenite/contracts';
+import {
+  AckPolicy,
+  jetstream,
+  jetstreamManager,
+  type ConsumerConfig,
+  type JetStreamManager,
+} from '@nats-io/jetstream';
+import { inboxPrefix, SessionRevoked, type ServiceName } from '@serenite/contracts';
+import { provisionMessaging } from '@serenite/service-kit/admin';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 process.loadEnvFile(join(import.meta.dirname, '../../compose/.env.dev'));
 const env = (key: string): string => process.env[key] ?? '';
 const opened: NatsConnection[] = [];
+let admin: JetStreamManager;
 
 async function connectAs(user: ServiceName | 'admin'): Promise<NatsConnection> {
   const nc = await connect({
@@ -33,6 +41,13 @@ async function publishAndFlush(nc: NatsConnection, subject: string): Promise<voi
   if (denied) throw denied;
 }
 
+// Publishes through JetStream so the stored copy can be removed again by sequence.
+async function publishAndDrop(nc: NatsConnection, stream: string, subject: string): Promise<void> {
+  const ack = await jetstream(nc).publish(subject, 'x');
+  expect(ack.stream).toBe(stream);
+  await admin.streams.deleteMessage(stream, ack.seq);
+}
+
 async function pgConnect(opts: { user: string; database: string }): Promise<void> {
   const client = new pg.Client({
     host: env('PG_HOST'),
@@ -46,19 +61,11 @@ async function pgConnect(opts: { user: string; database: string }): Promise<void
 const COMPLETED = 'profile.assessment.completed.v1';
 const SUMMARY = 'profile.assessment.summary.v1';
 
+// Real streams and durables are shared with dev and CI: create if missing, never delete,
+// and remove only the messages these tests store.
 beforeAll(async () => {
-  const jsm = await jetstreamManager(await connectAs('admin'));
-  await jsm.streams.delete('PROFILE').catch(() => false);
-  await jsm.streams.add({ name: 'PROFILE', subjects: ['profile.>'] });
-  // admin provisions consumers from the policy; services cannot create them
-  const rows = Object.values(SERVICE_POLICY).flatMap((p) => p.consume);
-  for (const { stream, filter, durable } of rows.filter((r) => r.stream === 'PROFILE')) {
-    await jsm.consumers.add(stream, {
-      durable_name: durable,
-      filter_subject: filter,
-      ack_policy: AckPolicy.Explicit,
-    });
-  }
+  admin = await jetstreamManager(await connectAs('admin'));
+  await provisionMessaging(admin);
 });
 
 afterAll(async () => {
@@ -67,13 +74,13 @@ afterAll(async () => {
 
 test('a service can publish only on its own prefix', async () => {
   const nc = await connectAs('profile');
-  await expect(publishAndFlush(nc, COMPLETED)).resolves.toBeUndefined();
+  await publishAndDrop(nc, 'PROFILE', 'profile.permcheck.probe.v1');
   await expect(publishAndFlush(nc, 'groups.membership.joined.v1')).rejects.toThrow(/permission/i);
 });
 
 test('a service can dead-letter only its own consumers', async () => {
   const nc = await connectAs('analytics');
-  await expect(publishAndFlush(nc, 'dlq.analytics-summary')).resolves.toBeUndefined();
+  await publishAndDrop(nc, 'DLQ', 'dlq.analytics-summary');
   await expect(publishAndFlush(nc, 'dlq.matcher-assessments')).rejects.toThrow(/permission/i);
 });
 
@@ -93,11 +100,9 @@ test('a service cannot read another service inbox', async () => {
       },
     }),
   );
-  await jetstream(await connectAs('profile')).publish(COMPLETED, 'full');
+  // consumer info replies land in matcher's inbox without consuming anything
   const matcher = jetstream(await connectAs('matcher'));
-  const msg = await (await matcher.consumers.get('PROFILE', 'matcher-assessments')).next();
-  expect(msg?.subject).toBe(COMPLETED);
-  msg?.ack();
+  await (await matcher.consumers.get('PROFILE', 'matcher-assessments')).info();
   await analytics.flush();
   for (const sub of subs) expect(String(await sub.closed)).toMatch(/permission/i);
   expect(received).toBe(0);
@@ -118,6 +123,24 @@ test('services cannot create consumers or steer deliveries', async () => {
   );
   // filter_subjects makes the client fall back to legacy DURABLE.CREATE
   await expect(add({ filter_subjects: [COMPLETED] })).rejects.toThrow(/permission/i);
+});
+
+test('services hear session revocations but no other auth subject', async () => {
+  const analytics = await connectAs('analytics');
+  const got: string[] = [];
+  const revoked = analytics.subscribe(SessionRevoked.type, {
+    callback: (err, msg) => {
+      if (!err) got.push(msg.subject);
+    },
+  });
+  const other = analytics.subscribe('auth.user.registered.v1', { callback: () => undefined });
+  await analytics.flush();
+  await publishAndDrop(await connectAs('auth'), 'AUTH', SessionRevoked.type);
+  await analytics.flush();
+  expect(String(await other.closed)).toMatch(/permission/i);
+  for (let i = 0; i < 50 && got.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+  expect(got).toEqual([SessionRevoked.type]);
+  expect(revoked.isClosed()).toBe(false);
 });
 
 test('each service database role cannot open another service database', async () => {

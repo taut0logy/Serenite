@@ -4,6 +4,6 @@
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
-    "test:int": { "cache": false }
+    "test:int": { "dependsOn": ["^build"], "cache": false }
   }
 }

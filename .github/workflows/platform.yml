@@ -13,6 +13,9 @@ on:
       - 'tsconfig.base.json'
       - 'eslint.config.js'
       - '.prettierrc.json'
+      - '.prettierignore'
+      - '.gitattributes'
+      - '.nvmrc'
   pull_request:
     paths: *paths
 
@@ -34,7 +37,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # packages export dist/, which lint and tests resolve
@@ -53,5 +56,7 @@ jobs:
         run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8222/healthz
       - run: pnpm --filter @serenite/infra nats:provision
       - run: pnpm test:int
+      - if: failure()
+        run: $COMPOSE logs
       - if: always()
         run: $COMPOSE down -v

@@ -10,6 +10,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import type { Problem } from '@serenite/contracts';
 import type pino from 'pino';
 import { AppError, clientStatus, isValidation, toProblem } from './errors.js';
 
@@ -44,17 +45,17 @@ function build(logger?: pino.Logger): ZodApp {
   const app = base.withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  const send = (reply: FastifyReply, err: unknown, url: string) => {
-    const problem = toProblem(err, url);
-    return reply.status(problem.status).type('application/problem+json').send(problem);
-  };
+  const send = (reply: FastifyReply, problem: Problem) =>
+    reply.status(problem.status).type('application/problem+json').send(problem);
   app.setErrorHandler((err, req, reply) => {
-    if (err instanceof AppError || isValidation(err)) void 0;
-    else if (clientStatus(err)) req.log.warn(err);
-    else req.log.error(err);
-    return send(reply, err, req.url);
+    const problem = toProblem(err, req.url);
+    if (problem.status >= 500) req.log.error(err);
+    else if (clientStatus(err) !== undefined && !isValidation(err)) req.log.warn(err);
+    return send(reply, problem);
   });
-  app.setNotFoundHandler((req, reply) => send(reply, new AppError('not_found', 404), req.url));
+  app.setNotFoundHandler((req, reply) =>
+    send(reply, toProblem(new AppError('not_found', 404), req.url)),
+  );
   return app;
 }
 
@@ -63,8 +64,7 @@ const passes = async (check: ReadinessCheck): Promise<boolean> =>
     .then(check)
     .catch(() => false);
 
-// eslint-disable-next-line @typescript-eslint/require-await -- async keeps the contract
-export async function createService(opts: ServiceOptions): Promise<ServiceApp> {
+export function createService(opts: ServiceOptions): Promise<ServiceApp> {
   const pub = build(opts.logger);
   const internal = build(opts.logger);
   const checks = opts.readiness ?? [];
@@ -75,7 +75,7 @@ export async function createService(opts: ServiceOptions): Promise<ServiceApp> {
     }
     return { status: 'ready' };
   });
-  return {
+  return Promise.resolve({
     public: pub,
     internal,
     start: async () => {
@@ -86,5 +86,5 @@ export async function createService(opts: ServiceOptions): Promise<ServiceApp> {
       await pub.close();
       await internal.close();
     },
-  };
+  });
 }

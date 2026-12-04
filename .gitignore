@@ -19,3 +19,7 @@ docs/
 
 samples/
 
+node_modules/
+.turbo/
+dist/
+infra/compose/.env.dev

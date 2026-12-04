@@ -9,6 +9,7 @@ export function registerSignUp(
   app: ZodApp,
   forward: Forward,
   altcha: { verify(payload: unknown): Promise<boolean> },
+  hashPassword: (password: string) => Promise<unknown>,
 ): void {
   const trapped = new WeakSet<FastifyRequest>();
   app.post(
@@ -24,6 +25,7 @@ export function registerSignUp(
         if (honeypotFilled(website)) {
           trapped.add(req);
           body['email'] = '';
+          await hashPassword(typeof body['password'] === 'string' ? body['password'] : '');
         }
         req.body = body;
       },

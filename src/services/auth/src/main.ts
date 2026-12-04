@@ -69,7 +69,7 @@ userAuth(
 );
 const forward = forwardTo(auth);
 registerAltchaRoutes(app.public, altcha);
-registerSignUp(app.public, forward, altcha);
+registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
 registerAuthRoutes(app.public, forward);
 await app.start();
 await ensureKitSchema(db);
@@ -79,12 +79,14 @@ const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const revocations = subscribeRevocations(nc, denylist, log);
 const outbox = transactionalOutbox(db);
 const users = createUserPurge(outbox.db);
-const hourly = setInterval(() => {
+const cleanup = (): void => {
   Promise.all([
     purgeUnverified({ users, events: outbox.events, clock }, { olderThanHours: 48 }),
     altcha.prune(),
-  ]).catch((err: unknown) => log.error({ err }, 'hourly cleanup failed'));
-}, HOUR_MS);
+  ]).catch((err: unknown) => log.error({ err }, 'cleanup failed'));
+};
+cleanup();
+const hourly = setInterval(cleanup, HOUR_MS);
 
 const shutdown = async (): Promise<void> => {
   clearInterval(hourly);

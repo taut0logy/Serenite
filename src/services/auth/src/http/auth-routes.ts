@@ -16,8 +16,11 @@ export type Forward = (req: FastifyRequest, reply: FastifyReply) => Promise<Resp
 export const forwardTo =
   (auth: { handler(req: Request): Promise<Response> }): Forward =>
   async (req, reply) => {
+    const url = new URL(req.url, `${req.protocol}://${req.host}`);
+    // Dot segments would reach a guarded Better Auth route past its Fastify guard.
+    if (url.pathname !== req.url.split('?')[0]) throw new AppError('auth.not_found', 404);
     const res = await auth.handler(
-      new Request(new URL(req.url, `${req.protocol}://${req.host}`), {
+      new Request(url, {
         method: req.method,
         headers: fromNodeHeaders(req.headers),
         ...(req.body !== undefined && { body: JSON.stringify(req.body) }),

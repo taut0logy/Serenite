@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { request } from 'node:http';
 import { randomInt } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -113,7 +114,7 @@ export async function startAuth(dbName: string) {
   const altcha = createAltcha(db, 'test-altcha-hmac-key');
   const forward = forwardTo(auth);
   registerAltchaRoutes(app.public, altcha);
-  registerSignUp(app.public, forward, altcha);
+  registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
   registerAuthRoutes(app.public, forward);
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;
@@ -151,6 +152,22 @@ export async function startAuth(dbName: string) {
     const rows = (await outbox(email)).filter((r) => r.envelope.data['template'] === template);
     return new URL(rows.at(-1)!.envelope.data['url']!);
   };
+
+  // fetch normalizes dot segments, so raw paths go through node:http.
+  const rawPost = (path: string, body: unknown): Promise<number> =>
+    new Promise((resolve, reject) => {
+      const req = request(base, {
+        path,
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          'x-forwarded-for': nextIp(),
+          'content-type': 'application/json',
+        },
+      });
+      req.on('response', (res) => resolve(res.resume().statusCode!)).on('error', reject);
+      req.end(JSON.stringify(body));
+    });
 
   const solve = async (): Promise<string> => {
     const challenge = (await (await call('/altcha')).json()) as Challenge;
@@ -229,6 +246,7 @@ export async function startAuth(dbName: string) {
     outbox,
     lastUrl,
     altcha,
+    rawPost,
     solve,
     signUp,
     purge,

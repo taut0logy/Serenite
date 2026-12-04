@@ -38,6 +38,14 @@ test('honeypot filled: 202, no user, no email, rate limit counted like a real at
   expect(await h.outbox('trap0@example.com')).toEqual([]);
 });
 
+test('non-canonical auth paths are refused before Better Auth', async () => {
+  const body = { email: 'dot@example.com', password: 'correct-horse-battery', name: 'Ana' };
+  for (const path of ['/v1/auth/%2e/sign-up/email', '/v1/auth/x/../sign-up/email']) {
+    expect(await h.rawPost(path, body)).toBe(404);
+  }
+  expect(await h.db.user.count({ where: { email: 'dot@example.com' } })).toBe(0);
+});
+
 test('disposable domain is refused', async () => {
   const res = await h.signUp('x@mailinator.com');
   expect(res.status).toBe(422);

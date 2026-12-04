@@ -16,6 +16,9 @@ export interface ServicePolicy {
   consume: Array<{ stream: string; filter: string; durable: string }>;
 }
 
+// each service subscribes only to its own inbox, so it cannot read others' pull replies
+export const inboxPrefix = (service: ServiceName): string => `_INBOX_${service}`;
+
 const own = (service: ServiceName): ServicePolicy => ({ publish: [`${service}.>`], consume: [] });
 
 export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {

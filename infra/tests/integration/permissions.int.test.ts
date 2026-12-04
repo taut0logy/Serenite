@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { connect, type NatsConnection } from '@nats-io/transport-node';
 import { AckPolicy, jetstream, jetstreamManager, type ConsumerConfig } from '@nats-io/jetstream';
-import { SERVICE_POLICY } from '@serenite/contracts';
+import { inboxPrefix, SERVICE_POLICY, type ServiceName } from '@serenite/contracts';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -9,11 +9,12 @@ process.loadEnvFile(join(import.meta.dirname, '../../compose/.env.dev'));
 const env = (key: string): string => process.env[key] ?? '';
 const opened: NatsConnection[] = [];
 
-async function connectAs(user: string): Promise<NatsConnection> {
+async function connectAs(user: ServiceName | 'admin'): Promise<NatsConnection> {
   const nc = await connect({
     servers: env('NATS_URL'),
     user,
     pass: env(`NATS_${user.toUpperCase()}_PASSWORD`),
+    ...(user === 'admin' ? {} : { inboxPrefix: inboxPrefix(user) }),
   });
   opened.push(nc);
   return nc;
@@ -80,6 +81,26 @@ test('analytics reads its summary consumer but not full assessment events', asyn
   const js = jetstream(await connectAs('analytics'));
   await expect(js.consumers.get('PROFILE', 'analytics-summary')).resolves.toBeTruthy();
   await expect(js.consumers.get('PROFILE', 'matcher-assessments')).rejects.toThrow(/permission/i);
+});
+
+test('a service cannot read another service inbox', async () => {
+  const analytics = await connectAs('analytics');
+  let received = 0;
+  const subs = ['_INBOX.>', `${inboxPrefix('matcher')}.>`].map((subject) =>
+    analytics.subscribe(subject, {
+      callback: (err) => {
+        if (!err) received++;
+      },
+    }),
+  );
+  await jetstream(await connectAs('profile')).publish(COMPLETED, 'full');
+  const matcher = jetstream(await connectAs('matcher'));
+  const msg = await (await matcher.consumers.get('PROFILE', 'matcher-assessments')).next();
+  expect(msg?.subject).toBe(COMPLETED);
+  msg?.ack();
+  await analytics.flush();
+  for (const sub of subs) expect(String(await sub.closed)).toMatch(/permission/i);
+  expect(received).toBe(0);
 });
 
 test('services cannot create consumers or steer deliveries', async () => {

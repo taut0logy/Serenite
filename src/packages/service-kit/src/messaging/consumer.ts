@@ -17,15 +17,29 @@ export async function startConsumer<T>(opts: {
   const consumer = await js.consumers.get(stream, durable).catch((err: unknown) => {
     throw new Error(`consumer ${durable} not found on stream ${stream}`, { cause: err });
   });
-  const maxDeliver = (await consumer.info()).config.max_deliver ?? 5;
+  const { config } = await consumer.info();
+  const maxDeliver = config.max_deliver ?? 5;
+  // The server forces ack_wait to backoff[0], so signal progress well inside it.
+  const keepAliveMs = Math.max(10, (config.ack_wait ?? 30_000_000_000) / 2_000_000);
+  let stopped = false;
 
   const deadLetter = async (msg: JsMsg, reason: string, detail: string): Promise<void> => {
     const h = headers();
     h.set('Serenite-Dlq-Reason', reason);
     h.set('Serenite-Dlq-Detail', detail.replace(/\s+/g, ' ').slice(0, 500));
     h.set('Serenite-Dlq-Subject', msg.subject);
-    await js.publish(`dlq.${durable}`, msg.data, { headers: h });
-    msg.term(reason);
+    const msgID = `${durable}-${msg.info.streamSequence}`;
+    // A dead letter must never be lost: retry until stored, keeping the message alive.
+    for (let delay = 100; !stopped; delay = Math.min(delay * 2, 5000)) {
+      try {
+        await js.publish(`dlq.${durable}`, msg.data, { headers: h, msgID });
+        msg.term(reason);
+        return;
+      } catch (err) {
+        log.error({ err, durable }, 'dlq publish failed, retrying');
+        await new Promise((r) => setTimeout(r, delay));
+      }
+    }
   };
 
   const parse = (msg: JsMsg): EventEnvelope<T> | string => {
@@ -67,12 +81,21 @@ export async function startConsumer<T>(opts: {
     }
   };
 
-  const messages = await consumer.consume();
+  const guarded = async (msg: JsMsg): Promise<void> => {
+    const timer = setInterval(() => msg.working(), keepAliveMs);
+    try {
+      await handle(msg);
+    } finally {
+      clearInterval(timer);
+    }
+  };
+
+  const messages = await consumer.consume({ max_messages: 1 });
   const loop = (async () => {
     try {
       for await (const msg of messages) {
         try {
-          await handle(msg);
+          await guarded(msg);
         } catch (err) {
           log.error({ err, durable }, 'consumer message failed');
           msg.nak();
@@ -85,6 +108,7 @@ export async function startConsumer<T>(opts: {
 
   return {
     async stop() {
+      stopped = true;
       await messages.close();
       await loop;
     },

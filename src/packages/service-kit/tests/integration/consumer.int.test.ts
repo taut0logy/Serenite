@@ -89,7 +89,9 @@ beforeEach(async () => {
     max_deliver: 5,
     backoff: [10, 10, 10, 10].map((ms) => ms * 1_000_000),
   });
-  await jsm.streams.purge('DLQ');
+  // Recreate rather than purge: purge keeps the dedup window, and ids repeat across test streams.
+  await jsm.streams.delete('DLQ').catch(() => false);
+  await ensureDlqStream(jsm);
   base = { js, db, stream: 'TEST', durable: 'c1', def: Ping, log };
 });
 
@@ -167,4 +169,47 @@ test('missing durable rejects at startup naming stream and durable', async () =>
   await expect(
     startConsumer({ ...base, durable: 'nope', handler: () => Promise.resolve() }),
   ).rejects.toThrow(/nope.*TEST/);
+});
+
+test('slow handler is kept alive and not redelivered', async () => {
+  await jsm.consumers.delete('TEST', 'c1');
+  await jsm.consumers.add('TEST', {
+    durable_name: 'c1',
+    filter_subject: Ping.type,
+    ack_policy: AckPolicy.Explicit,
+    max_deliver: 5,
+    backoff: [200, 200, 200, 200].map((ms) => ms * 1_000_000),
+  });
+  await publish(1);
+  let calls = 0;
+  const c = await startConsumer({
+    ...base,
+    handler: async () => {
+      calls++;
+      await sleep(600);
+    },
+  });
+  await waitFor(async () => (await processedRows()) === 1);
+  await waitFor(async () => (await pending()) === 0);
+  expect(calls).toBe(1);
+  await c.stop();
+});
+
+test('dead letter survives a failing DLQ publish and is stored once', async () => {
+  await js.publish(Ping.type, JSON.stringify({ bad: true }));
+  let fails = 2;
+  const flaky = new Proxy(js, {
+    get: (t, k) =>
+      k === 'publish'
+        ? (subj: string, ...rest: unknown[]) =>
+            fails-- > 0
+              ? Promise.reject(new Error('down'))
+              : (t.publish.bind(t) as (...a: unknown[]) => Promise<unknown>)(subj, ...rest)
+        : (Reflect.get(t, k, t) as unknown),
+  });
+  const c = await startConsumer({ ...base, js: flaky, handler: () => Promise.resolve() });
+  await waitFor(async () => (await dlqCount()) === 1);
+  await waitFor(async () => (await pending()) === 0);
+  expect(await dlqCount()).toBe(1);
+  await c.stop();
 });

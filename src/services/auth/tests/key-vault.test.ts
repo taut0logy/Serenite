@@ -17,6 +17,7 @@ test('wrapped keys are base64url strings of at most 4096 chars with a positive i
     { recoveryWrapped: '' },
     { version: 0 },
     { version: 1.5 },
+    { version: 2_147_483_648 },
   ]) {
     expect(wrappedKeySchema.safeParse({ ...key, ...bad }).success).toBe(false);
   }

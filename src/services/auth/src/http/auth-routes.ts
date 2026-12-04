@@ -3,6 +3,7 @@ import { AppError, type ZodApp } from '@serenite/service-kit';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+const REQUEST_SKIPPED = ['content-length', 'transfer-encoding'];
 const SKIPPED = new Set(['content-length', 'content-type', 'content-encoding', 'set-cookie']);
 
 const problemCode = (body: unknown, status: number): string => {
@@ -24,10 +25,12 @@ export const forwardTo =
     // Dot segments would reach a guarded Better Auth route past its Fastify guard.
     if (url.pathname !== req.url.split('?')[0]) throw new AppError('auth.not_found', 404);
     const body = rawBody(req.body);
+    const headers = fromNodeHeaders(req.headers);
+    for (const name of REQUEST_SKIPPED) headers.delete(name);
     const res = await auth.handler(
       new Request(url, {
         method: req.method,
-        headers: fromNodeHeaders(req.headers),
+        headers,
         ...(body?.length ? { body: new Uint8Array(body) } : {}),
       }),
     );

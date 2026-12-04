@@ -12,10 +12,14 @@ test('date of birth is an ISO date at least 13 years ago', () => {
   expect(ok('2030-01-01')).toBe(false);
   expect(ok('2000-02-30')).toBe(false);
   expect(ok('01/02/2000')).toBe(false);
+  expect(ok('1899-12-31')).toBe(false);
+  expect(ok('1900-01-01')).toBe(true);
 });
 
-test('image is an http(s) URL', () => {
+test('image is an https URL', () => {
   expect(isValidProfile({ image: 'https://cdn.example/a.png' }, now)).toBe(true);
+  expect(isValidProfile({ image: 'http://cdn.example/a.png' }, now)).toBe(false);
+  expect(isValidProfile({ image: 'data:image/png;base64,AA' }, now)).toBe(false);
   expect(isValidProfile({ image: 'javascript:alert(1)' }, now)).toBe(false);
   expect(isValidProfile({ image: 'not a url' }, now)).toBe(false);
 });

@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { AppError } from '../src/errors.js';
-import { z } from 'zod';
 import { createLogger } from '../src/logger.js';
 import { createService } from '../src/server.js';
 import { natsReady } from '../src/messaging/nats.js';
@@ -85,17 +84,21 @@ test('sensitive route bodies never reach logs or problem detail', async () => {
     logger,
     sensitiveRoutes: ['/secure'],
   });
-  app.public.post('/secure/v', { schema: { body: z.object({ n: z.number() }) } }, () => ({}));
+  const echo = (req: { body: unknown }) => {
+    throw new AppError('x.bad', 422, `got ${JSON.stringify(req.body)}`);
+  };
+  app.public.post('/secure/v', echo);
+  app.public.post('/open/v', echo);
   app.public.post('/secure/b', (req) => {
     throw new Error(`failed on ${JSON.stringify(req.body)}`);
   });
   const secret = 'hunter2-value';
-  const bad = await app.public.inject({ method: 'POST', url: '/secure/v', payload: { n: secret } });
-  const boom = await app.public.inject({
-    method: 'POST',
-    url: '/secure/b',
-    payload: { n: secret },
-  });
-  expect([bad.statusCode, boom.statusCode]).toEqual([400, 500]);
+  const post = (url: string) => app.public.inject({ method: 'POST', url, payload: { n: secret } });
+  const open = await post('/open/v');
+  expect(open.body).toContain(secret);
+  lines.length = 0;
+  const bad = await post('/secure/v');
+  const boom = await post('/secure/b');
+  expect([bad.statusCode, boom.statusCode]).toEqual([422, 500]);
   expect(lines.join('') + bad.body + boom.body).not.toContain(secret);
 });

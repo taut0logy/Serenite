@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry-register.d.ts",
+      "default": "./dist/telemetry-register.js"
     }
   },
   "scripts": {
@@ -16,10 +20,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@fastify/otel": "^1.0.2",
     "@nats-io/jetstream": "^3.5.0",
     "@nats-io/transport-node": "^3.5.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/instrumentation": "^0.302.0",
     "@opentelemetry/sdk-node": "^0.302.0",
     "@serenite/contracts": "workspace:*",
     "fastify": "^5.0.0",

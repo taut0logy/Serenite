@@ -1,15 +1,12 @@
 import pino from 'pino';
 
+const KEYS = ['password', 'token', 'encryptedData', 'responses', 'content', 'plaintext', 'thetas'];
+
+// pino wildcards match one level, so cover top level plus depths one to three.
 export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
-  '*.password',
-  '*.token',
-  '*.encryptedData',
-  '*.responses',
-  '*.content',
-  '*.plaintext',
-  '*.thetas',
+  ...KEYS.flatMap((k) => [k, `*.${k}`, `*.*.${k}`, `*.*.*.${k}`]),
 ];
 
 export function createLogger(opts: {

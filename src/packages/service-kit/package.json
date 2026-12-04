@@ -1,0 +1,25 @@
+{
+  "name": "@serenite/service-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir tests --exclude \"tests/integration/**\"",
+    "test:int": "vitest run tests/integration --passWithNoTests",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@serenite/contracts": "workspace:*",
+    "fastify": "^5.0.0",
+    "fastify-type-provider-zod": "^7.0.0",
+    "pino": "^10.0.0",
+    "zod": "^4.6.7"
+  }
+}

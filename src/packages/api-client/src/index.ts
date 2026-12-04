@@ -1,6 +1,8 @@
 import createClient, { type Client } from 'openapi-fetch';
 import type { paths as AuthPaths } from './generated/auth.js';
 
+export type { AuthPaths, AuthPaths as paths };
+
 export interface ApiClientOptions {
   baseUrl: string;
   token?: () => Promise<string | undefined>;

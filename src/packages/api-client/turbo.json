@@ -1,0 +1,6 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "generate": { "inputs": ["$TURBO_DEFAULT$", "../../services/auth/openapi.json"] }
+  }
+}

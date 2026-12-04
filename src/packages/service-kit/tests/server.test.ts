@@ -3,7 +3,7 @@ import type { NatsConnection } from '@nats-io/transport-node';
 import { AppError } from '../src/errors.js';
 import { createLogger } from '../src/logger.js';
 import { createService } from '../src/server.js';
-import { registerOpenApi } from '../src/openapi.js';
+import { problemResponses, registerOpenApi } from '../src/openapi.js';
 import { z } from 'zod';
 import { natsReady } from '../src/messaging/nats.js';
 
@@ -166,11 +166,29 @@ test('openapi document lists zod routes', async () => {
   const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
   registerOpenApi(app.public, { title: 't', version: '1.0.0' });
   await app.public.register((r) => {
-    r.post('/v1/things', { schema: { body: z.object({ name: z.string() }) } }, () => ({}));
+    r.post(
+      '/v1/things',
+      {
+        schema: {
+          body: z.object({ name: z.string() }),
+          security: [{ bearer: [] }],
+          response: problemResponses(401),
+        },
+      },
+      () => ({}),
+    );
   });
   await app.public.ready();
   const doc = app.public.swagger() as {
-    paths: Record<string, { post: { requestBody?: unknown } }>;
+    components: { securitySchemes: Record<string, unknown> };
+    paths: Record<string, { post: { requestBody?: unknown; responses: Record<string, unknown> } }>;
   };
-  expect(doc.paths['/v1/things']?.post.requestBody).toBeDefined();
+  const post = doc.paths['/v1/things']?.post;
+  expect(post?.requestBody).toBeDefined();
+  expect(doc.components.securitySchemes['bearer']).toEqual({
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT',
+  });
+  expect(JSON.stringify(post?.responses['401'])).toContain('application/problem+json');
 });

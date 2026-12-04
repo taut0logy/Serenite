@@ -26,6 +26,7 @@ export interface AltchaIssuer {
 }
 
 export function registerAltchaRoutes(app: ZodApp, altcha: AltchaIssuer): void {
+  // Swagger only collects routes from plugins registered after it.
   void app.register((r: ZodApp, _opts, done) => {
     r.get(
       '/v1/auth/altcha',

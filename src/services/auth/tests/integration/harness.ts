@@ -22,11 +22,8 @@ import { deriveKey } from 'altcha-lib/algorithms/pbkdf2';
 import { createRemoteJWKSet, type JWTVerifyGetKey } from 'jose';
 import pg from 'pg';
 import { purgeUnverified } from '../../src/application/purge-unverified.js';
-import { registerAltchaRoutes } from '../../src/http/altcha-routes.js';
-import { registerDeleteAccount } from '../../src/http/account-routes.js';
-import { forwardTo, registerAuthRoutes } from '../../src/http/auth-routes.js';
-import { registerKeyVaultRoutes } from '../../src/http/key-vault-routes.js';
-import { registerSignUp } from '../../src/http/sign-up-guard.js';
+import { registerHttp } from '../../src/http/app.js';
+import { forwardTo } from '../../src/http/auth-routes.js';
 import { createAltcha } from '../../src/infrastructure/altcha.js';
 import { createAuth, socialProviders } from '../../src/infrastructure/better-auth.js';
 import { createAesKeySealer } from '../../src/infrastructure/aes-key-sealer.js';
@@ -144,18 +141,20 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
   const verifier = createUserTokenVerifier({ keys: (...args) => keys.remote!(...args), denylist });
   userAuth(app.public, verifier);
   const altcha = createAltcha(db, 'test-altcha-hmac-key');
-  const forward = forwardTo(auth);
   const clock = () => new Date();
-  registerAltchaRoutes(app.public, altcha);
-  registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
-  registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
-  registerKeyVaultRoutes(app.public, {
-    vault: createKeyVault(db),
-    sealer: createAesKeySealer(KEK_ID, KEK),
-    sessionStart: createSessionStart(db),
+  registerHttp(app.public, {
+    forward: forwardTo(auth),
+    altcha,
+    hashPassword: async (p) => (await auth.$context).password.hash(p),
+    reauthState: createReauthState(auth, db),
     clock,
+    keyVault: {
+      vault: createKeyVault(db),
+      sealer: createAesKeySealer(KEK_ID, KEK),
+      sessionStart: createSessionStart(db),
+      clock,
+    },
   });
-  registerAuthRoutes(app.public, forward);
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;
   keys.remote = createRemoteJWKSet(new URL(`${base}/v1/auth/jwks`));

@@ -1,4 +1,4 @@
-import { AppError, requireUser, type ZodApp } from '@serenite/service-kit';
+import { AppError, problemResponses, requireUser, type ZodApp } from '@serenite/service-kit';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { getKeyVault } from '../application/get-key-vault.js';
@@ -24,6 +24,8 @@ export interface KeyVaultDeps {
   clock: Clock;
 }
 
+const secured = { security: [{ bearer: [] }] };
+
 export function registerKeyVaultRoutes(app: ZodApp, deps: KeyVaultDeps): void {
   const save = async (req: FastifyRequest, reply: FastifyReply, input: KeyVaultView) => {
     const result = await putKeyVault(deps, req.user!, input);
@@ -45,7 +47,12 @@ export function registerKeyVaultRoutes(app: ZodApp, deps: KeyVaultDeps): void {
     r.addHook('preHandler', requireUser());
     r.get(
       '/v1/auth/keys',
-      { schema: { response: { 200: keyVaultSchema } } },
+      {
+        schema: {
+          ...secured,
+          response: { 200: keyVaultSchema, ...problemResponses(401, 404, 500) },
+        },
+      },
       async (req, reply) => {
         const key = await getKeyVault(deps, req.user!.userId).catch((err: unknown) => {
           if (err instanceof UnknownKeyIdError) {
@@ -59,12 +66,24 @@ export function registerKeyVaultRoutes(app: ZodApp, deps: KeyVaultDeps): void {
     );
     r.put(
       '/v1/auth/keys',
-      { schema: { body: wrappedKeySchema, response: { 204: z.null() } } },
+      {
+        schema: {
+          ...secured,
+          body: wrappedKeySchema,
+          response: { 204: z.null(), ...problemResponses(401, 403, 409) },
+        },
+      },
       (req, reply) => save(req, reply, { mode: 'passphrase', ...req.body }),
     );
     r.put(
       '/v1/auth/keys/managed',
-      { schema: { body: managedKeySchema, response: { 204: z.null() } } },
+      {
+        schema: {
+          ...secured,
+          body: managedKeySchema,
+          response: { 204: z.null(), ...problemResponses(401, 403, 409) },
+        },
+      },
       (req, reply) => save(req, reply, { mode: 'managed', ...req.body }),
     );
     done();

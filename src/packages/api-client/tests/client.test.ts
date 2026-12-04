@@ -26,14 +26,25 @@ test('client is typed from the auth document', async () => {
   expect(data).toEqual(challenge);
 });
 
-test('bearer token is attached when provided', async () => {
+test('bearer token is attached per request when provided', async () => {
   const seen: Request[] = [];
-  const token = () => Promise.resolve('abc');
-  await createApiClient({ baseUrl: 'http://api.test', token, fetch: fakeFetch(seen) }).auth.GET(
-    '/v1/auth/altcha',
-  );
-  await createApiClient({ baseUrl: 'http://api.test', fetch: fakeFetch(seen) }).auth.GET(
-    '/v1/auth/altcha',
-  );
-  expect(seen.map((r) => r.headers.get('authorization'))).toEqual(['Bearer abc', null]);
+  let current: string | undefined = 'first';
+  const { auth } = createApiClient({
+    baseUrl: 'http://api.test',
+    token: () => Promise.resolve(current),
+    fetch: fakeFetch(seen),
+  });
+  await auth.GET('/v1/auth/altcha');
+  current = 'second';
+  await auth.GET('/v1/auth/altcha');
+  current = undefined;
+  await auth.GET('/v1/auth/altcha');
+  const bare = createApiClient({ baseUrl: 'http://api.test', fetch: fakeFetch(seen) });
+  await bare.auth.GET('/v1/auth/altcha');
+  expect(seen.map((r) => r.headers.get('authorization'))).toEqual([
+    'Bearer first',
+    'Bearer second',
+    null,
+    null,
+  ]);
 });

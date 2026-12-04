@@ -8,3 +8,4 @@ export * from './messaging/nats.js';
 export * from './messaging/outbox.js';
 export * from './messaging/sql.js';
 export * from './messaging/provision.js';
+export * from './messaging/consumer.js';

@@ -12,7 +12,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"**/integration/**\"",
-    "test:int": "vitest run tests/integration --passWithNoTests",
+    "test:int": "vitest run tests/integration --no-file-parallelism --passWithNoTests",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {

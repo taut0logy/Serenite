@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { buildEnvelope, defineEvent, newEventId } from '../src/index.js';
 
@@ -54,4 +54,14 @@ test('event ids are uuidv7 and increase', () => {
   const b = newEventId();
   expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
   expect(a < b).toBe(true);
+});
+
+test('event ids increase within one millisecond, past counter overflow', () => {
+  const spy = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1_000_000);
+  try {
+    const ids = Array.from({ length: 5000 }, () => newEventId());
+    expect(ids.every((id, i) => i === 0 || (ids[i - 1] ?? '') < id)).toBe(true);
+  } finally {
+    spy.mockRestore();
+  }
 });

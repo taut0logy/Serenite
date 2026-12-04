@@ -109,3 +109,12 @@ test('an expired key is overwritten', async () => {
   expect((await post('/things', { n: 7 }, 'k6')).statusCode).toBe(201);
   expect(calls - before).toBe(1);
 });
+
+test('empty and oversized keys are refused', async () => {
+  const before = calls;
+  for (const key of ['', 'x'.repeat(256)]) {
+    const res = await post('/things', { n: 8 }, key);
+    expect(res.json()).toMatchObject({ status: 400, code: 'idempotency.invalid_key' });
+  }
+  expect(calls).toBe(before);
+});

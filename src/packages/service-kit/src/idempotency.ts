@@ -25,7 +25,7 @@ const CLAIM = `insert into idempotency_key (user_id, route, key, request_hash)
   values ($1, $2, $3, $4)
   on conflict (user_id, route, key) do update
     set request_hash = excluded.request_hash, status = null, body = null, created_at = now()
-    where idempotency_key.created_at < now() - make_interval(hours => $5)
+    where idempotency_key.created_at < now() - $5::float8 * interval '1 hour'
   returning 1 as claimed`;
 const WHERE = 'where user_id = $1 and route = $2 and key = $3';
 
@@ -41,6 +41,7 @@ export function registerIdempotency(
   app.addHook('preHandler', async (req, reply) => {
     const key = req.headers['idempotency-key'];
     if (!req.routeOptions.config.idempotent || typeof key !== 'string' || !req.user) return;
+    if (!/^[!-~]{1,255}$/.test(key)) throw new AppError('idempotency.invalid_key', 400);
     const claim = { user: req.user.userId, route: `${req.method} ${req.routeOptions.url}`, key };
     const hash = createHash('sha256')
       .update(JSON.stringify(req.body ?? null))

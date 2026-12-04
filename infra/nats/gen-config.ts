@@ -29,7 +29,7 @@ function user(name: ServiceName, policy: ServicePolicy): string {
       password: $NATS_${name.toUpperCase()}_PASSWORD
       permissions: {
         publish: { allow: [${list(publish)}], deny: ["$JS.API.CONSUMER.CREATE.>", "$JS.API.CONSUMER.DURABLE.CREATE.>"] }
-        subscribe: { allow: ["${inboxPrefix(name)}.>"] }
+        subscribe: { allow: [${list([`${inboxPrefix(name)}.>`, ...policy.subscribe])}] }
       }
     }`;
 }

@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { connect } from '@nats-io/transport-node';
-import { provisionMessaging } from '@serenite/service-kit';
+import { provisionMessaging } from '@serenite/service-kit/admin';
 
 process.loadEnvFile(join(import.meta.dirname, '../compose/.env.dev'));
 

@@ -8,12 +8,12 @@ import {
   type JetStreamManager,
   type StreamConfig,
 } from '@nats-io/jetstream';
-import { SERVICE_POLICY, type ServiceName, type ServicePolicy } from '@serenite/contracts';
+import { SERVICE_POLICY, type ServicePolicy } from '@serenite/contracts';
 
 const SECOND = 1_000_000_000;
 const DAY = 86_400 * SECOND;
 
-export const streamName = (service: ServiceName): string => service.toUpperCase();
+export const streamName = (service: string): string => service.toUpperCase();
 
 const isApiError = (e: unknown, code: JetStreamApiCodes): boolean =>
   e instanceof JetStreamApiError && e.apiError().err_code === code;
@@ -69,7 +69,7 @@ export async function provisionMessaging(
   jsm: JetStreamManager,
   policy: Record<string, ServicePolicy> = SERVICE_POLICY,
 ): Promise<void> {
-  for (const service of Object.keys(policy) as ServiceName[]) {
+  for (const service of Object.keys(policy)) {
     await ensureStream(jsm, { name: streamName(service), subjects: [`${service}.>`] });
   }
   await ensureDlqStream(jsm);

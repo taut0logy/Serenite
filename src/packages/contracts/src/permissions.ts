@@ -1,3 +1,5 @@
+import { SessionRevoked } from './auth-events.js';
+
 export type ServiceName =
   | 'auth'
   | 'profile'
@@ -11,15 +13,22 @@ export type ServiceName =
 
 // durable pins the consumer name: NATS cannot wildcard a name prefix, so
 // without it any reader of a stream could pull from another service's consumer.
+// subscribe lists core (non-durable) subscriptions.
 export interface ServicePolicy {
   publish: string[];
+  subscribe: string[];
   consume: Array<{ stream: string; filter: string; durable: string }>;
 }
 
 // each service subscribes only to its own inbox, so it cannot read others' pull replies
 export const inboxPrefix = (service: ServiceName): string => `_INBOX_${service}`;
 
-const own = (service: ServiceName): ServicePolicy => ({ publish: [`${service}.>`], consume: [] });
+// every service keeps a session denylist, so every service hears revocations
+const own = (service: ServiceName): ServicePolicy => ({
+  publish: [`${service}.>`],
+  subscribe: [SessionRevoked.type],
+  consume: [],
+});
 
 export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   auth: own('auth'),

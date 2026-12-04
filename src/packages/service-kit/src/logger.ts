@@ -4,13 +4,14 @@ import pino from 'pino';
 export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'password',
   'token',
-  'encryptedData',
+  'encrypteddata',
   'responses',
   'content',
   'plaintext',
   'thetas',
   'authorization',
   'cookie',
+  'set-cookie',
 ]);
 
 const isPlain = (v: unknown): v is Record<string, unknown> => {
@@ -18,18 +19,22 @@ const isPlain = (v: unknown): v is Record<string, unknown> => {
   return proto === Object.prototype || proto === null;
 };
 
-// Errors and other class instances are left for their serializers.
+// Other class instances are left alone; errors get the same allow-list as the err serializer.
 function scrub(value: unknown, seen: WeakSet<object>): unknown {
+  if (value instanceof Error) return err(value);
   if (Array.isArray(value) || isPlain(value)) {
     if (seen.has(value)) return '[circular]';
     seen.add(value);
-    if (Array.isArray(value)) return value.map((v) => scrub(v, seen));
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [
-        k,
-        SENSITIVE_KEYS.has(k) ? '[redacted]' : scrub(v, seen),
-      ]),
-    );
+    const out = Array.isArray(value)
+      ? value.map((v) => scrub(v, seen))
+      : Object.fromEntries(
+          Object.entries(value).map(([k, v]) => [
+            k,
+            SENSITIVE_KEYS.has(k.toLowerCase()) ? '[redacted]' : scrub(v, seen),
+          ]),
+        );
+    seen.delete(value);
+    return out;
   }
   return value;
 }

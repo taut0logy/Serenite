@@ -134,6 +134,7 @@ test('denylisted bearer on a public route is anonymous', async () => {
   a.public.get('/public', () => 'ok');
   const headers = { authorization: `Bearer ${await mint({ sid: 's9' })}` };
   expect((await a.public.inject({ url: '/public', headers })).statusCode).toBe(200);
+  await a.public.close();
 });
 
 test('requireService admits listed callers only', async () => {

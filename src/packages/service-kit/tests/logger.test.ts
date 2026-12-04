@@ -65,6 +65,23 @@ test('error cause chain is kept without extra fields', () => {
   expect(out).not.toContain('x@y.z');
 });
 
+test('errors outside err are allow-listed, keys match case-insensitively, shared refs are not circular', () => {
+  const lines: string[] = [];
+  const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });
+  const pgErr = Object.assign(new Error('dup'), { code: '23505', detail: 'row-secret' });
+  const shared = { n: 1 };
+  log.info({
+    error: pgErr,
+    list: [pgErr],
+    headers: { Authorization: 'a1', 'Set-Cookie': 'c1' },
+    a: shared,
+    b: shared,
+  });
+  const out = lines.join('');
+  expect(out).toContain('23505');
+  expect(out).not.toMatch(/row-secret|"a1"|"c1"|circular/);
+});
+
 test('cause chains stop at depth 5', () => {
   const lines: string[] = [];
   const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });

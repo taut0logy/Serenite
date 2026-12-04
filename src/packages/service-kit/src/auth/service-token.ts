@@ -34,7 +34,13 @@ export function createServiceTokenVerifier(opts: ServiceTokenVerifyOptions) {
     const keys =
       iss !== undefined && Object.hasOwn(opts.trusted, iss) ? opts.trusted[iss] : undefined;
     if (iss === undefined || keys === undefined) throw invalidToken();
-    await verifyJwt(token, { keys, issuer: iss, audience: opts.audience, clockToleranceSec: 30 });
+    await verifyJwt(token, {
+      keys,
+      issuer: iss,
+      audience: opts.audience,
+      clockToleranceSec: 30,
+      maxTokenAge: '60s',
+    });
     return { service: iss };
   };
 }

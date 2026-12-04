@@ -36,11 +36,19 @@ beforeAll(async () => {
   app.public.get('/admin', { preHandler: [requireUser(), requireRole('admin')] }, () => 'ok');
 });
 
-const mint = (claims = {}, opts: { exp?: string; iat?: number; aud?: string } = {}) =>
+type MintOpts = {
+  exp?: string;
+  iat?: number;
+  aud?: string;
+  iss?: string;
+  sub?: string;
+  kid?: string;
+};
+const mint = (claims = {}, opts: MintOpts = {}) =>
   new SignJWT({ sid: 's1', roles: ['user'], ...claims })
-    .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
-    .setSubject('u1')
-    .setIssuer('auth')
+    .setProtectedHeader({ alg: 'EdDSA', kid: opts.kid ?? 'k1' })
+    .setSubject(opts.sub ?? 'u1')
+    .setIssuer(opts.iss ?? 'auth')
     .setAudience(opts.aud ?? 'serenite-api')
     .setIssuedAt(opts.iat)
     .setExpirationTime(opts.exp ?? '10m')
@@ -69,6 +77,37 @@ test('clock skew: 20 s ahead accepted, 120 s ahead rejected', async () => {
   await expect(verify(await mint({}, { iat: now + 120 }))).rejects.toMatchObject({
     code: 'auth.invalid_token',
   });
+});
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const body = () => ({ sub: 'u1', sid: 's1', roles: ['user'], iss: 'auth', aud: 'serenite-api' });
+
+test.each<[string, () => Promise<string>]>([
+  ['alg none', () => Promise.resolve(`${b64({ alg: 'none' })}.${b64(body())}.`)],
+  [
+    'HS256',
+    () =>
+      new SignJWT(body())
+        .setProtectedHeader({ alg: 'HS256', kid: 'k1' })
+        .setIssuedAt()
+        .setExpirationTime('10m')
+        .sign(new Uint8Array(32)),
+  ],
+  ['wrong iss', () => mint({}, { iss: 'evil' })],
+  ['missing sid', () => mint({ sid: undefined })],
+  ['empty sub', () => mint({}, { sub: '' })],
+  ['empty roles', () => mint({ roles: [] })],
+  ['unknown kid', () => mint({}, { kid: 'k2' })],
+])('%s -> 401 auth.invalid_token', async (_, token) => {
+  await expect(verify(await token())).rejects.toMatchObject({
+    code: 'auth.invalid_token',
+    status: 401,
+  });
+});
+
+test('malformed Authorization header -> 401', async () => {
+  const res = await app.public.inject({ url: '/admin', headers: { authorization: 'Basic abc' } });
+  expect(res.json()).toMatchObject({ status: 401, code: 'auth.invalid_token' });
 });
 
 test('denylisted session is refused', async () => {

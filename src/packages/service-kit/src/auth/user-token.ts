@@ -25,10 +25,17 @@ export function createUserTokenVerifier(opts: UserTokenOptions) {
     issuer: 'auth',
     audience: 'serenite-api',
     clockToleranceSec: opts.clockToleranceSec ?? 30,
+    maxTokenAge: '10m',
   };
   return async (token: string): Promise<UserPrincipal> => {
     const { sub, sid, roles } = await verifyJwt(token, check);
-    if (!isId(sub) || !isId(sid) || !Array.isArray(roles) || !roles.every(isRole)) {
+    if (
+      !isId(sub) ||
+      !isId(sid) ||
+      !Array.isArray(roles) ||
+      !roles.length ||
+      !roles.every(isRole)
+    ) {
       throw invalidToken();
     }
     if (opts.denylist?.has(sid)) throw new AppError('auth.session_revoked', 401);

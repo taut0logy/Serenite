@@ -6,6 +6,7 @@ export interface JwtCheck {
   issuer: string;
   audience: string;
   clockToleranceSec: number;
+  maxTokenAge: string;
 }
 
 // Key lookup misses are the token's fault; any other resolver failure is ours.
@@ -33,9 +34,10 @@ export async function verifyJwt(token: string, check: JwtCheck): Promise<JWTPayl
       audience: check.audience,
       algorithms: ['EdDSA'],
       clockTolerance: check.clockToleranceSec,
+      maxTokenAge: check.maxTokenAge,
       requiredClaims: ['iat', 'exp'],
     });
-    // jose does not reject an iat in the future.
+    // jose does not reject an iat in the future; requiredClaims guarantees iat is set.
     if (payload.iat! > Date.now() / 1000 + check.clockToleranceSec) throw invalidToken();
     return payload;
   } catch (err) {

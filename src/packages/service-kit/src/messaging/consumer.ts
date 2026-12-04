@@ -3,6 +3,7 @@ import { headers } from '@nats-io/transport-node';
 import type { EventDef, EventEnvelope } from '@serenite/contracts';
 import type pino from 'pino';
 import type { SqlDb, SqlTx } from './sql.js';
+import { runWithTraceparent } from '../telemetry.js';
 
 export async function startConsumer<T>(opts: {
   js: JetStreamClient;
@@ -62,14 +63,16 @@ export async function startConsumer<T>(opts: {
     const event = parse(msg);
     if (typeof event === 'string') return deadLetter(msg, 'schema', event);
     try {
-      await db.$transaction(async (tx) => {
-        const rows = await tx.$queryRawUnsafe<unknown[]>(
-          'insert into processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
-          event.id,
-          durable,
-        );
-        if (rows.length > 0) await handler(event, tx);
-      });
+      await runWithTraceparent(event.traceparent, () =>
+        db.$transaction(async (tx) => {
+          const rows = await tx.$queryRawUnsafe<unknown[]>(
+            'insert into processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
+            event.id,
+            durable,
+          );
+          if (rows.length > 0) await handler(event, tx);
+        }),
+      );
       msg.ack();
     } catch (err) {
       log.error({ err, id: event.id, durable }, 'event handler failed');

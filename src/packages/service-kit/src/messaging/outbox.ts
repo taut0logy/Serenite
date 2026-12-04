@@ -2,13 +2,16 @@ import type { JetStreamClient } from '@nats-io/jetstream';
 import { buildEnvelope, type EventDef, type EventEnvelope } from '@serenite/contracts';
 import type pino from 'pino';
 import type { SqlDb, SqlTx } from './sql.js';
+import { currentTraceparent } from '../telemetry.js';
 
 export async function enqueue<T>(
   tx: SqlTx,
   def: EventDef<T>,
   args: { subject: string; aggregateVersion: number; data: T },
 ): Promise<EventEnvelope<T>> {
+  const traceparent = currentTraceparent();
   const envelope = buildEnvelope(def, args);
+  if (traceparent) envelope.traceparent = traceparent;
   await tx.$executeRawUnsafe(
     'insert into outbox_event (id, type, subject, envelope) values ($1::uuid, $2, $3, $4::jsonb)',
     envelope.id,

@@ -10,3 +10,5 @@ export * from './messaging/sql.js';
 export * from './messaging/provision.js';
 export * from './messaging/consumer.js';
 export * from './idempotency.js';
+export * from './logger.js';
+export * from './telemetry.js';

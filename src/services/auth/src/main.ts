@@ -15,7 +15,6 @@ import {
 import { createRemoteJWKSet } from 'jose';
 import { registerAuthRoutes } from './http/auth-routes.js';
 import { createAuth } from './infrastructure/better-auth.js';
-import { joinable, outboxPublisher } from './infrastructure/outbox-publisher.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
 const env = (key: string): string => {
@@ -35,8 +34,7 @@ const nats = connectNats({
 });
 const denylist = new SessionDenylist();
 const auth = createAuth({
-  db: joinable(db),
-  events: outboxPublisher(db),
+  db,
   clock: () => new Date(),
   config: {
     baseURL: env('WEB_ORIGIN'),

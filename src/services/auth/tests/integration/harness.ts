@@ -18,7 +18,6 @@ import { createRemoteJWKSet } from 'jose';
 import pg from 'pg';
 import pino from 'pino';
 import { createAuth } from '../../src/infrastructure/better-auth.js';
-import { joinable, outboxPublisher } from '../../src/infrastructure/outbox-publisher.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { registerAuthRoutes } from '../../src/http/auth-routes.js';
 
@@ -88,8 +87,7 @@ export async function startAuth(dbName: string) {
   const revocations = subscribeRevocations(nc, denylist, log);
 
   const auth = createAuth({
-    db: joinable(db),
-    events: outboxPublisher(db),
+    db,
     clock: () => new Date(),
     config: {
       baseURL: ORIGIN,

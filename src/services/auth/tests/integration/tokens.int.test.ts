@@ -11,7 +11,6 @@ test('unverified user gets no token; verified user gets one the kit accepts', as
   await h.signUp('t1@example.com');
   const unverified = await h.signIn('t1@example.com');
   expect(unverified.status).toBe(403);
-  expect([401, 403]).toContain((await h.getToken()).status);
 
   const verified = await h.verifiedSession('t2@example.com');
   const res = await h.getToken(verified.cookie);

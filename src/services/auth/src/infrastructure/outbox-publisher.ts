@@ -3,23 +3,27 @@ import { enqueue } from '@serenite/service-kit';
 import type { EventPublisher } from '../application/ports.js';
 import type { Db, Tx } from './prisma.js';
 
-const current = new AsyncLocalStorage<Tx>();
-
-// Better Auth opens its transactions here, so events published inside them join them.
-export const joinable = (db: Db): Db =>
-  new Proxy(db, {
+// Better Auth opens its transactions through `db`, so events published inside them join them.
+export function transactionalOutbox(raw: Db): { db: Db; events: EventPublisher } {
+  const current = new AsyncLocalStorage<Tx>();
+  const $transaction = (arg: unknown, ...rest: unknown[]): unknown =>
+    typeof arg === 'function'
+      ? raw.$transaction(
+          (tx) => current.run(tx, () => (arg as (tx: Tx) => Promise<unknown>)(tx)),
+          ...(rest as []),
+        )
+      : (raw.$transaction as (...a: unknown[]) => unknown)(arg, ...rest);
+  const db = new Proxy(raw, {
     get(target, key) {
-      if (key === '$transaction') {
-        return (fn: (tx: Tx) => Promise<unknown>): Promise<unknown> =>
-          target.$transaction((tx) => current.run(tx, () => fn(tx)));
-      }
+      if (key === '$transaction') return $transaction;
       const value: unknown = Reflect.get(target, key);
       return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
     },
   });
-
-export const outboxPublisher = (db: Db): EventPublisher => ({
-  publish: async (def, args) => {
-    await enqueue(current.getStore() ?? db, def, { ...args, aggregateVersion: 1 });
-  },
-});
+  const events: EventPublisher = {
+    publish: async (def, args) => {
+      await enqueue(current.getStore() ?? raw, def, { ...args, aggregateVersion: 1 });
+    },
+  };
+  return { db, events };
+}

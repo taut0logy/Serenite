@@ -45,7 +45,8 @@ test('a failed insert after the user leaves no registered event', async () => {
 });
 
 test('reset link works once and expires after 1 h', async () => {
-  await h.verifiedSession('u4@example.com');
+  const before = await h.verifiedSession('u4@example.com');
+  const sessionId = (await h.db.session.findFirstOrThrow({ where: { userId: before.userId } })).id;
   const reset = async () => {
     expect(
       (
@@ -61,6 +62,14 @@ test('reset link works once and expires after 1 h', async () => {
 
   const once = await reset();
   expect((await use(once)).status).toBe(200);
+  expect((await h.getToken(before.cookie)).status).toBeGreaterThanOrEqual(400);
+  expect(
+    await h.db.$queryRawUnsafe(
+      'select 1 from kit.outbox_event where type = $1 and subject = $2',
+      'auth.session.revoked.v1',
+      sessionId,
+    ),
+  ).toHaveLength(1);
   expect((await use(once)).status).toBe(400);
 
   const late = await reset();

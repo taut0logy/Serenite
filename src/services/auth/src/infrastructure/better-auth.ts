@@ -4,8 +4,9 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
 import { jwt } from 'better-auth/plugins/jwt';
 import { emailRequested, sessionRevoked, userRegistered } from '../application/account-events.js';
-import type { Clock, EventPublisher } from '../application/ports.js';
+import type { Clock } from '../application/ports.js';
 import { parseRoles } from '../domain/roles.js';
+import { transactionalOutbox } from './outbox-publisher.js';
 import type { Db } from './prisma.js';
 
 export interface AuthConfig {
@@ -14,19 +15,15 @@ export interface AuthConfig {
   webOrigin: string;
 }
 
-export function createAuth(deps: {
-  db: Db;
-  events: EventPublisher;
-  clock: Clock;
-  config: AuthConfig;
-}) {
-  const { events, clock, config } = deps;
+export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
+  const { clock, config } = deps;
+  const { db, events } = transactionalOutbox(deps.db);
   return betterAuth({
     baseURL: config.baseURL,
     basePath: '/v1/auth',
     secret: config.secret,
     trustedOrigins: [config.webOrigin],
-    database: prismaAdapter(deps.db, { provider: 'postgresql', transaction: true }),
+    database: prismaAdapter(db, { provider: 'postgresql', transaction: true }),
     user: {
       additionalFields: { role: { type: 'string', input: false, defaultValue: 'user' } },
     },
@@ -34,6 +31,7 @@ export function createAuth(deps: {
       enabled: true,
       requireEmailVerification: true,
       resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, url }) =>
         emailRequested(events, user.id, {
           template: 'reset-password',

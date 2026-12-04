@@ -44,6 +44,7 @@ export function startOutboxRelay(opts: {
         'select id, type, envelope from outbox_event where published_at is null order by created_at, id limit $1 for update skip locked',
         batchSize,
       );
+      let published = 0;
       for (const row of rows) {
         try {
           await js.publish(row.type, encoder.encode(JSON.stringify(row.envelope)), {
@@ -58,8 +59,9 @@ export function startOutboxRelay(opts: {
           'update outbox_event set published_at = now() where id = $1::uuid',
           row.id,
         );
+        published++;
       }
-      return rows.length;
+      return published;
     });
 
   const loop = (async () => {

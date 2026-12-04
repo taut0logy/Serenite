@@ -91,3 +91,18 @@ test('NATS unavailable: rows stay pending, relay survives, then publishes', asyn
   await runRelayOnce();
   expect(await pendingRows()).toBe(0);
 });
+
+test('failing publish with a backlog does not spin', async () => {
+  for (let i = 0; i < 3; i++) await db.$transaction((tx) => enqueue(tx, Ping, args(i)));
+  let calls = 0;
+  const broken = {
+    publish: () => {
+      calls++;
+      return Promise.reject(new Error('down'));
+    },
+  } as unknown as JetStreamClient;
+  const relay = startOutboxRelay({ db, js: broken, log, batchSize: 1, pollMs: 50 });
+  await sleep(200);
+  await relay.stop();
+  expect(calls).toBeLessThanOrEqual(10);
+});

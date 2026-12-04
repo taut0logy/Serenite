@@ -138,6 +138,24 @@ test('handler rollback leaves no processed_event row and retries', async () => {
   await c.stop();
 });
 
+test('a failed delivery is retried after its backoff, not at once', async () => {
+  await jsm.consumers.update('TEST', durable, {
+    backoff: [300, 300, 300, 300].map((ms) => ms * 1_000_000),
+  });
+  await publish(1);
+  const at: number[] = [];
+  const c = await startConsumer({
+    ...base,
+    handler: () => {
+      at.push(Date.now());
+      return at.length === 1 ? Promise.reject(new Error('transient')) : Promise.resolve();
+    },
+  });
+  await waitFor(async () => (await processedRows()) === 1);
+  expect((at[1] ?? 0) - (at[0] ?? 0)).toBeGreaterThanOrEqual(250);
+  await c.stop();
+});
+
 test('persistent failure goes to the DLQ after 5 deliveries', async () => {
   await publish(1);
   let calls = 0;

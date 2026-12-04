@@ -25,6 +25,7 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
     throw new Error(`consumer ${durable} filters ${config.filter_subject} but handles ${def.type}`);
   }
   const maxDeliver = config.max_deliver ?? 5;
+  const backoffMs = (config.backoff ?? []).map((ns) => ns / 1_000_000);
   // The server forces ack_wait to backoff[0], so signal progress well inside it.
   const keepAliveMs = Math.max(10, (config.ack_wait ?? 30_000_000_000) / 2_000_000);
   let stopped = false;
@@ -85,7 +86,8 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
       if (msg.info.deliveryCount >= maxDeliver) {
         await deadLetter(msg, 'handler', err instanceof Error ? err.message : String(err));
       } else {
-        msg.nak();
+        // The server redelivers a plain nak at once, ignoring the consumer backoff.
+        msg.nak(backoffMs[Math.min(msg.info.deliveryCount, backoffMs.length) - 1]);
       }
     }
   };

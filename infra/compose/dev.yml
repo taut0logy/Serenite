@@ -5,6 +5,8 @@ name: serenite-dev
 services:
   postgres:
     image: postgres:17
+    # shutdown checkpoint is slow on a Windows bind mount; default 10s kills it
+    stop_grace_period: 60s
     env_file: .env.dev
     environment:
       # subdirectory so initdb owns the dir instead of the bind mount root

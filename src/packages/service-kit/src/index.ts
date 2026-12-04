@@ -4,3 +4,7 @@ export * from './auth/denylist.js';
 export * from './auth/plugin.js';
 export * from './auth/service-token.js';
 export * from './auth/user-token.js';
+export * from './messaging/nats.js';
+export * from './messaging/outbox.js';
+export * from './messaging/sql.js';
+export * from './messaging/provision.js';

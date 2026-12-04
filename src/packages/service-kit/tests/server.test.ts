@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
+import type { NatsConnection } from '@nats-io/transport-node';
 import { AppError } from '../src/errors.js';
 import { createService } from '../src/server.js';
+import { natsReady } from '../src/messaging/nats.js';
 
 test('health and readiness', async () => {
   let ready = false;
@@ -50,4 +52,19 @@ test('malformed JSON becomes a 400 request.invalid problem', async () => {
   expect(res.statusCode).toBe(400);
   expect(res.json()).toMatchObject({ status: 400, code: 'request.invalid' });
   expect(res.json()).not.toHaveProperty('detail');
+});
+
+test('natsReady on a closed connection makes /readyz 503', async () => {
+  const nc = {
+    isClosed: () => true,
+    isDraining: () => false,
+    status: () => ({ async *[Symbol.asyncIterator]() {} }),
+  } as unknown as NatsConnection;
+  const app = await createService({
+    name: 't',
+    publicPort: 0,
+    internalPort: 0,
+    readiness: [natsReady(nc)],
+  });
+  expect((await app.internal.inject('/readyz')).statusCode).toBe(503);
 });

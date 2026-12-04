@@ -11,16 +11,22 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir tests --exclude \"tests/integration/**\"",
+    "test": "vitest run --dir tests --exclude \"**/integration/**\"",
     "test:int": "vitest run tests/integration --passWithNoTests",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@nats-io/jetstream": "^3.5.0",
+    "@nats-io/transport-node": "^3.5.0",
     "@serenite/contracts": "workspace:*",
     "fastify": "^5.0.0",
     "fastify-type-provider-zod": "^7.0.0",
     "jose": "^6.2.19",
+    "pg": "^8.23.1",
     "pino": "^10.0.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }

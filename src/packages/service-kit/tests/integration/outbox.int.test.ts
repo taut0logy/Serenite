@@ -1,0 +1,93 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jetstream';
+import type { NatsConnection } from '@nats-io/transport-node';
+import { defineEvent } from '@serenite/contracts';
+import pg from 'pg';
+import pino from 'pino';
+import { z } from 'zod';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { enqueue, startOutboxRelay } from '../../src/messaging/outbox.js';
+import { KIT_DDL, type SqlDb } from '../../src/messaging/sql.js';
+import { connectAdmin } from '../helpers/nats.js';
+import { pgAsSqlDb, testDatabaseUrl } from '../helpers/pg.js';
+
+const Ping = defineEvent({
+  service: 'test',
+  aggregate: 'thing',
+  name: 'pinged',
+  version: 1,
+  data: z.object({ n: z.number() }),
+});
+
+const log = pino({ level: 'silent' });
+const pool = new pg.Pool({ connectionString: testDatabaseUrl() });
+const db: SqlDb = pgAsSqlDb(pool);
+let nc: NatsConnection;
+let js: JetStreamClient;
+
+const args = (n: number) => ({ subject: 'thing-1', aggregateVersion: n, data: { n } });
+const pendingRows = async (): Promise<number> =>
+  Number(
+    (
+      await db.$queryRawUnsafe<{ c: string }[]>(
+        'select count(*) c from outbox_event where published_at is null',
+      )
+    )[0]?.c,
+  );
+const streamCount = async (name: string): Promise<number> =>
+  (await (await jetstreamManager(nc)).streams.info(name)).state.messages;
+
+async function runRelayOnce(): Promise<void> {
+  const relay = startOutboxRelay({ db, js, log, pollMs: 10 });
+  for (let i = 0; i < 200 && (await pendingRows()) > 0; i++) await sleep(10);
+  await relay.stop();
+}
+
+beforeAll(async () => {
+  nc = await connectAdmin();
+  js = jetstream(nc);
+  await pool.query('drop table if exists outbox_event, processed_event');
+  await pool.query(KIT_DDL);
+});
+
+beforeEach(async () => {
+  await pool.query('truncate outbox_event, processed_event');
+  const jsm = await jetstreamManager(nc);
+  await jsm.streams.delete('TEST').catch(() => false);
+  await jsm.streams.add({ name: 'TEST', subjects: ['test.>'] });
+});
+
+afterAll(async () => {
+  await (await jetstreamManager(nc)).streams.delete('TEST').catch(() => false);
+  await nc.close();
+  await pool.end();
+});
+
+test('rolled-back transaction publishes nothing', async () => {
+  await expect(
+    db.$transaction(async (tx) => {
+      await enqueue(tx, Ping, args(1));
+      throw new Error('rollback');
+    }),
+  ).rejects.toThrow();
+  await runRelayOnce();
+  expect(await streamCount('TEST')).toBe(0);
+});
+
+test('committed event is published once even if two relays race', async () => {
+  await db.$transaction((tx) => enqueue(tx, Ping, args(1)));
+  await Promise.all([runRelayOnce(), runRelayOnce()]);
+  expect(await streamCount('TEST')).toBe(1);
+  expect(await pendingRows()).toBe(0);
+});
+
+test('NATS unavailable: rows stay pending, relay survives, then publishes', async () => {
+  await db.$transaction((tx) => enqueue(tx, Ping, args(2)));
+  const broken = { publish: () => Promise.reject(new Error('down')) } as unknown as JetStreamClient;
+  const relay = startOutboxRelay({ db, js: broken, log, pollMs: 50 });
+  await sleep(200);
+  expect(await pendingRows()).toBe(1);
+  await relay.stop();
+  await runRelayOnce();
+  expect(await pendingRows()).toBe(0);
+});

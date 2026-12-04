@@ -6,10 +6,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "gen:nats": "pnpm --filter @serenite/contracts build && node --experimental-strip-types nats/gen-config.ts",
+    "nats:provision": "pnpm --filter @serenite/service-kit build && node --experimental-strip-types nats/provision.ts",
     "test:int": "vitest run tests/integration"
   },
   "dependencies": {
-    "@serenite/contracts": "workspace:*"
+    "@serenite/contracts": "workspace:*",
+    "@serenite/service-kit": "workspace:*"
   },
   "devDependencies": {
     "@nats-io/jetstream": "^3.5.0",

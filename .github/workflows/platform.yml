@@ -1,0 +1,57 @@
+name: platform
+
+on:
+  push:
+    paths: &paths
+      - 'src/**'
+      - 'infra/**'
+      - '.github/workflows/platform.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'tsconfig.base.json'
+      - 'eslint.config.js'
+      - '.prettierrc.json'
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f infra/compose/dev.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # packages export dist/, which lint and tests resolve
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: nats.conf is up to date
+        run: |
+          pnpm --filter @serenite/infra gen:nats
+          git diff --exit-code infra/nats/nats.conf
+      - run: cp infra/compose/.env.dev.example infra/compose/.env.dev
+      - run: $COMPOSE up -d --wait postgres nats
+      - name: wait for nats
+        run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8222/healthz
+      - run: pnpm --filter @serenite/infra nats:provision
+      - run: pnpm test:int
+      - if: always()
+        run: $COMPOSE down -v

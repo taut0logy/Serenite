@@ -1,0 +1,11 @@
+# New code is LF everywhere; old code keeps its checkout behavior.
+/src/** text=auto eol=lf
+/infra/** text=auto eol=lf
+/*.json text eol=lf
+/*.yaml text eol=lf
+/*.js text eol=lf
+/.prettierrc.json text eol=lf
+/.prettierignore text eol=lf
+/.editorconfig text eol=lf
+/.nvmrc text eol=lf
+/.gitattributes text eol=lf

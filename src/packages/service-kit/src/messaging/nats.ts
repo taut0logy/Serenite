@@ -20,14 +20,19 @@ export function connectNats(opts: {
   });
 }
 
-// Ready while open and not between a disconnect and the next reconnect.
-export function natsReady(nc: NatsConnection): ReadinessCheck {
+// Not ready until the connection resolves, then while open and not between a
+// disconnect and the next reconnect. Accepting the promise lets HTTP start first.
+export function natsReady(conn: NatsConnection | Promise<NatsConnection>): ReadinessCheck {
+  let nc: NatsConnection | undefined;
   let up = true;
-  void (async () => {
-    for await (const s of nc.status()) {
-      if (s.type === 'disconnect' || s.type === 'reconnecting') up = false;
-      else if (s.type === 'reconnect') up = true;
-    }
-  })();
-  return () => Promise.resolve(up && !nc.isClosed() && !nc.isDraining());
+  void Promise.resolve(conn)
+    .then(async (c) => {
+      nc = c;
+      for await (const s of c.status()) {
+        if (s.type === 'disconnect' || s.type === 'reconnecting') up = false;
+        else if (s.type === 'reconnect') up = true;
+      }
+    })
+    .catch(() => undefined);
+  return () => Promise.resolve(nc !== undefined && up && !nc.isClosed() && !nc.isDraining());
 }

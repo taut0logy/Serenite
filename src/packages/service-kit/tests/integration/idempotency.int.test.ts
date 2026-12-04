@@ -100,6 +100,15 @@ test('a key still in progress answers 409', async () => {
   });
 });
 
+test('a claim abandoned past its lease is taken over', async () => {
+  await pool.query(
+    "insert into idempotency_key (user_id, route, key, request_hash, created_at) values ('user-a', 'POST /things', 'k9', 'x', now() - interval '61 seconds')",
+  );
+  const before = calls;
+  expect((await post('/things', { n: 9 }, 'k9')).statusCode).toBe(201);
+  expect(calls - before).toBe(1);
+});
+
 test('an expired key is overwritten', async () => {
   await post('/things', { n: 6 }, 'k6');
   await pool.query(

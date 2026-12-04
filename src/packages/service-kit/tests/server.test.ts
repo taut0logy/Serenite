@@ -70,6 +70,19 @@ test('natsReady on a closed connection makes /readyz 503', async () => {
   expect((await app.internal.inject('/readyz')).statusCode).toBe(503);
 });
 
+test('natsReady is false until a pending connection resolves', async () => {
+  let resolve: (nc: NatsConnection) => void = () => undefined;
+  const ready = natsReady(new Promise<NatsConnection>((r) => (resolve = r)));
+  expect(await ready()).toBe(false);
+  resolve({
+    isClosed: () => false,
+    isDraining: () => false,
+    status: () => ({ async *[Symbol.asyncIterator]() {} }),
+  } as unknown as NatsConnection);
+  await new Promise((r) => setImmediate(r));
+  expect(await ready()).toBe(true);
+});
+
 test('sensitive route bodies never reach logs or problem detail', async () => {
   const lines: string[] = [];
   const logger = createLogger({
@@ -101,4 +114,40 @@ test('sensitive route bodies never reach logs or problem detail', async () => {
   const boom = await post('/secure/b');
   expect([bad.statusCode, boom.statusCode]).toEqual([422, 500]);
   expect(lines.join('') + bad.body + boom.body).not.toContain(secret);
+});
+
+test('request logs carry the route template, never the raw url', async () => {
+  const lines: string[] = [];
+  const logger = createLogger({
+    service: 't',
+    destination: { write: (s: string) => lines.push(s) },
+  });
+  const app = await createService({ name: 't', publicPort: 0, internalPort: 0, logger });
+  app.public.get('/reset/:token', () => ({}));
+  await app.public.inject('/reset/path-secret?code=query-secret');
+  const incoming = lines.find((l) => l.includes('incoming request')) ?? '';
+  expect(incoming).toContain('"route":"/reset/:token"');
+  expect(lines.join('')).not.toMatch(/path-secret|query-secret/);
+});
+
+test('500 logs keep message and code but drop driver detail', async () => {
+  const lines: string[] = [];
+  const logger = createLogger({
+    service: 't',
+    destination: { write: (s: string) => lines.push(s) },
+  });
+  const app = await createService({ name: 't', publicPort: 0, internalPort: 0, logger });
+  app.public.get('/db', () => {
+    throw Object.assign(new Error('duplicate key value'), {
+      code: '23505',
+      detail: 'Key (email)=(row-secret) already exists.',
+      where: 'where-secret',
+      parameters: ['param-secret'],
+    });
+  });
+  expect((await app.public.inject('/db')).statusCode).toBe(500);
+  const out = lines.join('');
+  expect(out).toContain('duplicate key value');
+  expect(out).toContain('23505');
+  expect(out).not.toMatch(/row-secret|where-secret|param-secret/);
 });

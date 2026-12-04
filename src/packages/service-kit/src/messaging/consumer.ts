@@ -2,27 +2,33 @@ import type { JetStreamClient, JsMsg } from '@nats-io/jetstream';
 import { headers } from '@nats-io/transport-node';
 import type { EventDef, EventEnvelope } from '@serenite/contracts';
 import type pino from 'pino';
-import type { SqlDb, SqlTx } from './sql.js';
+import type { ReadinessCheck } from '../server.js';
+import type { SqlTx } from './sql.js';
 import { runWithTraceparent } from '../telemetry.js';
 
-export async function startConsumer<T>(opts: {
+// Tx is the db's transaction client (e.g. Prisma's), handed to the handler as is.
+export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   js: JetStreamClient;
-  db: SqlDb;
+  db: { $transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> };
   stream: string;
   durable: string;
   def: EventDef<T>;
-  handler: (event: EventEnvelope<T>, tx: SqlTx) => Promise<void>;
+  handler: (event: EventEnvelope<T>, tx: Tx) => Promise<void>;
   log: pino.Logger;
-}): Promise<{ stop(): Promise<void> }> {
+}): Promise<{ stop(): Promise<void>; ready: ReadinessCheck }> {
   const { js, db, stream, durable, def, handler, log } = opts;
   const consumer = await js.consumers.get(stream, durable).catch((err: unknown) => {
     throw new Error(`consumer ${durable} not found on stream ${stream}`, { cause: err });
   });
   const { config } = await consumer.info();
+  if (config.filter_subject !== def.type) {
+    throw new Error(`consumer ${durable} filters ${config.filter_subject} but handles ${def.type}`);
+  }
   const maxDeliver = config.max_deliver ?? 5;
   // The server forces ack_wait to backoff[0], so signal progress well inside it.
   const keepAliveMs = Math.max(10, (config.ack_wait ?? 30_000_000_000) / 2_000_000);
   let stopped = false;
+  let alive = true;
 
   const deadLetter = async (msg: JsMsg, reason: string, detail: string): Promise<void> => {
     const h = headers();
@@ -107,9 +113,12 @@ export async function startConsumer<T>(opts: {
     } catch (err) {
       log.error({ err, durable }, 'consumer loop ended');
     }
+    alive = false;
+    if (!stopped) log.error({ durable }, 'consumer loop exited');
   })();
 
   return {
+    ready: () => Promise.resolve(alive),
     async stop() {
       stopped = true;
       await messages.close();

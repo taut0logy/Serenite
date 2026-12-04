@@ -21,11 +21,13 @@ interface Row {
   body: unknown;
 }
 
+// An in-progress claim older than the 60 s lease belongs to a crashed process; take it over.
 const CLAIM = `insert into idempotency_key (user_id, route, key, request_hash)
   values ($1, $2, $3, $4)
   on conflict (user_id, route, key) do update
     set request_hash = excluded.request_hash, status = null, body = null, created_at = now()
     where idempotency_key.created_at < now() - $5::float8 * interval '1 hour'
+      or (idempotency_key.status is null and idempotency_key.created_at < now() - interval '60 seconds')
   returning 1 as claimed`;
 const WHERE = 'where user_id = $1 and route = $2 and key = $3';
 

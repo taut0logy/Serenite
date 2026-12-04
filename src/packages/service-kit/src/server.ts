@@ -11,7 +11,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type pino from 'pino';
-import { AppError, isValidation, toProblem } from './errors.js';
+import { AppError, clientStatus, isValidation, toProblem } from './errors.js';
 
 export type ZodApp = FastifyInstance<
   RawServerDefault,
@@ -49,16 +49,22 @@ function build(logger?: pino.Logger): ZodApp {
     return reply.status(problem.status).type('application/problem+json').send(problem);
   };
   app.setErrorHandler((err, req, reply) => {
-    if (!(err instanceof AppError) && !isValidation(err)) req.log.error(err);
+    if (err instanceof AppError || isValidation(err)) void 0;
+    else if (clientStatus(err)) req.log.warn(err);
+    else req.log.error(err);
     return send(reply, err, req.url);
   });
   app.setNotFoundHandler((req, reply) => send(reply, new AppError('not_found', 404), req.url));
   return app;
 }
 
-const passes = async (check: ReadinessCheck): Promise<boolean> => check().catch(() => false);
+const passes = async (check: ReadinessCheck): Promise<boolean> =>
+  Promise.resolve()
+    .then(check)
+    .catch(() => false);
 
-export function createService(opts: ServiceOptions): Promise<ServiceApp> {
+// eslint-disable-next-line @typescript-eslint/require-await -- async keeps the contract
+export async function createService(opts: ServiceOptions): Promise<ServiceApp> {
   const pub = build(opts.logger);
   const internal = build(opts.logger);
   const checks = opts.readiness ?? [];
@@ -69,7 +75,7 @@ export function createService(opts: ServiceOptions): Promise<ServiceApp> {
     }
     return { status: 'ready' };
   });
-  return Promise.resolve({
+  return {
     public: pub,
     internal,
     start: async () => {
@@ -80,5 +86,5 @@ export function createService(opts: ServiceOptions): Promise<ServiceApp> {
       await pub.close();
       await internal.close();
     },
-  });
+  };
 }

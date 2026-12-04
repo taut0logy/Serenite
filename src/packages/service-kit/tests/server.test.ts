@@ -37,3 +37,17 @@ test('health routes are not on the public instance', async () => {
   const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
   expect((await app.public.inject('/healthz')).statusCode).toBe(404);
 });
+
+test('malformed JSON becomes a 400 request.invalid problem', async () => {
+  const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
+  app.public.post('/x', () => ({}));
+  const res = await app.public.inject({
+    method: 'POST',
+    url: '/x',
+    headers: { 'content-type': 'application/json' },
+    payload: '{bad',
+  });
+  expect(res.statusCode).toBe(400);
+  expect(res.json()).toMatchObject({ status: 400, code: 'request.invalid' });
+  expect(res.json()).not.toHaveProperty('detail');
+});

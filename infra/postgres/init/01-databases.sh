@@ -11,6 +11,8 @@ CREATE DATABASE :"svc" OWNER :"svc";
 REVOKE ALL ON DATABASE :"svc" FROM PUBLIC;
 SQL
 done
-# the shared maintenance databases stay closed to service roles too
+# scratch is for integration tests only, owned by the superuser
+psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -c 'CREATE DATABASE scratch'
+# the shared databases stay closed to service roles too
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
-  -c 'REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC'
+  -c 'REVOKE CONNECT ON DATABASE postgres, template1, scratch FROM PUBLIC'

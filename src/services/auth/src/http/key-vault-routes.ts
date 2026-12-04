@@ -2,7 +2,13 @@ import { AppError, requireUser, type ZodApp } from '@serenite/service-kit';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { getKeyVault } from '../application/get-key-vault.js';
-import type { Clock, KeySealer, KeyVault, SessionStart } from '../application/ports.js';
+import {
+  UnknownKeyIdError,
+  type Clock,
+  type KeySealer,
+  type KeyVault,
+  type SessionStart,
+} from '../application/ports.js';
 import { putKeyVault } from '../application/put-key-vault.js';
 import {
   keyVaultSchema,
@@ -41,7 +47,12 @@ export function registerKeyVaultRoutes(app: ZodApp, deps: KeyVaultDeps): void {
       '/v1/auth/keys',
       { schema: { response: { 200: keyVaultSchema } } },
       async (req, reply) => {
-        const key = await getKeyVault(deps, req.user!.userId);
+        const key = await getKeyVault(deps, req.user!.userId).catch((err: unknown) => {
+          if (err instanceof UnknownKeyIdError) {
+            throw new AppError('auth.key_vault_unavailable', 500);
+          }
+          throw err;
+        });
         if (!key) throw new AppError('auth.key_vault_not_found', 404);
         return reply.header('cache-control', 'no-store').send(key);
       },

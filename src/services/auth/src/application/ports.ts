@@ -31,6 +31,7 @@ export interface KeySealer {
 export class UnknownKeyIdError extends Error {
   constructor(keyId: string) {
     super(`sealed key uses unknown server key id ${keyId}`);
+    this.name = 'UnknownKeyIdError';
   }
 }
 

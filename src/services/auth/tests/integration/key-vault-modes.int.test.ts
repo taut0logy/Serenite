@@ -132,3 +132,32 @@ test('key material is never logged', async () => {
     expect(logged).not.toContain(s);
   }
 });
+
+test('a mode switch from a session that no longer exists needs reauthentication', async () => {
+  const a = await user();
+  expect((await putManaged(a.token, managed(1))).status).toBe(204);
+  await h.db.session.deleteMany({ where: { userId: a.userId } });
+  expect(await (await put(a.token, passphrase(2))).json()).toMatchObject({
+    status: 403,
+    code: 'auth.reauthentication_required',
+  });
+});
+
+test('a sealed key under an unknown server key id is unavailable', async () => {
+  const a = await user();
+  const key = managed(1);
+  expect((await putManaged(a.token, key)).status).toBe(204);
+  await h.db.wrappedKey.update({
+    where: { userId: a.userId },
+    data: { managedKeyId: 'retired-kek-0' },
+  });
+  const res = await h.call('/keys', { token: a.token });
+  const body = await res.text();
+  expect(JSON.parse(body)).toMatchObject({ status: 500, code: 'auth.key_vault_unavailable' });
+  expect(JSON.parse(body)).not.toHaveProperty('detail');
+  for (const s of [body, h.logs.join('')]) {
+    expect(s).not.toContain('retired-kek-0');
+    expect(s).not.toContain(key.masterKey);
+  }
+  expect(h.logs.join('')).toContain('auth.key_vault_unavailable');
+});

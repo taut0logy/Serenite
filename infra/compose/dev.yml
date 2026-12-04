@@ -16,7 +16,7 @@ services:
       - ../.data/postgres:/var/lib/postgresql/data
       - ../postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'postgres']
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']
       interval: 5s
       retries: 10
 

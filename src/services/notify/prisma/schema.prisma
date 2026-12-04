@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DeliveryStatus {
+  sent
+  failed
+  suppressed
+  throttled
+
+  @@map("delivery_status")
+}
+
+model EmailDelivery {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  eventId   String         @unique @map("event_id") @db.Uuid
+  template  String
+  to        String
+  status    DeliveryStatus
+  messageId String?        @map("message_id")
+  error     String?
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([to, createdAt])
+  @@map("email_delivery")
+}
+
+model EmailSuppression {
+  address   String   @id
+  reason    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("email_suppression")
+}

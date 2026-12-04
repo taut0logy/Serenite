@@ -1,0 +1,30 @@
+{
+  "name": "@serenite/notify",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir tests --exclude \"**/integration/**\"",
+    "test:int": "vitest run tests/integration --no-file-parallelism",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "migrate": "prisma migrate deploy",
+    "start": "node --import @serenite/service-kit/telemetry dist/main.js"
+  },
+  "devDependencies": {
+    "@nats-io/transport-node": "^3.5.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "prisma": "7.10.1"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "^3.5.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@serenite/contracts": "workspace:*",
+    "@serenite/service-kit": "workspace:*",
+    "nodemailer": "^10.6.3",
+    "pino": "^10.4.0"
+  }
+}

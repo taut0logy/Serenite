@@ -1,0 +1,75 @@
+import type { EmailRequest } from './email-request.js';
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+const ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
+
+function safeLink(raw: string, devOrigin: string | undefined): string {
+  const url = new URL(raw);
+  if (url.protocol !== 'https:' && url.origin !== devOrigin) {
+    throw new Error(`refusing to email a link with origin ${url.origin}`);
+  }
+  return url.href;
+}
+
+interface Body {
+  subject: string;
+  intro: string;
+  links: { label: string; url: string }[];
+  outro: string;
+}
+
+function body(req: EmailRequest, link: (raw: string) => string): Body {
+  switch (req.template) {
+    case 'verify-email':
+      return {
+        subject: 'Verify your email for Serenite',
+        intro: 'Confirm your email address to finish creating your Serenite account.',
+        links: [{ label: 'Verify email', url: link(req.url) }],
+        outro: 'The link expires in 24 hours. If you did not sign up, ignore this email.',
+      };
+    case 'reset-password':
+      return {
+        subject: 'Reset your Serenite password',
+        intro: 'Someone asked to reset the password for your Serenite account.',
+        links: [{ label: 'Reset password', url: link(req.url) }],
+        outro: 'The link expires in 1 hour. If this was not you, ignore this email.',
+      };
+    case 'account-exists':
+      return {
+        subject: 'You already have a Serenite account',
+        intro: 'Someone tried to sign up with this email, but an account already exists.',
+        links: [
+          { label: 'Sign in', url: link(req.signInUrl) },
+          { label: 'Reset password', url: link(req.resetUrl) },
+        ],
+        outro: 'If this was not you, no action is needed.',
+      };
+  }
+}
+
+export function renderEmail(req: EmailRequest, _locale: 'en', devOrigin?: string): RenderedEmail {
+  const b = body(req, (raw) => safeLink(raw, devOrigin));
+  const greeting = `Hi ${req.name},`;
+  const html = [
+    `<p>${escape(greeting)}</p>`,
+    `<p>${escape(b.intro)}</p>`,
+    ...b.links.map((l) => `<p><a href="${escape(l.url)}">${escape(l.label)}</a></p>`),
+    `<p>${escape(b.outro)}</p>`,
+  ].join('\n');
+  const text = [greeting, b.intro, ...b.links.map((l) => `${l.label}: ${l.url}`), b.outro].join(
+    '\n\n',
+  );
+  return { subject: b.subject, html, text };
+}

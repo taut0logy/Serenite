@@ -10,7 +10,7 @@ export function SiteHeader() {
   const t = useTranslations('shell.nav');
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
-      <PageContainer className="flex min-h-16 items-center gap-2">
+      <PageContainer className="flex min-h-header items-center gap-2">
         <MobileNav />
         <BrandLink />
         <nav aria-label={t('label')} className="ml-4 hidden md:block">

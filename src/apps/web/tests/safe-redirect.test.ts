@@ -3,12 +3,15 @@ import { safeRedirect } from '../src/lib/safe-redirect';
 
 test.each([
   '//evil.com',
+  '///evil.com',
   'https://evil.com',
   '/\\evil.com',
   'javascript:x',
   '/%5Cevil.com',
   '/%5cevil.com',
+  '/%5Cevil.com%',
   '/%2F%2Fevil.com',
+  '/%2F%2Fevil.com%',
   '/%252F%252Fevil.com',
   '/\t/evil.com',
   '/\n/evil.com',
@@ -20,11 +23,16 @@ test.each([
   null,
 ])('safeRedirect rejects %j', (t) => expect(safeRedirect(t)).toBe('/'));
 
-test('safeRedirect keeps same-origin paths', () =>
-  expect(safeRedirect('/account?tab=2fa')).toBe('/account?tab=2fa'));
+test.each(['/account?tab=2fa', '/search?q=100%', '/.//evil.com', '/x?u=https://e.com'])(
+  'safeRedirect keeps %j',
+  (t) => expect(safeRedirect(t)).toBe(t),
+);
 
-test('safeRedirect keeps a literal percent that is not an escape', () =>
-  expect(safeRedirect('/search?q=100%')).toBe('/search?q=100%'));
+test('safeRedirect rejects over-long targets', () =>
+  expect(safeRedirect(`/${'a'.repeat(2048)}`)).toBe('/'));
+
+test('safeRedirect rejects non-string input', () =>
+  expect(safeRedirect(['/account'] as unknown as string)).toBe('/'));
 
 test('safeRedirect uses the given fallback', () =>
   expect(safeRedirect('//evil.com', '/account')).toBe('/account'));

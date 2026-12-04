@@ -38,7 +38,7 @@ services:
       - ../.data/mailpit:/data
 
   traefik:
-    image: traefik:v3
+    image: traefik:v3.8
     ports: ['127.0.0.1:8081:80', '127.0.0.1:8080:8080'] # rootless podman cannot bind < 1024
     extra_hosts: ['host.containers.internal:host-gateway'] # Docker lacks the Podman alias
     volumes:

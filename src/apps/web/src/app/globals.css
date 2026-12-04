@@ -26,12 +26,22 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --spacing-touch: var(--touch-target);
+  --spacing-header: var(--header-height);
   --container-page: var(--page-width);
+}
+
+@theme {
+  --font-sans: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+}
+
+@utility focus-ring {
+  @apply ring-3 ring-ring/50;
 }
 
 :root {
   --radius: 0.625rem;
   --touch-target: 2.75rem;
+  --header-height: 4rem;
   --page-width: 72rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -85,6 +95,7 @@
   html {
     color-scheme: light dark;
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: var(--header-height);
   }
   body {
     @apply bg-background text-foreground antialiased;

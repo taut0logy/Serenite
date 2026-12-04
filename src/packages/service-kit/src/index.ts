@@ -9,3 +9,4 @@ export * from './messaging/outbox.js';
 export * from './messaging/sql.js';
 export * from './messaging/provision.js';
 export * from './messaging/consumer.js';
+export * from './idempotency.js';

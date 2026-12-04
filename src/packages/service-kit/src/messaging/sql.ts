@@ -26,6 +26,16 @@ create table processed_event (
   processed_at timestamptz not null default now(),
   primary key (event_id, consumer)
 );
+create table idempotency_key (
+  user_id text,
+  route text,
+  key text,
+  request_hash text not null,
+  status int,
+  body jsonb,
+  created_at timestamptz not null default now(),
+  primary key (user_id, route, key)
+);
 `;
 
 export const dbReady =

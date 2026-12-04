@@ -73,7 +73,7 @@ beforeAll(async () => {
   nc = await connectAdmin();
   js = jetstream(nc);
   jsm = await jetstreamManager(nc);
-  await pool.query('drop table if exists outbox_event, processed_event');
+  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
   await pool.query(KIT_DDL);
   await ensureDlqStream(jsm);
 });

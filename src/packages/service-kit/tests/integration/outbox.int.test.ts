@@ -46,7 +46,7 @@ async function runRelayOnce(): Promise<void> {
 beforeAll(async () => {
   nc = await connectAdmin();
   js = jetstream(nc);
-  await pool.query('drop table if exists outbox_event, processed_event');
+  await pool.query('drop table if exists outbox_event, processed_event, idempotency_key');
   await pool.query(KIT_DDL);
 });
 

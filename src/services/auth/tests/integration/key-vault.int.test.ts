@@ -25,7 +25,7 @@ test('key vault round-trips opaque blobs and is never logged', async () => {
 
   const first = vault(3);
   expect((await put(first)).status).toBe(204);
-  expect(await (await h.call('/keys', { token })).json()).toEqual(first);
+  expect(await (await h.call('/keys', { token })).json()).toEqual({ mode: 'passphrase', ...first });
 
   const stale = vault(2);
   expect(await (await put(stale)).json()).toMatchObject({
@@ -34,7 +34,7 @@ test('key vault round-trips opaque blobs and is never logged', async () => {
   });
   const next = vault(4);
   expect((await put(next)).status).toBe(204);
-  expect(await (await h.call('/keys', { token })).json()).toEqual(next);
+  expect(await (await h.call('/keys', { token })).json()).toEqual({ mode: 'passphrase', ...next });
 
   const other = await h.accessToken((await h.verifiedSession('kv2@example.com')).cookie);
   expect((await h.call('/keys', { token: other })).status).toBe(404);

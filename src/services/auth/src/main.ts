@@ -21,7 +21,8 @@ import { registerKeyVaultRoutes } from './http/key-vault-routes.js';
 import { registerSignUp } from './http/sign-up-guard.js';
 import { createAltcha } from './infrastructure/altcha.js';
 import { createAuth, socialProviders } from './infrastructure/better-auth.js';
-import { createKeyVault } from './infrastructure/key-vault.js';
+import { createAesKeySealer } from './infrastructure/aes-key-sealer.js';
+import { createKeyVault, createSessionStart } from './infrastructure/key-vault.js';
 import { transactionalOutbox } from './infrastructure/outbox-publisher.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { createReauthState } from './infrastructure/reauth-state.js';
@@ -46,6 +47,7 @@ const nats = connectNats({
 const denylist = new SessionDenylist();
 const clock = () => new Date();
 const altcha = createAltcha(db, env('ALTCHA_HMAC_KEY'));
+const sealer = createAesKeySealer(env('KEY_ENCRYPTION_KEY_ID'), env('KEY_ENCRYPTION_KEY'));
 const auth = createAuth({
   db,
   clock,
@@ -76,7 +78,12 @@ const forward = forwardTo(auth);
 registerAltchaRoutes(app.public, altcha);
 registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
 registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
-registerKeyVaultRoutes(app.public, createKeyVault(db));
+registerKeyVaultRoutes(app.public, {
+  vault: createKeyVault(db),
+  sealer,
+  sessionStart: createSessionStart(db),
+  clock,
+});
 registerAuthRoutes(app.public, forward);
 await app.start();
 await ensureKitSchema(db);

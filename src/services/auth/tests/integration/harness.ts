@@ -29,7 +29,8 @@ import { registerKeyVaultRoutes } from '../../src/http/key-vault-routes.js';
 import { registerSignUp } from '../../src/http/sign-up-guard.js';
 import { createAltcha } from '../../src/infrastructure/altcha.js';
 import { createAuth, socialProviders } from '../../src/infrastructure/better-auth.js';
-import { createKeyVault } from '../../src/infrastructure/key-vault.js';
+import { createAesKeySealer } from '../../src/infrastructure/aes-key-sealer.js';
+import { createKeyVault, createSessionStart } from '../../src/infrastructure/key-vault.js';
 import { transactionalOutbox } from '../../src/infrastructure/outbox-publisher.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createReauthState } from '../../src/infrastructure/reauth-state.js';
@@ -42,6 +43,8 @@ const env = (key: string): string => process.env[key] ?? '';
 const server = `postgres://postgres:${env('POSTGRES_PASSWORD')}@${env('PG_HOST')}:5432`;
 export const ORIGIN = 'http://127.0.0.1:8081';
 const SECRET = 'test-secret-at-least-32-characters-long';
+const KEK = Buffer.alloc(32, 'test-kek').toString('base64');
+const KEK_ID = 'test-kek-1';
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function totp(uri: string): string {
@@ -146,7 +149,12 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
   registerAltchaRoutes(app.public, altcha);
   registerSignUp(app.public, forward, altcha, async (p) => (await auth.$context).password.hash(p));
   registerDeleteAccount(app.public, forward, createReauthState(auth, db), clock);
-  registerKeyVaultRoutes(app.public, createKeyVault(db));
+  registerKeyVaultRoutes(app.public, {
+    vault: createKeyVault(db),
+    sealer: createAesKeySealer(KEK_ID, KEK),
+    sessionStart: createSessionStart(db),
+    clock,
+  });
   registerAuthRoutes(app.public, forward);
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;

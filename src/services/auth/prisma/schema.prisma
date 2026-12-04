@@ -125,10 +125,20 @@ model WrappedKey {
   userId            String   @id @map("user_id")
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   version           Int
-  passphraseWrapped String   @map("passphrase_wrapped")
-  recoveryWrapped   String   @map("recovery_wrapped")
-  salt              String
+  mode              KeyMode  @default(passphrase)
+  passphraseWrapped String?  @map("passphrase_wrapped")
+  recoveryWrapped   String?  @map("recovery_wrapped")
+  salt              String?
+  managedKey        Bytes?   @map("managed_key")
+  managedKeyId      String?  @map("managed_key_id")
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("wrapped_key")
+}
+
+enum KeyMode {
+  passphrase
+  managed
+
+  @@map("key_mode")
 }

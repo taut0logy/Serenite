@@ -3,6 +3,8 @@ import type { NatsConnection } from '@nats-io/transport-node';
 import { AppError } from '../src/errors.js';
 import { createLogger } from '../src/logger.js';
 import { createService } from '../src/server.js';
+import { registerOpenApi } from '../src/openapi.js';
+import { z } from 'zod';
 import { natsReady } from '../src/messaging/nats.js';
 
 test('health and readiness', async () => {
@@ -150,4 +152,22 @@ test('500 logs keep message and code but drop driver detail', async () => {
   expect(out).toContain('duplicate key value');
   expect(out).toContain('23505');
   expect(out).not.toMatch(/row-secret|where-secret|param-secret/);
+});
+
+test('the default logger is silent under vitest', async () => {
+  const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
+  expect(app.public.log.level).toBe('silent');
+});
+
+test('openapi document lists zod routes', async () => {
+  const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
+  registerOpenApi(app.public, { title: 't', version: '1.0.0' });
+  await app.public.register((r) => {
+    r.post('/v1/things', { schema: { body: z.object({ name: z.string() }) } }, () => ({}));
+  });
+  await app.public.ready();
+  const doc = app.public.swagger() as {
+    paths: Record<string, { post: { requestBody?: unknown } }>;
+  };
+  expect(doc.paths['/v1/things']?.post.requestBody).toBeDefined();
 });

@@ -42,6 +42,42 @@ test('top-level and nested keys are redacted', () => {
   for (const v of ['p1', 't1', 'p2', 't2']) expect(out).not.toContain(`"${v}"`);
 });
 
+test('secrets are redacted at any depth', () => {
+  const lines: string[] = [];
+  const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });
+  log.info({
+    req: { body: { items: [{ password: 'p1' }] }, headers: { cookie: 'c1', authorization: 'a1' } },
+    a: { b: { c: { d: { token: 't1' } } } },
+    ok: 'kept',
+  });
+  const out = lines.join('');
+  for (const v of ['p1', 't1', 'c1', 'a1']) expect(out).not.toContain(`"${v}"`);
+  expect(out).toContain('kept');
+});
+
+test('error cause chain is kept without extra fields', () => {
+  const lines: string[] = [];
+  const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });
+  const inner = Object.assign(new Error('inner'), { detail: 'Key (email)=(x@y.z)' });
+  log.error({ err: new Error('outer', { cause: inner }) });
+  const out = lines.join('');
+  expect(out).toContain('inner');
+  expect(out).not.toContain('x@y.z');
+});
+
+test('cause chains stop at depth 5', () => {
+  const lines: string[] = [];
+  const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });
+  const chain = Array.from({ length: 8 }).reduce<Error | undefined>(
+    (cause, _, i) => new Error(`level-${7 - i}`, { cause }),
+    undefined,
+  );
+  log.error({ err: chain });
+  const out = lines.join('');
+  expect(out).toContain('level-4');
+  expect(out).not.toContain('level-5');
+});
+
 test('post handlers see the incoming trace after body parsing', async () => {
   const tid = '4bf92f3577b34da6a3ce929d0e0e4736';
   // Mimics instrumentation-http: run the request in the extracted context and bind the request.

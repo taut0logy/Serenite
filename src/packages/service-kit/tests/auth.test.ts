@@ -13,6 +13,7 @@ import {
   createServiceTokenVerifier,
   createUserTokenVerifier,
   requireRole,
+  requireService,
   requireUser,
   SessionDenylist,
   signServiceToken,
@@ -33,6 +34,8 @@ beforeAll(async () => {
   verify = createUserTokenVerifier({ keys: localJwks, denylist });
   app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
   userAuth(app.public, createUserTokenVerifier({ keys: localJwks }));
+  app.public.get('/public', () => 'ok');
+  app.public.get('/me', { preHandler: requireUser() }, () => 'ok');
   app.public.get('/admin', { preHandler: [requireUser(), requireRole('admin')] }, () => 'ok');
 });
 
@@ -105,9 +108,57 @@ test.each<[string, () => Promise<string>]>([
   });
 });
 
-test('malformed Authorization header -> 401', async () => {
-  const res = await app.public.inject({ url: '/admin', headers: { authorization: 'Basic abc' } });
+test('malformed Authorization header -> 401 on protected, anonymous on public', async () => {
+  const headers = { authorization: 'Basic abc' };
+  const res = await app.public.inject({ url: '/admin', headers });
   expect(res.json()).toMatchObject({ status: 401, code: 'auth.invalid_token' });
+  expect((await app.public.inject({ url: '/public', headers })).statusCode).toBe(200);
+});
+
+test('expired bearer on a public route is anonymous', async () => {
+  const headers = { authorization: `Bearer ${await mint({}, { exp: '-1m' })}` };
+  expect((await app.public.inject({ url: '/public', headers })).statusCode).toBe(200);
+});
+
+test('expired bearer on a protected route is 401 invalid_token', async () => {
+  const headers = { authorization: `Bearer ${await mint({}, { exp: '-1m' })}` };
+  expect((await app.public.inject({ url: '/me', headers })).json()).toMatchObject({
+    code: 'auth.invalid_token',
+  });
+});
+
+test('denylisted bearer on a public route is anonymous', async () => {
+  denylist.add('s9', Math.floor(Date.now() / 1000) + 600);
+  const a = await createService({ name: 't', publicPort: 0, internalPort: 0 });
+  userAuth(a.public, createUserTokenVerifier({ keys: localJwks, denylist }));
+  a.public.get('/public', () => 'ok');
+  const headers = { authorization: `Bearer ${await mint({ sid: 's9' })}` };
+  expect((await a.public.inject({ url: '/public', headers })).statusCode).toBe(200);
+});
+
+test('requireService admits listed callers only', async () => {
+  const verifyService = createServiceTokenVerifier({
+    audience: 'auth',
+    trusted: { profile: localJwks, social: localJwks },
+  });
+  const internal = await createService({ name: 't', publicPort: 0, internalPort: 0 });
+  internal.internal.get(
+    '/x',
+    { preHandler: requireService(verifyService, ['profile']) },
+    () => 'ok',
+  );
+  const call = async (issuer?: string) =>
+    internal.internal.inject({
+      url: '/x',
+      headers: issuer
+        ? {
+            authorization: `Bearer ${await signServiceToken({ issuer, audience: 'auth', privateKey, kid: 'k1' })}`,
+          }
+        : {},
+    });
+  expect((await call('profile')).statusCode).toBe(200);
+  expect((await call('social')).json()).toMatchObject({ code: 'auth.forbidden' });
+  expect((await call()).json()).toMatchObject({ code: 'auth.invalid_service_token' });
 });
 
 test('denylisted session is refused', async () => {

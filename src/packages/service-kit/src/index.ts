@@ -1,5 +1,6 @@
 export * from './errors.js';
 export * from './server.js';
+export * from './openapi.js';
 export * from './auth/denylist.js';
 export * from './auth/plugin.js';
 export * from './auth/revocations.js';

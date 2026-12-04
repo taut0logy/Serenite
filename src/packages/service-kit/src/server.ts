@@ -75,7 +75,12 @@ const passes = async (check: ReadinessCheck): Promise<boolean> =>
     .catch(() => false);
 
 export function createService(opts: ServiceOptions): Promise<ServiceApp> {
-  const logger = opts.logger ?? createLogger({ service: opts.name });
+  const logger =
+    opts.logger ??
+    createLogger({
+      service: opts.name,
+      level: process.env.LOG_LEVEL ?? (process.env.VITEST ? 'silent' : 'info'),
+    });
   const pub = build(logger, opts.sensitiveRoutes ?? []);
   const internal = build(logger, opts.sensitiveRoutes ?? []);
   const checks = opts.readiness ?? [];

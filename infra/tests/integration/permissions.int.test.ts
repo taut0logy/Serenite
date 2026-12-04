@@ -7,7 +7,7 @@ import {
   type ConsumerConfig,
   type JetStreamManager,
 } from '@nats-io/jetstream';
-import { inboxPrefix, SessionRevoked, type ServiceName } from '@serenite/contracts';
+import { EmailRequested, inboxPrefix, SessionRevoked, type ServiceName } from '@serenite/contracts';
 import { provisionMessaging } from '@serenite/service-kit/admin';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -143,8 +143,33 @@ test('services hear session revocations but no other auth subject', async () => 
   expect(revoked.isClosed()).toBe(false);
 });
 
+test('notify reads email requests', async () => {
+  const nc = await connectAs('notify');
+  const consumer = await jetstream(nc).consumers.get('AUTH_EMAIL', 'notify-auth-email');
+  const ack = await jetstream(await connectAs('auth')).publish(EmailRequested.type, 'x');
+  expect(ack.stream).toBe('AUTH_EMAIL');
+  const msg = await consumer.next({ expires: 2000 });
+  expect(msg?.subject).toBe(EmailRequested.type);
+  msg?.ack();
+  await nc.flush();
+  await admin.streams.deleteMessage('AUTH_EMAIL', ack.seq);
+});
+
+test('analytics cannot read the email stream', async () => {
+  const js = jetstream(await connectAs('analytics'));
+  await expect(js.consumers.get('AUTH_EMAIL', 'notify-auth-email')).rejects.toThrow(/permission/i);
+});
+
+test('auth.user events do not land on AUTH_EMAIL', async () => {
+  const before = (await admin.streams.info('AUTH_EMAIL')).state.messages;
+  await publishAndDrop(await connectAs('auth'), 'AUTH', 'auth.user.registered.v1');
+  expect((await admin.streams.info('AUTH_EMAIL')).state.messages).toBe(before);
+});
+
 test('each service database role cannot open another service database', async () => {
   await expect(pgConnect({ user: 'analytics', database: 'analytics' })).resolves.toBeUndefined();
   await expect(pgConnect({ user: 'analytics', database: 'profile' })).rejects.toThrow();
   await expect(pgConnect({ user: 'analytics', database: 'postgres' })).rejects.toThrow();
+  await expect(pgConnect({ user: 'notify', database: 'notify' })).resolves.toBeUndefined();
+  await expect(pgConnect({ user: 'notify', database: 'auth' })).rejects.toThrow();
 });

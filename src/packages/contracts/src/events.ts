@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { newEventId } from './uuidv7.js';
 
-export const EVENT_TYPE_RE = /^[a-z]+\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.v[1-9]\d*$/;
+export const EVENT_TYPE_RE =
+  /^[a-z]+\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*(?:\.[a-z][a-zA-Z]*)?\.v[1-9]\d*$/;
 
 export interface EventEnvelope<T> {
   specversion: '1.0';

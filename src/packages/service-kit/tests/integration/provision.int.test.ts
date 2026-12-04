@@ -20,6 +20,8 @@ const policy: Record<string, ServicePolicy> = {
   },
 };
 
+const streams = [{ name: 'TPROFILE', subjects: ['tprofile.>'], maxAgeHours: 24 }];
+
 let nc: NatsConnection;
 let jsm: JetStreamManager;
 
@@ -34,10 +36,11 @@ afterAll(async () => {
 });
 
 test("provisioning is idempotent and creates the policy's durables", async () => {
-  await provisionMessaging(jsm, policy);
-  await provisionMessaging(jsm, policy);
+  await provisionMessaging(jsm, policy, streams);
+  await provisionMessaging(jsm, policy, streams);
   const c = await jsm.consumers.info('TPROFILE', 'tprofile-reader');
   expect(c.config.filter_subject).toBe('tprofile.assessment.completed.v1');
   expect(c.config.max_deliver).toBe(5);
+  expect((await jsm.streams.info('TPROFILE')).config.max_age).toBe(24 * 3600 * 1e9);
   expect((await jsm.streams.info('DLQ')).config.subjects).toEqual(['dlq.>']);
 });

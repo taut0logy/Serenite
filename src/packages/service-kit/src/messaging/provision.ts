@@ -8,26 +8,24 @@ import {
   type JetStreamManager,
   type StreamConfig,
 } from '@nats-io/jetstream';
-import { SERVICE_POLICY, type ServicePolicy } from '@serenite/contracts';
+import { SERVICE_POLICY, STREAMS, type ServicePolicy, type StreamSpec } from '@serenite/contracts';
 
 const SECOND = 1_000_000_000;
-const DAY = 86_400 * SECOND;
-
-export const streamName = (service: string): string => service.toUpperCase();
+const HOUR = 3600 * SECOND;
 
 const isApiError = (e: unknown, code: JetStreamApiCodes): boolean =>
   e instanceof JetStreamApiError && e.apiError().err_code === code;
 
 export async function ensureStream(
   jsm: JetStreamManager,
-  opts: { name: string; subjects: string[] },
+  opts: { name: string; subjects: string[]; maxAgeHours?: number },
 ): Promise<void> {
   const config: Partial<StreamConfig> & { name: string } = {
     name: opts.name,
     subjects: opts.subjects,
     storage: StorageType.File,
     retention: RetentionPolicy.Limits,
-    max_age: 30 * DAY,
+    max_age: (opts.maxAgeHours ?? 720) * HOUR,
     duplicate_window: 120 * SECOND,
   };
   try {
@@ -68,10 +66,9 @@ export async function ensureConsumer(
 export async function provisionMessaging(
   jsm: JetStreamManager,
   policy: Record<string, ServicePolicy> = SERVICE_POLICY,
+  streams: ReadonlyArray<StreamSpec> = STREAMS,
 ): Promise<void> {
-  for (const service of Object.keys(policy)) {
-    await ensureStream(jsm, { name: streamName(service), subjects: [`${service}.>`] });
-  }
+  for (const stream of streams) await ensureStream(jsm, stream);
   await ensureDlqStream(jsm);
   for (const { consume } of Object.values(policy)) {
     for (const row of consume) await ensureConsumer(jsm, row);

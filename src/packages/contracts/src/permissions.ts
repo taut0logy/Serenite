@@ -1,15 +1,19 @@
-import { SessionRevoked } from './auth-events.js';
+import { EmailRequested, SessionRevoked } from './auth-events.js';
 
-export type ServiceName =
-  | 'auth'
-  | 'profile'
-  | 'groups'
-  | 'matcher'
-  | 'meet'
-  | 'scheduler'
-  | 'social'
-  | 'analytics'
-  | 'realtime';
+export const SERVICE_NAMES = [
+  'auth',
+  'profile',
+  'groups',
+  'matcher',
+  'meet',
+  'scheduler',
+  'social',
+  'analytics',
+  'realtime',
+  'notify',
+] as const;
+
+export type ServiceName = (typeof SERVICE_NAMES)[number];
 
 // durable pins the consumer name: NATS cannot wildcard a name prefix, so
 // without it any reader of a stream could pull from another service's consumer.
@@ -55,4 +59,8 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
     ],
   },
   realtime: own('realtime'),
+  notify: {
+    ...own('notify'),
+    consume: [{ stream: 'AUTH_EMAIL', filter: EmailRequested.type, durable: 'notify-auth-email' }],
+  },
 };

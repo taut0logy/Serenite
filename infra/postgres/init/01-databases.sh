@@ -2,7 +2,7 @@
 # One database per service, owned by a same-named role. PUBLIC loses CONNECT,
 # so a role can only open its own database.
 set -euo pipefail
-for svc in auth profile groups matcher meet scheduler social analytics; do
+for svc in auth profile groups matcher meet scheduler social analytics notify; do
   pass_var="PG_${svc^^}_PASSWORD"
   psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
     -v svc="$svc" -v pass="${!pass_var}" <<'SQL'

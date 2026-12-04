@@ -29,6 +29,14 @@ services:
       - ../nats/nats.conf:/etc/nats/nats.conf:ro
       - ../.data/nats:/data
 
+  mailpit:
+    image: axllent/mailpit
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - ../.data/mailpit:/data
+
   traefik:
     image: traefik:v3
     ports: ['127.0.0.1:8081:80', '127.0.0.1:8080:8080'] # rootless podman cannot bind < 1024

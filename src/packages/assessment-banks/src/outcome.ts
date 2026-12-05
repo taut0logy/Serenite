@@ -1,4 +1,5 @@
-export type Band = 'MINIMAL' | 'MILD' | 'MODERATE' | 'SEVERE';
+export const BANDS = ['MINIMAL', 'MILD', 'MODERATE', 'SEVERE'] as const;
+export type Band = (typeof BANDS)[number];
 
 export interface AnchorScores {
   phq9Raw: number;
@@ -21,8 +22,6 @@ export class InvalidAnchorsError extends Error {
   }
 }
 
-const ORDER: readonly Band[] = ['MINIMAL', 'MILD', 'MODERATE', 'SEVERE'];
-
 const bandOf = (raw: number, cuts: readonly number[]): number =>
   cuts.filter((c) => raw >= c).length;
 
@@ -39,7 +38,7 @@ export function deriveOutcome(scores: AnchorScores, freeTextRiskDetected: boolea
   const direct = phq9Item9 > 0 || freeTextRiskDetected;
   const combination = (pcptsd5Raw ?? 0) >= 4 && phq9Raw >= 15;
   return {
-    overallSeverity: ORDER[level]!,
+    overallSeverity: BANDS[level]!,
     riskFlag: direct,
     riskEscalated: direct || combination,
     riskReason: direct ? 'direct' : combination ? 'combination' : null,

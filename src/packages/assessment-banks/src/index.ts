@@ -5,7 +5,7 @@ export type { Scale, ScaleOption } from './scales.js';
 export { PARAMETER_SET_ID, POLICY } from './parameter-set.js';
 export type { BankItem } from './parameter-set.js';
 export { BANKS, TRAUMA_EXPOSURE_GATE } from './banks/index.js';
-export { InvalidAnchorsError, deriveOutcome } from './outcome.js';
+export { BANDS, InvalidAnchorsError, deriveOutcome } from './outcome.js';
 export type { AnchorScores, Band, Outcome } from './outcome.js';
 export {
   createSession,
@@ -18,5 +18,8 @@ export {
   undoLast,
 } from './session.js';
 export type { HistoryEntry, Session, Step } from './session.js';
+export { GROUP_POLICY } from './group-policy.js';
+export { GROUP_SEEDS } from './group-seeds.js';
+export type { GroupSeed } from './group-seeds.js';
 export { toSubmission } from './submission.js';
 export type { Submission } from './submission.js';

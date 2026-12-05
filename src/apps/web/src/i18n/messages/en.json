@@ -289,8 +289,7 @@
     "checkFailed": "Could not check how you sign in.",
     "assessment": {
       "title": "Check-in",
-      "description": "A short, private questionnaire about how you have been feeling.",
-      "open": "Open check-in"
+      "description": "A short, private questionnaire about how you have been feeling."
     }
   },
   "vault": {
@@ -442,6 +441,105 @@
       "title": "Continued somewhere else",
       "body": "This check-in was changed in another tab or on another device. Reload to continue from the latest progress.",
       "reload": "Reload progress"
+    }
+  },
+  "results": {
+    "title": "Your results",
+    "loadFailed": "We could not load your results.",
+    "latest": "Your latest check-in, {date}",
+    "quality": "Some answers were given very quickly, so this picture may be less accurate.",
+    "notDiagnosis": "This is not a diagnosis. It is a snapshot to help you notice how you have been feeling.",
+    "again": "Start a new check-in",
+    "support": "Need support right now?",
+    "empty": {
+      "title": "No check-in yet",
+      "body": "When you finish a check-in, your results will appear here.",
+      "start": "Start a check-in"
+    },
+    "band": {
+      "MINIMAL": {
+        "label": "Doing well",
+        "body": "Your answers suggest you are coping well right now. Keep doing what helps you, and check in again whenever you like."
+      },
+      "MILD": {
+        "label": "A little strain",
+        "body": "Your answers suggest some mild strain, which is common. Small, steady habits and talking with someone you trust can help."
+      },
+      "MODERATE": {
+        "label": "Noticeable strain",
+        "body": "Your answers suggest you are carrying a fair amount right now. Talking with a counsellor or doctor could help, and you do not need to wait until it gets worse."
+      },
+      "SEVERE": {
+        "label": "A lot to carry",
+        "body": "Your answers suggest things feel very heavy right now. Please consider reaching out to a health professional or someone you trust. You deserve support."
+      }
+    },
+    "domains": {
+      "depression": "Mood",
+      "anxiety": "Worry",
+      "trauma": "Difficult experiences",
+      "sleep": "Sleep",
+      "social": "Connection with others",
+      "selfWorth": "How you see yourself"
+    },
+    "level": {
+      "low": "Low",
+      "typical": "In the usual range",
+      "elevated": "A bit higher",
+      "high": "Higher"
+    },
+    "comparison": {
+      "title": "Since your last check-in",
+      "needTwo": "Once you have completed two check-ins, you will see how things have changed here.",
+      "improved": "Feeling better",
+      "stable": "About the same",
+      "worsened": "A bit harder"
+    },
+    "history": {
+      "title": "Past check-ins",
+      "more": "Show earlier check-ins",
+      "loading": "Loading",
+      "retry": "Try again",
+      "moreFailed": "We could not load more. Your earlier list is still shown."
+    },
+    "risk": {
+      "title": "Support is available right now",
+      "body": "Some of your answers suggest you may be going through a hard time. These services are free to call, and you do not have to face this alone."
+    },
+    "reassess": {
+      "none": "You have not done a check-in yet.",
+      "due": "It is time for your next check-in. It was suggested for {date}.",
+      "soon": "Your next check-in is suggested for {date}.",
+      "later": "Your next check-in is suggested for {date}. You can also start one any time.",
+      "first": "Start your first check-in",
+      "start": "Start now",
+      "results": "See your results",
+      "loadFailed": "We could not check your check-in schedule."
+    },
+    "consent": {
+      "title": "Help improve the check-in",
+      "description": "You can choose to share your answers so we can check that the questions work well. This is optional and off by default.",
+      "loadFailed": "We could not load this setting.",
+      "on": "Sharing is on.",
+      "off": "Sharing is off.",
+      "offNote": "Turning it off stops future sharing. It cannot take back answers already sent.",
+      "turnOff": "Turn off sharing",
+      "review": "Read and turn on",
+      "failed": "We could not change this setting, so it is back to how it was.",
+      "dialogTitle": "Before you share your answers",
+      "intro": "Please read this carefully. Nothing is shared unless you confirm.",
+      "points": {
+        "noAccountId": "Your answers are sent without your account id.",
+        "plain": "They are stored as plain item answers, with the date and how long each answer took.",
+        "match": "Someone with full access to our database could match these answers to your check-in.",
+        "logs": "Our server and edge logs record your IP address and the time of each request.",
+        "withdraw": "If you turn sharing off, we stop sending future answers. We cannot take back answers already sent.",
+        "keep": "Shared answers are not deleted when you delete your account.",
+        "confirm": "You confirm below before anything is shared."
+      },
+      "understand": "I have read this and I want to share my answers",
+      "cancel": "Cancel",
+      "turnOn": "Turn on sharing"
     }
   }
 }

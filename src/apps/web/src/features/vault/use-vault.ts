@@ -21,7 +21,9 @@ export function useVault(userId: string) {
       const vault = await loadVault();
       if (!vault) return setState({ kind: 'none' });
       const key =
-        vault.mode === 'managed' ? fromBase64Url(vault.masterKey) : await loadDeviceKey(userId);
+        vault.mode === 'managed'
+          ? fromBase64Url(vault.masterKey)
+          : await loadDeviceKey(userId, vault.version);
       setState({ kind: 'ready', vault, key });
     } catch (error) {
       redirectIfUnauthorized(error);

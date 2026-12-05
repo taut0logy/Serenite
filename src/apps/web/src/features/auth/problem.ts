@@ -31,6 +31,8 @@ export function problemKey(error: unknown): ProblemKey {
     status?: unknown;
   };
   const name = typeof code === 'string' ? code.replace(/^auth\./, '') : '';
+  if (name === 'missing_token' || (name === 'invalid_token' && status === 401))
+    return 'unauthorized';
   if (isKnown(name)) return name;
   if (status === 429) return 'too_many_requests';
   if (typeof status !== 'number') return 'network';

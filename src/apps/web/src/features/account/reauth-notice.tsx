@@ -10,11 +10,21 @@ import { useRouter } from '@/i18n/navigation';
 
 export function ReauthNotice() {
   const t = useTranslations('account.reauth');
+  const account = useTranslations('account');
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const signInAgain = async () => {
     setPending(true);
-    await authClient.signOut().catch(() => undefined);
+    setFailed(false);
+    const ok = await authClient.signOut().then(
+      ({ error }) => !error,
+      () => false,
+    );
+    if (!ok) {
+      setFailed(true);
+      return setPending(false);
+    }
     const next = nextOf(window.location.pathname, window.location.search);
     router.push({ pathname: '/sign-in', query: { next } });
   };
@@ -22,6 +32,7 @@ export function ReauthNotice() {
     <Alert role="status" className="gap-3">
       <AlertDescription className="grid gap-3">
         <p>{t('message')}</p>
+        {failed && <p role="alert">{account('signOutFailed')}</p>}
         <Button
           className="justify-self-start"
           disabled={pending}

@@ -4,7 +4,7 @@ import { Loader2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/features/auth/auth-client';
 import { settleAuthed } from '@/features/auth/unauthorized';
@@ -42,16 +42,7 @@ export function SessionsSection({ currentId }: { currentId: string }) {
 
   return (
     <AccountSection title={t('title')} description={t('description')}>
-      {failed && (
-        <Alert variant="destructive">
-          <AlertDescription className="grid gap-3">
-            <p>{t('loadFailed')}</p>
-            <Button variant="outline" className="justify-self-start" onClick={() => void load()}>
-              {t('retry')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
+      {failed && <LoadFailed message={t('loadFailed')} onRetry={() => void load()} />}
       {!sessions && !failed && (
         <p role="status" className="flex items-center gap-2 text-sm">
           <Loader2Icon className="size-4 animate-spin" aria-hidden />

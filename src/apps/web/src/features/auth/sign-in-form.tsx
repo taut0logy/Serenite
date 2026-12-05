@@ -29,7 +29,9 @@ export function SignInForm() {
   const problem = useProblemMessage();
   const router = useRouter();
   const { target, carry } = useNext();
-  const passwordReset = useSearchParams().has('reset');
+  const params = useSearchParams();
+  const passwordReset = params.has('reset');
+  const expired = params.get('expired') === '1';
   const [unverified, setUnverified] = useState<string | null>(null);
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema(validation)),
@@ -58,10 +60,10 @@ export function SignInForm() {
         </>
       }
     >
-      {passwordReset && (
+      {(passwordReset || expired) && (
         <Alert role="status">
           <CircleCheckIcon aria-hidden />
-          <AlertDescription>{t('passwordReset')}</AlertDescription>
+          <AlertDescription>{t(passwordReset ? 'passwordReset' : 'expired')}</AlertDescription>
         </Alert>
       )}
       <Form {...form}>

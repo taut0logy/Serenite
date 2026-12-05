@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
 import { Form } from '@/components/ui/form';
 import { FormError } from '@/features/auth/form-error';
 import { PasswordField } from '@/features/auth/password-field';
@@ -14,20 +15,21 @@ export function PassphraseForm({
   onSubmit,
   onStale,
 }: {
-  onSubmit: (passphrase: string) => Promise<void>;
+  onSubmit: (passphrase: string, remember: boolean) => Promise<void>;
   onStale: () => void;
 }) {
   const t = useTranslations('vault.setup');
+  const unlock = useTranslations('vault.unlock');
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const failure = useVaultFailure(onStale);
   const form = useForm({
     resolver: zodResolver(passphraseSchema(validation)),
-    defaultValues: { passphrase: '', repeat: '' },
+    defaultValues: { passphrase: '', repeat: '', remember: false },
   });
-  const submit = async ({ passphrase }: { passphrase: string }) => {
+  const submit = async ({ passphrase, remember }: { passphrase: string; remember: boolean }) => {
     try {
-      await onSubmit(passphrase);
+      await onSubmit(passphrase, remember);
     } catch (error) {
       const f = failure(error);
       if (f && 'message' in f) form.setError('root', { message: f.message });
@@ -50,6 +52,7 @@ export function PassphraseForm({
           hint={t('hint')}
         />
         <PasswordField name="repeat" label={t('repeat')} autoComplete="new-password" />
+        <ConfirmCheckbox name="remember" label={unlock('remember')} />
         <SubmitButton label={t('next')} pendingLabel={common('submitting')} />
       </form>
     </Form>

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/features/auth/auth-client';
 import { settleAuthed } from '@/features/auth/unauthorized';
@@ -21,7 +22,8 @@ type Step =
 
 export function TwoFactorSection({ enabled }: { enabled: boolean }) {
   const t = useTranslations('account.twoFactor');
-  const hasPassword = useHasPassword();
+  const { has: hasPassword, failed, retry } = useHasPassword();
+  const account = useTranslations('account');
   const [step, setStep] = useState<Step>({ name: 'idle' });
   const idle = () => setStep({ name: 'idle' });
 
@@ -40,6 +42,7 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
 
   return (
     <AccountSection title={t('title')} description={t('description')}>
+      {failed && <LoadFailed message={account('checkFailed')} onRetry={() => void retry()} />}
       {step.name === 'idle' && (
         <>
           <p role="status" className="text-sm">

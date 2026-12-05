@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
+import { Form } from '@/components/ui/form';
 import { FormError } from '@/features/auth/form-error';
 import { PasswordField } from '@/features/auth/password-field';
 import { SubmitButton } from '@/features/auth/submit-button';
@@ -20,7 +20,7 @@ import type { StoredVault } from './vault-api';
 import { VaultReset } from './vault-reset';
 
 type Method = 'passphrase' | 'recovery';
-type Recovered = { key: Bytes; phrase: Bytes; remember: boolean };
+type Recovered = { key: Bytes; phrase: Bytes };
 
 export function VaultUnlock({
   userId,
@@ -41,18 +41,18 @@ export function VaultUnlock({
   const [resetting, setResetting] = useState(false);
   const form = useForm({
     resolver: zodResolver(unlockSchema(validation, method)),
-    defaultValues: { secret: '', remember: true },
+    defaultValues: { secret: '', remember: false },
   });
 
   const onSubmit = async ({ secret, remember }: { secret: string; remember: boolean }) => {
     try {
       if (method === 'passphrase') {
         const key = await unwrapWithPassphrase(vault, secret);
-        if (remember) await saveDeviceKey(userId, key);
+        if (remember) await saveDeviceKey(userId, key, vault.version);
         return onUnlocked(key);
       }
       const phrase = recovery.toBytes(secret.split(/\s+/));
-      setRecovered({ key: await unwrapWithRecovery(vault, phrase), phrase, remember });
+      setRecovered({ key: await unwrapWithRecovery(vault, phrase), phrase });
     } catch {
       form.setError('root', {
         message: t(method === 'passphrase' ? 'wrongPassphrase' : 'wrongRecovery'),
@@ -83,9 +83,8 @@ export function VaultUnlock({
         dataKey={recovered.key}
         version={vault.version + 1}
         knownRecovery={recovered.phrase}
-        remember={recovered.remember}
-        onSaved={() => {
-          onUnlocked(recovered.key);
+        onSaved={(key) => {
+          onUnlocked(key);
           onStale();
         }}
         onStale={onStale}
@@ -116,21 +115,7 @@ export function VaultUnlock({
             spellCheck={false}
           />
         )}
-        <FormField
-          control={form.control}
-          name="remember"
-          render={({ field }) => (
-            <FormItem className="flex min-h-touch items-center gap-3">
-              <FormControl>
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(v) => field.onChange(v === true)}
-                />
-              </FormControl>
-              <FormLabel className="flex-1 py-2">{t('remember')}</FormLabel>
-            </FormItem>
-          )}
-        />
+        <ConfirmCheckbox name="remember" label={t('remember')} />
         <SubmitButton label={t('submit')} pendingLabel={common('submitting')} />
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" onClick={switchMethod}>

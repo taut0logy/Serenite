@@ -88,7 +88,7 @@
       "invalid_password": "That password is not right.",
       "reauthentication_required": "Please sign in again to do this.",
       "invalid_profile": "Please check your name and date of birth.",
-      "key_vault_version_conflict": "Your private entries settings changed somewhere else. Reload and try again.",
+      "key_vault_version_conflict": "Your private entries settings changed somewhere else. We refreshed them, so please try again.",
       "totp_already_enabled": "Two-factor authentication is already on.",
       "unauthorized": "Your session has ended. Please sign in again."
     },
@@ -117,7 +117,8 @@
         "action": "Send a new verification email",
         "sending": "Sending",
         "sent": "If that address needs verifying, a new link is on its way."
-      }
+      },
+      "expired": "Your session has ended. Please sign in again."
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -253,7 +254,6 @@
       "revoked": "Session ended",
       "revokedOthers": "Other devices signed out",
       "loadFailed": "Could not load your sessions.",
-      "retry": "Try again",
       "loading": "Loading sessions"
     },
     "privateEntries": {
@@ -267,8 +267,11 @@
       "start": "Delete my account",
       "confirm": "I understand this cannot be undone",
       "passwordPrompt": "Enter your password to delete your account.",
-      "submit": "Delete account"
-    }
+      "submit": "Delete account",
+      "wipeFailed": "Your account is deleted, but this browser could not clear its saved key."
+    },
+    "retry": "Try again",
+    "checkFailed": "Could not check how you sign in."
   },
   "vault": {
     "title": "Private entries",
@@ -321,8 +324,7 @@
       "toPassphraseHint": "You will choose a passphrase and save a recovery phrase, and we will stop keeping a copy of your key.",
       "managedSaved": "Your entries are now protected with Keep it simple.",
       "passphraseSaved": "Your entries are now protected with Only me.",
-      "loadFailed": "Could not load your private entries settings.",
-      "retry": "Try again"
+      "loadFailed": "Could not load your private entries settings."
     },
     "reset": {
       "title": "Start over with a new passphrase",

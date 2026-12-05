@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ReauthNotice } from '@/features/account/reauth-notice';
-import { generateDataKey, toBase64Url } from './crypto';
+import { generateDataKey, toBase64Url, type Bytes } from './crypto';
 import { PassphraseFlow } from './passphrase-flow';
 import { useVaultFailure, type VaultFailure } from './use-vault-failure';
 import { saveManagedVault } from './vault-api';
@@ -16,7 +16,7 @@ export function VaultSetup({
   onStale,
 }: {
   userId: string;
-  onDone: () => void;
+  onDone: (key: Bytes) => void;
   onStale: () => void;
 }) {
   const t = useTranslations('vault');
@@ -32,7 +32,7 @@ export function VaultSetup({
     setPending(true);
     try {
       await saveManagedVault(1, toBase64Url(dataKey));
-      onDone();
+      onDone(dataKey);
     } catch (e) {
       setProblem(failure(e));
       setPending(false);

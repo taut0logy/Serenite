@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2Icon } from 'lucide-react';
+import { LoadingStatus } from '@/components/loading-status';
 import { useTranslations } from 'next-intl';
 import { PageContainer } from '@/components/shell/page-container';
 import { authClient } from '@/features/auth/auth-client';
@@ -13,7 +13,6 @@ import { TwoFactorSection } from './two-factor-section';
 
 export function AccountHub() {
   const t = useTranslations('account');
-  const status = useTranslations('status');
   const { data } = authClient.useSession();
   return (
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
@@ -33,10 +32,7 @@ export function AccountHub() {
           <DeleteAccountSection />
         </>
       ) : (
-        <div role="status" className="flex justify-center p-8">
-          <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-hidden />
-          <span className="sr-only">{status('loading')}</span>
-        </div>
+        <LoadingStatus />
       )}
     </PageContainer>
   );

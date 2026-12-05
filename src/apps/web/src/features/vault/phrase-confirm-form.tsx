@@ -5,15 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ReauthNotice } from '@/features/account/reauth-notice';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
+import { Form } from '@/components/ui/form';
 import { FormError } from '@/features/auth/form-error';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { useVaultFailure } from './use-vault-failure';
@@ -54,24 +47,7 @@ export function PhraseConfirmForm({
       >
         {reauth && <ReauthNotice />}
         <FormError />
-        <FormField
-          control={form.control}
-          name="saved"
-          render={({ field }) => (
-            <FormItem>
-              <div className="flex min-h-touch items-center gap-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(v) => field.onChange(v === true)}
-                  />
-                </FormControl>
-                <FormLabel className="flex-1 py-2">{t('saved')}</FormLabel>
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <ConfirmCheckbox name="saved" label={t('saved')} />
         <SubmitButton label={t('finish')} pendingLabel={common('submitting')} />
       </form>
     </Form>

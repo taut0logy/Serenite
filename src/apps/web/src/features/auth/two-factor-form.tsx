@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
+import { Form } from '@/components/ui/form';
 import { AuthLink } from './auth-link';
 import { useRouter } from '@/i18n/navigation';
 import { AuthCard } from './auth-card';
@@ -82,21 +82,7 @@ export function TwoFactorForm() {
               autoFocus
             />
           )}
-          <FormField
-            control={form.control}
-            name="trustDevice"
-            render={({ field }) => (
-              <FormItem className="flex min-h-touch items-center gap-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(v) => field.onChange(v === true)}
-                  />
-                </FormControl>
-                <FormLabel className="flex-1 py-2">{t('trustDevice')}</FormLabel>
-              </FormItem>
-            )}
-          />
+          <ConfirmCheckbox name="trustDevice" label={t('trustDevice')} />
           <SubmitButton label={t('submit')} pendingLabel={common('submitting')} />
         </form>
       </Form>

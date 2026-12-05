@@ -43,11 +43,61 @@ describe('wrapping', () => {
   });
 });
 
+describe('passphrase handling', () => {
+  test('edge spaces are part of the passphrase', async () => {
+    const key = generateDataKey();
+    const wrapped = await wrapDataKey(key, '  spaced pass  ', recovery);
+    expect(await unwrapWithPassphrase(wrapped, '  spaced pass  ')).toEqual(key);
+    await expect(unwrapWithPassphrase(wrapped, 'spaced pass')).rejects.toBeInstanceOf(UnlockError);
+  });
+
+  test.each([
+    ['accented', 'café', 'café'],
+    ['Bangla vowel sign', 'কো', 'কো'],
+  ])('%s passphrase opens the same in NFC and NFD', async (_, composed, decomposed) => {
+    const key = generateDataKey();
+    const wrapped = await wrapDataKey(key, composed, recovery);
+    expect(await unwrapWithPassphrase(wrapped, decomposed)).toEqual(key);
+  });
+});
+
+describe('damaged input', () => {
+  const flip = (blob: string, at: number) => {
+    const bytes = fromBase64Url(blob);
+    bytes[at] = bytes[at]! ^ 1;
+    return toBase64Url(bytes);
+  };
+
+  test.each([
+    ['format byte', 0],
+    ['IV', 1],
+  ])('tampered %s fails', async (_, at) => {
+    const wrapped = await wrapDataKey(generateDataKey(), 'pw', recovery);
+    const tampered = { ...wrapped, passphraseWrapped: flip(wrapped.passphraseWrapped, at) };
+    await expect(unwrapWithPassphrase(tampered, 'pw')).rejects.toBeInstanceOf(UnlockError);
+  });
+
+  test('malformed blob or salt throws UnlockError, not a decoding error', async () => {
+    const wrapped = await wrapDataKey(generateDataKey(), 'pw', recovery);
+    const bad = { ...wrapped, passphraseWrapped: '***', recoveryWrapped: '%%%' };
+    await expect(unwrapWithPassphrase(bad, 'pw')).rejects.toBeInstanceOf(UnlockError);
+    await expect(unwrapWithRecovery(bad, recovery)).rejects.toBeInstanceOf(UnlockError);
+    await expect(unwrapWithPassphrase({ ...wrapped, salt: '*' }, 'pw')).rejects.toBeInstanceOf(
+      UnlockError,
+    );
+  });
+});
+
 describe('recovery phrase', () => {
   test('generates twelve words that parse back to the same bytes', () => {
     const words = phrase.generate();
     expect(words).toHaveLength(PHRASE_LENGTH);
     expect(phrase.toBytes(words.map((w) => ` ${w.toUpperCase()} `))).toEqual(phrase.toBytes(words));
+  });
+
+  test('rejects a bad checksum', () => {
+    expect(() => phrase.toBytes(Array<string>(12).fill('abandon'))).toThrow(UnknownWordError);
+    expect(() => phrase.toBytes([...Array<string>(11).fill('abandon'), 'about'])).not.toThrow();
   });
 
   test('rejects unknown words and wrong length', () => {

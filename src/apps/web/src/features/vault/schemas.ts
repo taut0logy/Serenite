@@ -10,6 +10,7 @@ export const passphraseSchema = (m: Translate) =>
         .min(MIN_PASSWORD, m('password_short'))
         .max(MAX_PASSWORD, m('password_long')),
       repeat: z.string(),
+      remember: z.boolean(),
     })
     .refine((v) => v.passphrase === v.repeat, {
       path: ['repeat'],
@@ -18,10 +19,10 @@ export const passphraseSchema = (m: Translate) =>
 
 export const unlockSchema = (m: Translate, mode: 'passphrase' | 'recovery') =>
   z.object({
-    secret: z
-      .string()
-      .trim()
-      .min(1, m(mode === 'passphrase' ? 'password_required' : 'recovery_required')),
+    secret:
+      mode === 'passphrase'
+        ? z.string().min(1, m('password_required'))
+        : z.string().trim().min(1, m('recovery_required')),
     remember: z.boolean(),
   });
 

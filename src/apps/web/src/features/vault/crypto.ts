@@ -26,6 +26,7 @@ export const fromBase64Url = (text: string): Bytes =>
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 const concat = (...parts: Bytes[]) => Uint8Array.from(parts.flatMap((p) => [...p]));
 const text = (value: string) => new TextEncoder().encode(value);
+const passphraseBytes = (value: string) => text(value.normalize('NFKC'));
 
 async function derive(secret: Bytes, salt: Bytes, purpose: string): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
@@ -74,7 +75,7 @@ export async function wrapDataKey(
 ): Promise<WrappedKey> {
   const salt = random(SALT_BYTES);
   const [byPassphrase, byRecovery] = await Promise.all([
-    derive(text(passphrase), salt, 'passphrase'),
+    derive(passphraseBytes(passphrase), salt, 'passphrase'),
     derive(recovery, salt, 'recovery'),
   ]);
   return {
@@ -85,11 +86,23 @@ export async function wrapDataKey(
 }
 
 export async function unwrapWithPassphrase(wrapped: WrappedKey, passphrase: string) {
-  const kek = await derive(text(passphrase), fromBase64Url(wrapped.salt), 'passphrase');
-  return open(wrapped.passphraseWrapped, kek);
+  try {
+    const kek = await derive(
+      passphraseBytes(passphrase),
+      fromBase64Url(wrapped.salt),
+      'passphrase',
+    );
+    return await open(wrapped.passphraseWrapped, kek);
+  } catch {
+    throw new UnlockError();
+  }
 }
 
 export async function unwrapWithRecovery(wrapped: WrappedKey, recovery: Bytes) {
-  const kek = await derive(recovery, fromBase64Url(wrapped.salt), 'recovery');
-  return open(wrapped.recoveryWrapped, kek);
+  try {
+    const kek = await derive(recovery, fromBase64Url(wrapped.salt), 'recovery');
+    return await open(wrapped.recoveryWrapped, kek);
+  } catch {
+    throw new UnlockError();
+  }
 }

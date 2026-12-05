@@ -4,16 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
+import { Form } from '@/components/ui/form';
 import { authClient } from '@/features/auth/auth-client';
 import { FormError } from '@/features/auth/form-error';
 import { PasswordField } from '@/features/auth/password-field';
@@ -46,7 +41,7 @@ function DeleteForm({ needsPassword, onCancel }: { needsPassword: boolean; onCan
       authClient.deleteUser(needsPassword ? { password } : {}),
     );
     if (!error) {
-      await clearAllDeviceKeys();
+      await clearAllDeviceKeys().catch(() => toast.error(t('wipeFailed')));
       return router.replace('/');
     }
     if (problemKey(error) === 'reauthentication_required') setReauth(true);
@@ -73,24 +68,7 @@ function DeleteForm({ needsPassword, onCancel }: { needsPassword: boolean; onCan
             />
           </>
         )}
-        <FormField
-          control={form.control}
-          name="confirm"
-          render={({ field }) => (
-            <FormItem>
-              <div className="flex min-h-touch items-center gap-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(v) => field.onChange(v === true)}
-                  />
-                </FormControl>
-                <FormLabel className="flex-1 py-2">{t('confirm')}</FormLabel>
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <ConfirmCheckbox name="confirm" label={t('confirm')} />
         <div className="flex flex-wrap gap-2">
           <SubmitButton
             label={t('submit')}
@@ -108,10 +86,12 @@ function DeleteForm({ needsPassword, onCancel }: { needsPassword: boolean; onCan
 
 export function DeleteAccountSection() {
   const t = useTranslations('account.delete');
-  const hasPassword = useHasPassword();
+  const { has: hasPassword, failed, retry } = useHasPassword();
+  const account = useTranslations('account');
   const [open, setOpen] = useState(false);
   return (
     <AccountSection title={t('title')} description={t('description')} tone="danger">
+      {failed && <LoadFailed message={account('checkFailed')} onRetry={() => void retry()} />}
       {open && hasPassword !== null ? (
         <DeleteForm needsPassword={hasPassword} onCancel={() => setOpen(false)} />
       ) : (

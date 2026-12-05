@@ -5,16 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { generateDataKey } from './crypto';
+import { ConfirmCheckbox } from '@/components/confirm-checkbox';
+import { Form } from '@/components/ui/form';
+import { generateDataKey, type Bytes } from './crypto';
 import { PassphraseFlow } from './passphrase-flow';
 import { phraseSavedSchema } from './schemas';
 
@@ -34,7 +27,7 @@ export function VaultReset({
   const t = useTranslations('vault.reset');
   const account = useTranslations('account');
   const validation = useTranslations('auth.validation');
-  const [dataKey, setDataKey] = useState<ReturnType<typeof generateDataKey> | null>(null);
+  const [dataKey, setDataKey] = useState<Bytes | null>(null);
   const form = useForm({
     resolver: zodResolver(phraseSavedSchema(validation)),
     defaultValues: { saved: false },
@@ -61,24 +54,7 @@ export function VaultReset({
       >
         <h3 className="font-medium">{t('title')}</h3>
         <p className="text-sm">{t('body')}</p>
-        <FormField
-          control={form.control}
-          name="saved"
-          render={({ field }) => (
-            <FormItem>
-              <div className="flex min-h-touch items-center gap-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={(v) => field.onChange(v === true)}
-                  />
-                </FormControl>
-                <FormLabel className="flex-1 py-2">{t('confirm')}</FormLabel>
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <ConfirmCheckbox name="saved" label={t('confirm')} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="destructive">
             {t('submit')}

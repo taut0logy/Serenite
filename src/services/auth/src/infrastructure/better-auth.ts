@@ -76,6 +76,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       deleteUser: { enabled: true },
     },
     socialProviders: config.socialProviders,
+    account: { accountLinking: { enabled: false } },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -132,7 +133,12 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           after: async (user, ctx) => {
             if (ctx?.path === '/update-user') await userUpdated(events, user);
             if (ctx?.path === '/admin/set-role') {
-              await rolesChanged(events, user.id, parseRoles(user['role'] as string));
+              await rolesChanged(
+                events,
+                user.id,
+                parseRoles(user['role'] as string),
+                user.updatedAt,
+              );
               await ctx.context.internalAdapter.deleteUserSessions(user.id);
             }
           },

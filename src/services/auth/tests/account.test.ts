@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import { isRoleList } from '../src/domain/roles.js';
 import { isValidProfile } from '../src/domain/account.js';
+import { sessionRevoked } from '../src/application/account-events.js';
+import { createAuth } from '../src/infrastructure/better-auth.js';
+import type { Db } from '../src/infrastructure/prisma.js';
 
 const now = new Date('2026-12-05T10:00:00Z');
 
@@ -28,4 +31,34 @@ test('stored role lists hold only known roles', () => {
   expect(isRoleList('user,facilitator')).toBe(true);
   expect(isRoleList('user,root')).toBe(false);
   expect(isRoleList('')).toBe(false);
+});
+
+test('a verified social email never links into an existing account', () => {
+  const auth = createAuth({
+    db: {} as Db,
+    clock: () => new Date(),
+    config: {
+      baseURL: 'http://x',
+      secret: 'x'.repeat(32),
+      webOrigin: 'http://x',
+      socialProviders: {},
+    },
+  });
+  expect(auth.options.account.accountLinking.enabled).toBe(false);
+});
+
+test('the denylist outlives the token and its clock tolerance', async () => {
+  const published: Array<{ data: { expiresAt: string } }> = [];
+  const at = new Date('2026-12-05T10:00:00Z');
+  await sessionRevoked(
+    {
+      publish: (_d, a) => {
+        published.push(a as never);
+        return Promise.resolve();
+      },
+    },
+    () => at,
+    's1',
+  );
+  expect(Date.parse(published[0]!.data.expiresAt) - at.getTime()).toBe((10 * 60 + 30) * 1000);
 });

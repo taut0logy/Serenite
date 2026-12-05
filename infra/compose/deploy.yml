@@ -59,6 +59,11 @@ services:
     image: ghcr.io/taut0logy/serenite-notify:${TAG}
     env_file: .env.notify
 
+  migrate-profile:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-profile:${TAG}
+    env_file: .env.profile
+
   auth:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-auth:${TAG}
@@ -91,6 +96,22 @@ services:
       interval: 5s
       retries: 20
 
+  profile:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-profile:${TAG}
+    env_file: .env.profile
+    depends_on:
+      <<: *ready
+      migrate-profile: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4031/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
   web:
     image: ghcr.io/taut0logy/serenite-web:${TAG}
     restart: unless-stopped
@@ -109,6 +130,7 @@ services:
       retries: 10
     depends_on:
       auth: { condition: service_healthy }
+      profile: { condition: service_healthy }
       web: { condition: service_healthy }
 
   mailpit:

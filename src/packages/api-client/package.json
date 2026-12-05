@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "generate": "openapi-typescript ../../services/auth/openapi.json -o src/generated/auth.ts",
+    "generate": "openapi-typescript ../../services/auth/openapi.json -o src/generated/auth.ts && openapi-typescript ../../services/profile/openapi.json -o src/generated/profile.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests",
     "build": "tsc -p tsconfig.build.json"

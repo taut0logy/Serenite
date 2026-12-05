@@ -48,3 +48,13 @@ test('bearer token is attached per request when provided', async () => {
     null,
   ]);
 });
+
+test('profile client is typed from the profile document', async () => {
+  const api = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: () => Promise.resolve(Response.json({ hasAssessment: false })),
+  });
+  const { data } = await api.profile.GET('/v1/profile/reassessment');
+  expectTypeOf(data!).toHaveProperty('hasAssessment');
+  expect(data).toEqual({ hasAssessment: false });
+});

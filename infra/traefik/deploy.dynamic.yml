@@ -1,5 +1,5 @@
 # Deploy routes: services are reached by compose service name on the internal network.
-# auth internal port 4011 is never routed.
+# Internal ports (auth 4011, notify 4021, profile 4031) are never routed.
 http:
   middlewares:
     rl-altcha:
@@ -7,6 +7,12 @@ http:
     rl-sign-up:
       rateLimit: { average: 10, period: 1m, burst: 10 }
     rl-auth:
+      rateLimit: { average: 120, period: 1m, burst: 60 }
+    rl-classify:
+      rateLimit: { average: 10, period: 1m, burst: 10 }
+    rl-contributions:
+      rateLimit: { average: 5, period: 1m, burst: 5 }
+    rl-profile:
       rateLimit: { average: 120, period: 1m, burst: 60 }
   routers:
     auth-altcha:
@@ -27,6 +33,24 @@ http:
       entryPoints: [web]
       middlewares: [rl-auth]
       service: auth
+    profile-classify:
+      rule: Method(`POST`) && PathRegexp(`(?i)^/v1/profile/classify/*$`)
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-classify]
+      service: profile
+    profile-contributions:
+      rule: Method(`POST`) && PathRegexp(`(?i)^/v1/profile/calibration/contributions/*$`)
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-contributions]
+      service: profile
+    profile:
+      rule: PathRegexp(`(?i)^/v1/profile(/.*)?$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-profile]
+      service: profile
     web:
       rule: PathPrefix(`/`)
       priority: 1
@@ -37,6 +61,10 @@ http:
       loadBalancer:
         servers:
           - url: http://auth:4010
+    profile:
+      loadBalancer:
+        servers:
+          - url: http://profile:4030
     web:
       loadBalancer:
         servers:

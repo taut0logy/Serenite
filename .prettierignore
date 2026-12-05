@@ -5,6 +5,7 @@ dist
 /pnpm-lock.yaml
 /src/packages/api-client/src/generated
 /src/services/auth/openapi.json
+/src/services/profile/openapi.json
 /client
 /agents
 /meet

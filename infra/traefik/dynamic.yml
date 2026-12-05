@@ -5,6 +5,10 @@ http:
       rule: Path(`/v1/auth`) || PathPrefix(`/v1/auth/`)
       entryPoints: [web]
       service: auth
+    profile:
+      rule: Path(`/v1/profile`) || PathPrefix(`/v1/profile/`)
+      entryPoints: [web]
+      service: profile
     web:
       rule: PathPrefix(`/`)
       entryPoints: [web]
@@ -14,6 +18,10 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4010
+    profile:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4030
     web:
       loadBalancer:
         servers:

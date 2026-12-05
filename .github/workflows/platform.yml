@@ -57,8 +57,9 @@ jobs:
       - name: openapi documents and client types are up to date
         run: |
           pnpm --filter @serenite/auth openapi
+          pnpm --filter @serenite/profile openapi
           pnpm --filter @serenite/api-client generate
-          git diff --exit-code src/services/auth/openapi.json src/packages/api-client/src/generated
+          git diff --exit-code src/services/auth/openapi.json src/services/profile/openapi.json src/packages/api-client/src/generated
       - run: cp infra/compose/.env.dev.example infra/compose/.env.dev
       - run: $COMPOSE up -d --wait postgres nats mailpit
       - name: wait for nats
@@ -106,6 +107,17 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=profile
+            INTERNAL_PORT=4031
+          tags: ghcr.io/taut0logy/serenite-profile:ci
+          load: true
+          cache-from: type=gha,scope=profile
+          cache-to: type=gha,scope=profile,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
           file: infra/docker/web.Dockerfile
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
@@ -149,6 +161,7 @@ jobs:
         include:
           - { name: auth, file: service, port: 4011 }
           - { name: notify, file: service, port: 4021 }
+          - { name: profile, file: service, port: 4031 }
           - { name: web, file: web, port: 3000 }
     steps:
       - uses: actions/checkout@v4
@@ -194,7 +207,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
-          for name in auth notify web; do
+          for name in auth notify profile web; do
             image=ghcr.io/taut0logy/serenite-$name
             docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
           done

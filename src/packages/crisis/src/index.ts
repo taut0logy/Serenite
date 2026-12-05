@@ -22,8 +22,11 @@ export const CRISIS_RESOURCES: readonly CrisisResource[] = [
   ...(data.resources as CrisisResource[]),
 ].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 
-export const dialable = (number: string): string => number.replace(/[^\d+]/g, '');
+export const dialable = (number: string): string => number.replace(/(?!^\+)[^\d]/g, '');
 
 const RISK = data.riskPatterns.map((p) => new RegExp(p, 'i'));
 
-export const detectRisk = (text: string): boolean => RISK.some((r) => r.test(text));
+export const detectRisk = (text: string): boolean => {
+  const t = text.replace(/[‘’]/g, "'");
+  return RISK.some((r) => r.test(t));
+};

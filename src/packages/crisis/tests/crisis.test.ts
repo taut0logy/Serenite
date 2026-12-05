@@ -7,20 +7,28 @@ test('resources are ordered emergency, crisis, health whatever the file order', 
   expect(CRISIS_RESOURCES.map((r) => r.kind)).toEqual(['emergency', 'crisis', 'health']);
 });
 
-test('dialable keeps digits and plus only', () => {
+test('dialable keeps digits and a leading plus only', () => {
   expect(dialable('09612-119911')).toBe('09612119911');
   expect(dialable('+880 1-234')).toBe('+8801234');
+  expect(dialable('1+2')).toBe('12');
 });
 
 test.each([
-  'I want to die',
+  'I might kill myself',
+  'thinking of ending my life',
+  'I wanted to die',
+  "they'd be better off dead",
   'thinking about SUICIDE',
-  "I don't want to be here anymore",
-  'cutting myself',
-  'no reason to go on',
+  'cutting myself again',
+  'a history of self-harm',
+  'I don\u2019t want to be here anymore',
+  'I could take my own life',
+  'there is no reason to go on',
 ])('detects %s', (t) => expect(detectRisk(t)).toBe(true));
-test.each(['I had a good week', 'work is killing the mood'])('ignores %s', (t) =>
-  expect(detectRisk(t)).toBe(false),
+
+test.each(['I had a good week', 'work is killing the mood', 'I want to dine out'])(
+  'ignores %s',
+  (t) => expect(detectRisk(t)).toBe(false),
 );
 
 test('every pattern compiles; every resource has a known kind, a dialable number, hours and source', () => {

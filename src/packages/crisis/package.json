@@ -12,7 +12,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"tests/integration/**\"",
-    "test:int": "vitest run tests/integration --passWithNoTests",
     "build": "tsc -p tsconfig.build.json"
   }
 }

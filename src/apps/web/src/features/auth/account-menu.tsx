@@ -2,7 +2,6 @@
 
 import { Loader2Icon, LogOutIcon, UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,12 +11,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useSignOut } from '@/features/account/use-sign-out';
+import { Link } from '@/i18n/navigation';
 import { authClient } from './auth-client';
 
 export function AccountMenu() {
   const t = useTranslations('auth.menu');
-  const router = useRouter();
+  const signOut = useSignOut();
   const { data, isPending } = authClient.useSession();
 
   if (isPending) {
@@ -36,15 +36,6 @@ export function AccountMenu() {
       </Button>
     );
   }
-
-  const signOut = async () => {
-    const ok = await authClient.signOut().then(
-      ({ error }) => !error,
-      () => false,
-    );
-    if (ok) router.replace('/');
-    else toast.error(t('signOutFailed'));
-  };
 
   return (
     <DropdownMenu>

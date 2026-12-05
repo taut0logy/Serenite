@@ -1,0 +1,18 @@
+import { cookies } from 'next/headers';
+import { getLocale } from 'next-intl/server';
+import { cache } from 'react';
+import { redirect } from '@/i18n/navigation';
+
+const AUTH_URL = process.env['AUTH_URL'] ?? 'http://127.0.0.1:4010';
+
+export const requireSession = cache(async (next: string) => {
+  const res = await fetch(`${AUTH_URL}/v1/auth/get-session`, {
+    headers: { cookie: (await cookies()).toString() },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`session check failed: ${res.status}`);
+  const body = (await res.json()) as { session?: unknown } | null;
+  if (!body?.session) {
+    return redirect({ href: { pathname: '/sign-in', query: { next } }, locale: await getLocale() });
+  }
+});

@@ -53,3 +53,15 @@ test.each([
   const points = messages.results.consent.points as Record<string, string>;
   for (const [key, re] of Object.entries(REQUIRED[lang])) expect(points[key]).toMatch(re);
 });
+
+const GLOBAL_CLAIM = /(?<!detailed )answers (stay|are|remain) encrypted|your answers are encrypted|আপনার উত্তর এনক্রিপ্টেড|আপনার উত্তর (আপনার ডিভাইসেই )?এনক্রিপ্ট/;
+
+const leaves = (v: unknown): string[] =>
+  typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [];
+
+test.each([
+  ['en', en],
+  ['bn', bn],
+] as const)('%s assessment copy makes no blanket encryption claim', (_, messages) => {
+  expect(leaves(messages.assessment).filter((t) => GLOBAL_CLAIM.test(t))).toEqual([]);
+});

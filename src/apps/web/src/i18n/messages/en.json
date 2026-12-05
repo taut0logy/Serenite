@@ -359,7 +359,7 @@
     "undo": "Go back one question",
     "start": {
       "title": "How have you been feeling?",
-      "body": "This takes a few minutes. The questions adapt to your answers. Your answers are encrypted on your device before they are saved, and this is not a diagnosis.",
+      "body": "This takes a few minutes. The questions adapt to your answers. Your detailed answers are encrypted on your device before they are saved. Your scores are stored so we can show your results. This is not a diagnosis.",
       "start": "Start",
       "again": "Start a new check-in",
       "discarded": "We could not open your saved progress, so we started fresh.",
@@ -417,7 +417,7 @@
     },
     "finish": {
       "title": "You have answered everything",
-      "body": "Send your answers to see your results. Your answers stay encrypted.",
+      "body": "Send your answers to see your results. Your detailed answers are sent encrypted. Your scores are stored so we can show your results.",
       "submit": "See my results",
       "submitting": "Sending",
       "retry": "Try again",

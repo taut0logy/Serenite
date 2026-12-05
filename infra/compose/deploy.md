@@ -4,7 +4,7 @@
 
 ## Start
 
-The host needs the repo's `infra/` files next to the compose file: `compose/`, `nats/nats.conf`, `nats/provision.ts`, `postgres/init/` and `traefik/deploy.*.yml` are bind-mounted from there.
+The host needs the repo's `infra/` files next to the compose file: `compose/`, `nats/nats.conf`, `nats/provision.ts`, `nats/passwords.ts`, `postgres/init/` and `traefik/deploy.*.yml` are bind-mounted from there.
 
 ```
 infra/compose/gen-env.sh

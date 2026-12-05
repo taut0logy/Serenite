@@ -47,6 +47,7 @@ services:
     command: ['node', '--experimental-strip-types', '/app/provision.ts']
     volumes:
       - ../nats/provision.ts:/app/provision.ts:ro
+      - ../nats/passwords.ts:/app/passwords.ts:ro
     depends_on: [nats]
 
   migrate-auth:

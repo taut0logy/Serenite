@@ -1,22 +1,15 @@
 import { createApiClient, type AuthPaths } from '@serenite/api-client';
 import { authClient } from '@/features/auth/auth-client';
+import { ApiProblem } from './api-problem';
+import { bearerToken } from './bearer-token';
 import type { WrappedKey } from './crypto';
 
 export type StoredVault =
   AuthPaths['/v1/auth/keys']['get']['responses'][200]['content']['application/json'];
 
-export class ApiProblem extends Error {
-  constructor(
-    readonly code: string | undefined,
-    readonly status: number,
-  ) {
-    super(code);
-  }
-}
-
 const client = createApiClient({
   baseUrl: '',
-  token: async () => (await authClient.$fetch<{ token: string }>('/token')).data?.token,
+  token: () => bearerToken(() => authClient.$fetch<{ token: string }>('/token')),
 });
 
 const problem = (error: unknown, response: Response) =>

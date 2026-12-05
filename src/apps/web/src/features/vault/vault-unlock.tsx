@@ -115,7 +115,7 @@ export function VaultUnlock({
             spellCheck={false}
           />
         )}
-        <ConfirmCheckbox name="remember" label={t('remember')} />
+        {method === 'passphrase' && <ConfirmCheckbox name="remember" label={t('remember')} />}
         <SubmitButton label={t('submit')} pendingLabel={common('submitting')} />
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" onClick={switchMethod}>

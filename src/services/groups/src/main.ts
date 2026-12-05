@@ -1,0 +1,84 @@
+import { jetstream } from '@nats-io/jetstream';
+import { newEventId } from '@serenite/contracts';
+import {
+  connectNats,
+  createLogger,
+  createService,
+  createUserTokenVerifier,
+  dbReady,
+  ensureKitSchema,
+  natsReady,
+  type ReadinessCheck,
+  SessionDenylist,
+  startOutboxRelay,
+  subscribeRevocations,
+  userAuth,
+} from '@serenite/service-kit';
+import { createRemoteJWKSet } from 'jose';
+import { registerHttp } from './http/app.js';
+import { registerInternalRoutes } from './http/internal-routes.js';
+import { startAuthConsumers } from './infrastructure/auth-consumers.js';
+import { createPrisma } from './infrastructure/prisma.js';
+import { createGroupStore } from './infrastructure/prisma-group-store.js';
+import { createUserDirectory } from './infrastructure/prisma-user-directory.js';
+import { requiredEnv } from './infrastructure/required-env.js';
+import { loadSigningKey } from './infrastructure/signing-key.js';
+
+const log = createLogger({ service: 'groups', level: process.env['LOG_LEVEL'] ?? 'info' });
+const db = createPrisma(requiredEnv(process.env, 'DATABASE_URL'));
+const nats = connectNats({
+  servers: requiredEnv(process.env, 'NATS_URL'),
+  user: 'groups',
+  pass: requiredEnv(process.env, 'NATS_PASSWORD'),
+  service: 'groups',
+});
+const denylist = new SessionDenylist();
+const signing = await loadSigningKey(process.env);
+
+let consumerReady: ReadinessCheck = () => Promise.resolve(false);
+
+const app = await createService({
+  name: 'groups',
+  publicPort: 4040,
+  internalPort: 4041,
+  logger: log,
+  readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
+  sensitiveRoutes: ['/v1/groups/support'],
+});
+userAuth(
+  app.public,
+  createUserTokenVerifier({
+    keys: createRemoteJWKSet(new URL(requiredEnv(process.env, 'AUTH_JWKS_URL'))),
+    denylist,
+  }),
+);
+registerHttp(app.public, {
+  groups: {
+    groups: createGroupStore(db),
+    directory: createUserDirectory(db),
+    clock: () => new Date(),
+    newId: newEventId,
+  },
+  sql: db,
+});
+registerInternalRoutes(app.internal, signing.publicJwk);
+await app.start();
+await ensureKitSchema(db);
+
+const nc = await nats;
+const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
+const consumers = await startAuthConsumers({ js: jetstream(nc), db, log });
+consumerReady = consumers.ready;
+const revocations = subscribeRevocations(nc, denylist, log);
+
+const shutdown = async (): Promise<void> => {
+  await consumers.stop();
+  await relay.stop();
+  revocations.unsubscribe();
+  await app.stop();
+  await nc.drain();
+  await db.$disconnect();
+};
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void shutdown().then(() => process.exit(0)));
+}

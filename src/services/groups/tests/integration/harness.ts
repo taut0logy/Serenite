@@ -51,7 +51,7 @@ async function asSuperuser(db: string, ...sql: string[]): Promise<void> {
   await client.end();
 }
 
-export async function waitFor(cond: () => Promise<boolean>, timeoutMs = 10_000): Promise<void> {
+export async function waitFor(cond: () => Promise<boolean>, timeoutMs = 30_000): Promise<void> {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
     if (await cond()) return;

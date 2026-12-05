@@ -76,7 +76,7 @@ test('stale expectedVersion is 409 group.version_conflict', async () => {
 });
 
 test('hostile bodies: seed missing a domain or outside -4..4, maxBand below minBand, capacity 2 or 13, 6 tags', async () => {
-  const { depression: _drop, ...partial } = groupBody().seed;
+  const partial = { ...groupBody().seed, depression: undefined };
   const bad: Array<Record<string, unknown>> = [
     { seed: partial },
     { seed: { ...groupBody().seed, depression: 4.5 } },

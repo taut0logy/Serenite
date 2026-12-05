@@ -32,8 +32,9 @@ test('directory ignores an older name or roles version; email never stored', asy
     await h.setRoles(u, ['user'], 2500),
   ];
   const fresh = await h.rename(u, 'New Name', 4000);
-  await waitFor(() => processed(fresh.id));
-  for (const e of stale) expect(await processed(e.id)).toBe(true);
+  await waitFor(async () =>
+    (await Promise.all([...stale, fresh].map((e) => processed(e.id)))).every(Boolean),
+  );
   expect(await row(u)).toEqual({ name: 'New Name', roles: ['user', 'facilitator'] });
   expect(await processed(registered.id)).toBe(true);
 

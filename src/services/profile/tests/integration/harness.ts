@@ -1,0 +1,216 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jetstream';
+import { connect } from '@nats-io/transport-node';
+import { PARAMETER_SET_ID, PRIORITIES } from '@serenite/assessment-banks';
+import { newEventId } from '@serenite/contracts';
+import {
+  connectNats,
+  createLogger,
+  createService,
+  createServiceTokenVerifier,
+  createUserTokenVerifier,
+  ensureKitSchema,
+  signServiceToken,
+  startOutboxRelay,
+  userAuth,
+} from '@serenite/service-kit';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
+import pg from 'pg';
+import { registerHttp } from '../../src/http/app.js';
+import { registerInternalRoutes } from '../../src/http/internal-routes.js';
+import {
+  createAssessmentStore,
+  createEligibilitySource,
+} from '../../src/infrastructure/assessment-store.js';
+import { createPrisma } from '../../src/infrastructure/prisma.js';
+
+process.loadEnvFile(
+  fileURLToPath(new URL('../../../../../infra/compose/.env.dev', import.meta.url)),
+);
+const env = (key: string): string => process.env[key] ?? '';
+const server = `postgres://postgres:${env('POSTGRES_PASSWORD')}@${env('PG_HOST')}:5432`;
+
+async function asSuperuser(db: string, ...sql: string[]): Promise<void> {
+  const client = new pg.Client({ connectionString: `${server}/${db}` });
+  await client.connect();
+  for (const q of sql) await client.query(q);
+  await client.end();
+}
+
+export async function waitFor(cond: () => Promise<boolean>, timeoutMs = 10_000): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (await cond()) return;
+    await sleep(25);
+  }
+  throw new Error('timeout');
+}
+
+export const validBody = (over: Record<string, unknown> = {}) => {
+  const est = { theta: 0.1, se: 0.4 };
+  return {
+    sittingId: randomUUID(),
+    parameterSetId: PARAMETER_SET_ID,
+    thetas: { depression: est, anxiety: est, sleep: est, social: est, selfWorth: est },
+    anchors: { phq9Raw: 12, gad7Raw: 4, pcptsd5Raw: null, phq9Item9: 0 },
+    traumaExposed: false,
+    priorities: [...PRIORITIES],
+    freeTextRiskDetected: false,
+    qualityFlagged: false,
+    claimedBand: 'MODERATE',
+    responses: 'AAECAwQFBgc',
+    ...over,
+  };
+};
+
+export async function startProfile(dbName: string) {
+  await asSuperuser(
+    'postgres',
+    `drop database if exists ${dbName} with (force)`,
+    `create database ${dbName}`,
+  );
+  const dbUrl = `${server}/${dbName}`;
+  execFileSync(
+    process.execPath,
+    [fileURLToPath(import.meta.resolve('prisma/build/index.js')), 'migrate', 'deploy'],
+    {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+      env: { ...process.env, DATABASE_URL: dbUrl },
+      stdio: 'pipe',
+    },
+  );
+  const db = createPrisma(dbUrl);
+  await ensureKitSchema(db);
+  const logs: string[] = [];
+  const log = createLogger({
+    service: 'profile',
+    level: 'debug',
+    destination: { write: (line: string) => void logs.push(line) },
+  });
+
+  const nc = await connectNats({
+    servers: env('NATS_URL'),
+    user: 'profile',
+    pass: env('NATS_PROFILE_PASSWORD'),
+    service: 'profile',
+  });
+  const published: Array<[string, number]> = [];
+  const js = jetstream(nc);
+  // Records what the relay published so the shared streams can be cleaned afterwards.
+  const recording = {
+    publish: async (...args: Parameters<JetStreamClient['publish']>) => {
+      const ack = await js.publish(...args);
+      published.push([ack.stream, ack.seq]);
+      return ack;
+    },
+  } as JetStreamClient;
+  const relay = startOutboxRelay({ db, js: recording, log, pollMs: 100 });
+
+  const pair = await generateKeyPair('EdDSA');
+  const keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: 'k1' }] });
+  const privateKey: CryptoKey = pair.privateKey;
+
+  const app = await createService({
+    name: 'profile',
+    publicPort: 0,
+    internalPort: 0,
+    logger: log,
+    sensitiveRoutes: ['/v1/profile'],
+  });
+  userAuth(app.public, createUserTokenVerifier({ keys }));
+  const clock = () => new Date();
+  registerHttp(app.public, {
+    submit: { store: createAssessmentStore(db), clock, newId: newEventId },
+    sql: db,
+  });
+  registerInternalRoutes(app.internal, {
+    source: createEligibilitySource(db),
+    clock,
+    verify: createServiceTokenVerifier({
+      audience: 'profile',
+      trusted: { groups: keys, notify: keys },
+    }),
+  });
+  await app.start();
+  const port = (server: typeof app.public) => (server.server.address() as AddressInfo).port;
+  const base = `http://127.0.0.1:${port(app.public)}`;
+  const internalBase = `http://127.0.0.1:${port(app.internal)}`;
+
+  const userToken = (userId: string): Promise<string> =>
+    new SignJWT({ sid: `s-${userId}`, roles: ['user'] })
+      .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
+      .setSubject(userId)
+      .setIssuer('auth')
+      .setAudience('serenite-api')
+      .setIssuedAt()
+      .setExpirationTime('10m')
+      .sign(privateKey);
+
+  const serviceToken = (issuer: string): Promise<string> =>
+    signServiceToken({ issuer, audience: 'profile', privateKey, kid: 'k1' });
+
+  const submit = async (
+    userId: string,
+    body: unknown,
+    key: string = randomUUID(),
+  ): Promise<Response> =>
+    fetch(`${base}/v1/profile/assessments`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'idempotency-key': key,
+        authorization: `Bearer ${await userToken(userId)}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+  const eligibility = (userId: string, token?: string): Promise<Response> =>
+    fetch(`${internalBase}/internal/users/${userId}/eligibility`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+
+  const events = (userId: string) =>
+    db.$queryRawUnsafe<
+      Array<{ type: string; subject: string; version: number; data: Record<string, unknown> }>
+    >(
+      `select type, subject, (envelope->>'aggregateVersion')::int as version, envelope->'data' as data
+       from kit.outbox_event where subject = $1 order by created_at, id`,
+      userId,
+    );
+
+  async function stop(): Promise<void> {
+    await relay.stop();
+    await app.stop();
+    await nc.drain();
+    await db.$disconnect();
+    const admin = await connect({
+      servers: env('NATS_URL'),
+      user: 'admin',
+      pass: env('NATS_ADMIN_PASSWORD'),
+    });
+    const jsm = await jetstreamManager(admin);
+    for (const [stream, seq] of published) {
+      await jsm.streams.deleteMessage(stream, seq).catch(() => false);
+    }
+    await admin.close();
+    await asSuperuser('postgres', `drop database if exists ${dbName} with (force)`);
+  }
+
+  return {
+    base,
+    db,
+    dbName,
+    logs,
+    submit,
+    eligibility,
+    serviceToken,
+    events,
+    stop,
+  };
+}
+
+export type Harness = Awaited<ReturnType<typeof startProfile>>;

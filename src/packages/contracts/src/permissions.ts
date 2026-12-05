@@ -1,4 +1,10 @@
 import { EmailRequested, SessionRevoked } from './auth-events.js';
+import {
+  AssessmentCompleted,
+  AssessmentSummary,
+  ConsentChanged,
+  RiskEscalated,
+} from './profile-events.js';
 
 export const SERVICE_NAMES = [
   'auth',
@@ -37,30 +43,43 @@ const own = (service: ServiceName): ServicePolicy => ({
 export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   auth: own('auth'),
   profile: own('profile'),
-  groups: own('groups'),
+  groups: {
+    ...own('groups'),
+    consume: [
+      { stream: 'PROFILE', filter: AssessmentCompleted.type, durable: 'groups-assessments' },
+      { stream: 'PROFILE', filter: RiskEscalated.type, durable: 'groups-risk' },
+    ],
+  },
   matcher: {
     ...own('matcher'),
     consume: [
       {
         stream: 'PROFILE',
-        filter: 'profile.assessment.completed.v1',
+        filter: AssessmentCompleted.type,
         durable: 'matcher-assessments',
       },
     ],
   },
   meet: own('meet'),
-  scheduler: own('scheduler'),
+  scheduler: {
+    ...own('scheduler'),
+    consume: [{ stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'scheduler-summary' }],
+  },
   social: own('social'),
   // summary only: full assessments stay with profile and matcher
   analytics: {
     ...own('analytics'),
     consume: [
-      { stream: 'PROFILE', filter: 'profile.assessment.summary.v1', durable: 'analytics-summary' },
+      { stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'analytics-summary' },
+      { stream: 'PROFILE', filter: ConsentChanged.type, durable: 'analytics-consent' },
     ],
   },
   realtime: own('realtime'),
   notify: {
     ...own('notify'),
-    consume: [{ stream: 'AUTH_EMAIL', filter: EmailRequested.type, durable: 'notify-auth-email' }],
+    consume: [
+      { stream: 'AUTH_EMAIL', filter: EmailRequested.type, durable: 'notify-auth-email' },
+      { stream: 'PROFILE', filter: RiskEscalated.type, durable: 'notify-risk' },
+    ],
   },
 };

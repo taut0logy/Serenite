@@ -1,0 +1,88 @@
+import { jetstream } from '@nats-io/jetstream';
+import { newEventId } from '@serenite/contracts';
+import {
+  connectNats,
+  createLogger,
+  createService,
+  createServiceTokenVerifier,
+  createUserTokenVerifier,
+  dbReady,
+  ensureKitSchema,
+  natsReady,
+  SessionDenylist,
+  startOutboxRelay,
+  subscribeRevocations,
+  userAuth,
+} from '@serenite/service-kit';
+import { createRemoteJWKSet } from 'jose';
+import { registerHttp } from './http/app.js';
+import { registerInternalRoutes } from './http/internal-routes.js';
+import {
+  createAssessmentStore,
+  createEligibilitySource,
+} from './infrastructure/assessment-store.js';
+import { createPrisma } from './infrastructure/prisma.js';
+
+const env = (key: string): string => {
+  const value = process.env[key];
+  if (!value) throw new Error(`${key} is not set`);
+  return value;
+};
+
+const log = createLogger({ service: 'profile', level: process.env['LOG_LEVEL'] ?? 'info' });
+const db = createPrisma(env('DATABASE_URL'));
+const nats = connectNats({
+  servers: env('NATS_URL'),
+  user: 'profile',
+  pass: env('NATS_PASSWORD'),
+  service: 'profile',
+});
+const denylist = new SessionDenylist();
+const clock = () => new Date();
+// Until groups publishes keys (M3) the trust map is empty and every internal call is 401.
+const groupsJwks = process.env['GROUPS_JWKS_URL'];
+
+const app = await createService({
+  name: 'profile',
+  publicPort: 4030,
+  internalPort: 4031,
+  logger: log,
+  readiness: [dbReady(db), natsReady(nats)],
+  sensitiveRoutes: ['/v1/profile'],
+});
+userAuth(
+  app.public,
+  createUserTokenVerifier({
+    keys: createRemoteJWKSet(new URL(env('AUTH_JWKS_URL'))),
+    denylist,
+  }),
+);
+registerHttp(app.public, {
+  submit: { store: createAssessmentStore(db), clock, newId: newEventId },
+  sql: db,
+});
+registerInternalRoutes(app.internal, {
+  source: createEligibilitySource(db),
+  clock,
+  verify: createServiceTokenVerifier({
+    audience: 'profile',
+    trusted: groupsJwks ? { groups: createRemoteJWKSet(new URL(groupsJwks)) } : {},
+  }),
+});
+await app.start();
+await ensureKitSchema(db);
+
+const nc = await nats;
+const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
+const revocations = subscribeRevocations(nc, denylist, log);
+
+const shutdown = async (): Promise<void> => {
+  await relay.stop();
+  revocations.unsubscribe();
+  await app.stop();
+  await nc.drain();
+  await db.$disconnect();
+};
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void shutdown().then(() => process.exit(0)));
+}

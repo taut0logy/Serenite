@@ -1,0 +1,13 @@
+import { createService, writeOpenApi, type SqlDb } from '@serenite/service-kit';
+import { registerHttp } from './http/app.js';
+
+const unused = (): never => {
+  throw new Error('not available while generating the document');
+};
+
+const app = await createService({ name: 'profile', publicPort: 0, internalPort: 0 });
+registerHttp(app.public, {
+  submit: { store: { save: unused }, clock: unused, newId: unused },
+  sql: {} as SqlDb,
+});
+await writeOpenApi(app.public, 'openapi.json');

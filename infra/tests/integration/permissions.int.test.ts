@@ -90,6 +90,79 @@ test('analytics reads its summary consumer but not full assessment events', asyn
   await expect(js.consumers.get('PROFILE', 'matcher-assessments')).rejects.toThrow(/permission/i);
 });
 
+test('analytics receives the summary through its consumer and never the full event', async () => {
+  const marker = `permcheck-${Date.now()}`;
+  const profile = jetstream(await connectAs('profile'));
+  const full = await profile.publish(COMPLETED, JSON.stringify({ marker }));
+  const redacted = await profile.publish(SUMMARY, JSON.stringify({ marker }));
+  const analytics = jetstream(await connectAs('analytics'));
+  const consumer = await analytics.consumers.get('PROFILE', 'analytics-summary');
+  const seen: string[] = [];
+  let found = false;
+  for (let i = 0; i < 5 && !found; i++) {
+    const batch = await consumer.fetch({ max_messages: 20, expires: 1000 });
+    for await (const msg of batch) {
+      seen.push(msg.subject);
+      found ||= msg.json<{ marker?: string }>().marker === marker;
+      msg.ack();
+    }
+  }
+  await admin.streams.deleteMessage('PROFILE', full.seq);
+  await admin.streams.deleteMessage('PROFILE', redacted.seq);
+  expect(found).toBe(true);
+  expect(new Set(seen)).toEqual(new Set([SUMMARY]));
+  for (const durable of ['matcher-assessments', 'groups-assessments', 'groups-risk']) {
+    await expect(analytics.consumers.get('PROFILE', durable)).rejects.toThrow(/permission/i);
+  }
+  const jsm = await jetstreamManager(await connectAs('analytics'));
+  await expect(
+    jsm.consumers.add('PROFILE', {
+      durable_name: 'analytics-summary',
+      ack_policy: AckPolicy.Explicit,
+      filter_subject: COMPLETED,
+    }),
+  ).rejects.toThrow(/permission/i);
+});
+
+test('groups, notify, scheduler each read only their own durables', async () => {
+  const reads: Array<[ServiceName, string[]]> = [
+    ['groups', ['groups-assessments', 'groups-risk']],
+    ['notify', ['notify-risk']],
+    ['scheduler', ['scheduler-summary']],
+  ];
+  const all = [
+    'groups-assessments',
+    'groups-risk',
+    'notify-risk',
+    'scheduler-summary',
+    'matcher-assessments',
+    'analytics-summary',
+    'analytics-consent',
+  ];
+  for (const [service, own] of reads) {
+    const js = jetstream(await connectAs(service));
+    for (const durable of all) {
+      const read = js.consumers.get('PROFILE', durable);
+      if (own.includes(durable)) await expect(read).resolves.toBeTruthy();
+      else await expect(read).rejects.toThrow(/permission/i);
+    }
+  }
+});
+
+test('profile cannot publish outside profile.>', async () => {
+  const nc = await connectAs('profile');
+  await publishAndDrop(nc, 'PROFILE', 'profile.risk.escalated.v1');
+  for (const subject of [
+    'auth.session.revoked.v1',
+    'groups.membership.joined.v1',
+    'dlq.groups-risk',
+  ]) {
+    await expect(publishAndFlush(await connectAs('profile'), subject)).rejects.toThrow(
+      /permission/i,
+    );
+  }
+});
+
 test('a service cannot read another service inbox', async () => {
   const analytics = await connectAs('analytics');
   let received = 0;

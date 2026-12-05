@@ -9,6 +9,8 @@ export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'content',
   'plaintext',
   'thetas',
+  'anchors',
+  'blob',
   'authorization',
   'cookie',
   'set-cookie',

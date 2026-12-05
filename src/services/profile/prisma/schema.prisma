@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Assessment {
+  id              String   @id @db.Uuid
+  userId          String   @map("user_id")
+  sittingId       String   @map("sitting_id") @db.Uuid
+  seq             Int
+  parameterSetId  String   @map("parameter_set_id")
+  completedAt     DateTime @map("completed_at") @db.Timestamptz
+  thetas          Json
+  phq9Raw         Int      @map("phq9_raw")
+  gad7Raw         Int      @map("gad7_raw")
+  pcptsd5Raw      Int?     @map("pcptsd5_raw")
+  phq9Item9       Int      @map("phq9_item9")
+  overallSeverity String   @map("overall_severity")
+  riskFlag        Boolean  @map("risk_flag")
+  riskEscalated   Boolean  @map("risk_escalated")
+  traumaExposed   Boolean  @map("trauma_exposed")
+  priorities      Json
+  qualityFlagged  Boolean  @map("quality_flagged")
+  responses       String
+
+  @@unique([userId, sittingId])
+  @@unique([userId, seq])
+  @@index([userId, riskEscalated, completedAt])
+  @@map("assessment")
+}
+
+model AssessmentDraft {
+  userId    String   @id @map("user_id")
+  sittingId String   @map("sitting_id") @db.Uuid
+  version   Int
+  blob      String
+  updatedAt DateTime @map("updated_at") @db.Timestamptz
+
+  @@map("assessment_draft")
+}

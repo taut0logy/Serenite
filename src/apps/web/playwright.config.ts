@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   // one IP means shared rate limits and one database, so tests run one at a time
   workers: 1,
-  retries: process.env['CI'] ? 1 : 0,
+  retries: 0,
   timeout: 120_000,
   expect: { timeout: 20_000 },
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',

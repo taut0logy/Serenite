@@ -3,6 +3,7 @@ import { resetRateLimits, revokeSessions } from './support/db';
 import {
   createUser,
   enableTwoFactor,
+  fillSignUp,
   newEmail,
   registerAndSignIn,
   signIn,
@@ -63,7 +64,7 @@ test.describe('A1 A2 A9 A15: guarded URLs and next', () => {
     await expect(page).toHaveURL(/\/account$/);
   });
 
-  test('A16 sign-out clears protected access, back shows no protected content', async ({
+  test('A13 A16 sign-out clears protected access, back shows no protected content', async ({
     page,
   }) => {
     await signIn(page, email, '/account');
@@ -190,4 +191,38 @@ test('A3 a session that dies mid-use sends the user to sign-in and back', async 
   await expect(page.getByText('Your session has ended.')).toBeVisible();
   await submitSignIn(page, email);
   await expect(page).toHaveURL(/\/account$/);
+});
+
+test.describe('A12 server and network failures stay recoverable', () => {
+  test('sign-in shows a retryable message for a 5xx and for a dropped connection', async ({
+    page,
+  }) => {
+    await page.route('**/v1/auth/sign-in/email', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{}' }),
+    );
+    await page.goto('/sign-in');
+    await page.locator('input[name=email]').fill('nobody@example.com');
+    await page.locator('input[name=password]').fill('wrong-password-123');
+    const submit = page.locator('form button[type=submit]');
+    await submit.click();
+    await expect(page.getByText('We could not complete that right now')).toBeVisible();
+    await expect(submit).toBeEnabled();
+
+    await page.unroute('**/v1/auth/sign-in/email');
+    await page.route('**/v1/auth/sign-in/email', (route) => route.abort());
+    await submit.click();
+    await expect(page.getByText('Could not reach the server')).toBeVisible();
+    await expect(submit).toBeEnabled();
+  });
+
+  test('sign-up shows a retryable message for a 5xx and keeps the form', async ({ page }) => {
+    await fillSignUp(page, newEmail('a12'));
+    await page.route('**/v1/auth/sign-up/email', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{}' }),
+    );
+    const submit = page.getByRole('button', { name: 'Create account' });
+    await submit.click();
+    await expect(page.getByText('We could not complete that right now')).toBeVisible();
+    await expect(submit).toBeEnabled();
+  });
 });

@@ -72,7 +72,7 @@ export async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
 }
 
 export async function enableTwoFactor(page: Page) {

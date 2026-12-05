@@ -90,6 +90,12 @@ importers:
       '@serenite/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@serenite/assessment-banks':
+        specifier: workspace:*
+        version: link:../../packages/assessment-banks
+      '@serenite/crisis':
+        specifier: workspace:*
+        version: link:../../packages/crisis
       '@serenite/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto

@@ -8,6 +8,8 @@ test.each([
   ['/account/sessions/a.b', '', '/sign-in?next=%2Faccount%2Fsessions%2Fa.b'],
   ['/', '', null],
   ['/bn/accounts', '', null],
+  ['/assessment', '', '/sign-in?next=%2Fassessment'],
+  ['/bn/assessment', '', '/bn/sign-in?next=%2Fassessment'],
 ])('signInRedirect(%j, %j) is %j', (path, search, expected) =>
   expect(signInRedirect(path, search)).toBe(expected),
 );

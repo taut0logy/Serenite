@@ -20,6 +20,8 @@
     "@radix-ui/react-slot": "^1.5.1",
     "@scure/bip39": "^2.4.0",
     "@serenite/api-client": "workspace:*",
+    "@serenite/assessment-banks": "workspace:*",
+    "@serenite/crisis": "workspace:*",
     "@serenite/crypto": "workspace:*",
     "altcha": "^3.8.0",
     "better-auth": "1.7.29",

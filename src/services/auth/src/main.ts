@@ -14,6 +14,7 @@ import {
 } from '@serenite/service-kit';
 import { createRemoteJWKSet } from 'jose';
 import { purgeUnverified } from './application/purge-unverified.js';
+import { parseSecrets } from './config.js';
 import { registerHttp } from './http/app.js';
 import { forwardTo } from './http/auth-routes.js';
 import { createAltcha } from './infrastructure/altcha.js';
@@ -31,6 +32,7 @@ const env = (key: string): string => {
   return value;
 };
 
+const secrets = parseSecrets(process.env);
 const PUBLIC_PORT = 4010;
 const HOUR_MS = 60 * 60 * 1000;
 const log = createLogger({ service: 'auth', level: process.env['LOG_LEVEL'] ?? 'info' });
@@ -43,14 +45,14 @@ const nats = connectNats({
 });
 const denylist = new SessionDenylist();
 const clock = () => new Date();
-const altcha = createAltcha(db, env('ALTCHA_HMAC_KEY'));
+const altcha = createAltcha(db, secrets.ALTCHA_HMAC_KEY);
 const sealer = createAesKeySealer(env('KEY_ENCRYPTION_KEY_ID'), env('KEY_ENCRYPTION_KEY'));
 const auth = createAuth({
   db,
   clock,
   config: {
     baseURL: env('WEB_ORIGIN'),
-    secret: env('BETTER_AUTH_SECRET'),
+    secret: secrets.BETTER_AUTH_SECRET,
     webOrigin: env('WEB_ORIGIN'),
     socialProviders: socialProviders(process.env),
   },

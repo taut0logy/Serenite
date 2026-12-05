@@ -37,6 +37,130 @@
       "account": "Account",
       "signOut": "Sign out",
       "signOutFailed": "Could not sign out. Please try again."
+    },
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "Use at least 12 characters.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "submitting": "Please wait",
+      "backToSignIn": "Back to sign in"
+    },
+    "validation": {
+      "email_invalid": "Enter a valid email address.",
+      "name_required": "Enter your name.",
+      "name_long": "Use 100 characters or fewer.",
+      "password_required": "Enter your password.",
+      "password_short": "Use at least 12 characters.",
+      "password_long": "Use 128 characters or fewer.",
+      "altcha_required": "Please confirm you are not a robot.",
+      "code_invalid": "Enter the 6-digit code from your authenticator app.",
+      "code_required": "Enter a backup code."
+    },
+    "strength": {
+      "tooShort": "Too short",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "problems": {
+      "generic": "Something went wrong. Please check your details and try again.",
+      "network": "Could not reach the server. Check your connection and try again.",
+      "server": "We could not complete that right now. Please try again in a moment.",
+      "challenge_failed": "The robot check did not pass. Please try it again.",
+      "email_not_allowed": "This email address cannot be used. Please use a different one.",
+      "too_many_requests": "Too many attempts. Wait a minute, then try again.",
+      "invalid_email_or_password": "The email or password is not right.",
+      "email_not_verified": "Please verify your email address first. We can send you a new link.",
+      "invalid_token": "This link has expired or was already used.",
+      "invalid_code": "That code is not right. Check your app and try again.",
+      "invalid_backup_code": "That backup code is not right, or it was already used.",
+      "invalid_two_factor_cookie": "Your sign-in timed out. Please sign in again.",
+      "account_temporarily_locked": "Too many wrong codes. Please wait a while before trying again.",
+      "too_many_attempts_request_new_code": "Too many wrong codes. Please sign in again.",
+      "password_too_short": "Use at least 12 characters.",
+      "password_too_long": "Use 128 characters or fewer."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "description": "It only takes a minute.",
+      "name": "Name",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "sent": {
+        "title": "Check your email",
+        "description": "If we can use {email}, we have sent a link to confirm it.",
+        "hint": "The link works for 24 hours. If nothing arrives, look in your spam folder."
+      }
+    },
+    "signIn": {
+      "title": "Sign in",
+      "description": "Welcome back.",
+      "submit": "Sign in",
+      "noAccount": "New here?",
+      "signUp": "Create an account",
+      "forgot": "Forgot your password?",
+      "passwordReset": "Your password was changed. Sign in with the new one.",
+      "resend": {
+        "action": "Send a new verification email",
+        "sending": "Sending",
+        "sent": "If that address needs verifying, a new link is on its way."
+      }
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "description": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sent": {
+        "title": "Check your email",
+        "description": "If there is an account for that address, a reset link is on its way. It works for 1 hour."
+      }
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "description": "Pick a password you have not used elsewhere.",
+      "password": "New password",
+      "submit": "Change password",
+      "invalid": {
+        "title": "This link no longer works",
+        "description": "It has expired or was already used. Request a new link to continue.",
+        "action": "Request a new link"
+      }
+    },
+    "twoFactor": {
+      "title": "Two-factor verification",
+      "submit": "Verify",
+      "trustDevice": "Trust this device for 30 days",
+      "totp": {
+        "description": "Enter the 6-digit code from your authenticator app.",
+        "label": "Authenticator code",
+        "switch": "Use a backup code instead"
+      },
+      "backup": {
+        "description": "Enter one of your backup codes. Each code works once.",
+        "label": "Backup code",
+        "switch": "Use an authenticator code instead"
+      }
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "verified": {
+        "title": "Email verified",
+        "description": "Thank you. Your email address is confirmed and you can sign in.",
+        "action": "Sign in"
+      },
+      "invalid": {
+        "title": "This link no longer works",
+        "description": "It has expired or was already used. Sign in and we will offer to send you a new one.",
+        "action": "Go to sign in"
+      },
+      "waiting": {
+        "title": "Verify your email",
+        "description": "Open the link in the email we sent you to confirm your address.",
+        "action": "Go to sign in"
+      }
     }
   },
   "status": {

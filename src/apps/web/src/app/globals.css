@@ -97,6 +97,9 @@
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: var(--header-height);
   }
+  input::-ms-reveal {
+    display: none;
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }
@@ -110,4 +113,16 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+altcha-widget {
+  --altcha-max-width: 100%;
+  --altcha-border-radius: var(--radius-md);
+  --altcha-border-color: var(--border);
+  --altcha-color-base: var(--background);
+  --altcha-color-base-content: var(--foreground);
+  --altcha-color-primary: var(--primary);
+  --altcha-color-primary-content: var(--primary-foreground);
+  --altcha-color-error: var(--destructive);
+  --altcha-color-error-content: var(--destructive-foreground);
 }

@@ -91,3 +91,34 @@ export const draftResponse = z.object({
   blob: z.string(),
   updatedAt: z.iso.datetime(),
 });
+
+export const consentBody = z.object({ consented: z.boolean() });
+export const consentResponse = z.object({
+  consented: z.boolean(),
+  changedAt: z.iso.datetime().nullable(),
+});
+
+export const contributionBody = z.object({
+  respondentKey: z.uuid(),
+  parameterSetId: z.string().min(1).max(100),
+  responses: z
+    .array(
+      z.object({
+        itemId: z.string().min(1).max(40),
+        value: int,
+        responseTimeMs: int.min(0).max(3_600_000).optional(),
+      }),
+    )
+    .min(1)
+    .max(150),
+});
+export const contributionResponse = z.object({ stored: int });
+
+export const classifyBody = z.object({
+  itemId: z.string().min(1).max(40),
+  text: z.string().min(1).max(500),
+});
+export const classifyResponse = z.object({
+  optionIndex: int.nullable(),
+  riskDetected: z.boolean(),
+});

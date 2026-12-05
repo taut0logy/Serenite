@@ -23,6 +23,12 @@ import {
   createEligibilitySource,
 } from './infrastructure/assessment-store.js';
 import { createAssessmentReader } from './infrastructure/assessment-reader.js';
+import { createConsentStore } from './infrastructure/prisma-consent-store.js';
+import { createContributionStore } from './infrastructure/prisma-contribution-store.js';
+import {
+  classifierFromEnv,
+  createClassifier,
+} from './infrastructure/openai-compatible-classifier.js';
 import { createDraftStore } from './infrastructure/draft-store.js';
 import { startUserDeletedConsumer } from './infrastructure/user-deleted-consumer.js';
 import { createPrisma } from './infrastructure/prisma.js';
@@ -67,6 +73,12 @@ registerHttp(app.public, {
   submit: { store: createAssessmentStore(db), clock, newId: newEventId },
   reads: { reader: createAssessmentReader(db), clock },
   drafts: { drafts: createDraftStore(db), clock },
+  calibration: {
+    consents: createConsentStore(db),
+    contributions: createContributionStore(db),
+    clock,
+  },
+  classify: { classifier: createClassifier(classifierFromEnv(process.env)) },
   sql: db,
 });
 registerInternalRoutes(app.internal, {

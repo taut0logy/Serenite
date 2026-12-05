@@ -29,6 +29,12 @@ import {
   createAssessmentStore,
   createEligibilitySource,
 } from '../../src/infrastructure/assessment-store.js';
+import { createConsentStore } from '../../src/infrastructure/prisma-consent-store.js';
+import { createContributionStore } from '../../src/infrastructure/prisma-contribution-store.js';
+import {
+  createClassifier,
+  type ClassifierConfig,
+} from '../../src/infrastructure/openai-compatible-classifier.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 
 process.loadEnvFile(
@@ -70,7 +76,7 @@ export const validBody = (over: Record<string, unknown> = {}) => {
   };
 };
 
-export async function startProfile(dbName: string) {
+export async function startProfile(dbName: string, classifier: ClassifierConfig | null = null) {
   await asSuperuser(
     'postgres',
     `drop database if exists ${dbName} with (force)`,
@@ -130,6 +136,12 @@ export async function startProfile(dbName: string) {
     submit: { store: createAssessmentStore(db), clock, newId: newEventId },
     reads: { reader: createAssessmentReader(db), clock },
     drafts: { drafts: createDraftStore(db), clock },
+    calibration: {
+      consents: createConsentStore(db),
+      contributions: createContributionStore(db),
+      clock,
+    },
+    classify: { classifier: createClassifier(classifier) },
     sql: db,
   });
   registerInternalRoutes(app.internal, {

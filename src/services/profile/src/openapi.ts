@@ -10,6 +10,12 @@ registerHttp(app.public, {
   submit: { store: { save: unused }, clock: unused, newId: unused },
   reads: { reader: { page: unused }, clock: unused },
   drafts: { drafts: { get: unused, put: unused, delete: unused }, clock: unused },
+  calibration: {
+    consents: { get: unused, set: unused },
+    contributions: { add: unused },
+    clock: unused,
+  },
+  classify: { classifier: { classify: unused } },
   sql: {} as SqlDb,
 });
 await writeOpenApi(app.public, 'openapi.json');

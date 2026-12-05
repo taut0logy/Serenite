@@ -9,6 +9,7 @@ export const createUserPurge = (tx: Tx): UserDataPurge => ({
     await lockUser(tx, userId);
     await tx.assessment.deleteMany({ where: { userId } });
     await tx.assessmentDraft.deleteMany({ where: { userId } });
+    await tx.calibrationConsent.deleteMany({ where: { userId } });
     await tx.$executeRawUnsafe('delete from kit.idempotency_key where user_id = $1', userId);
     await tx.$executeRawUnsafe('delete from kit.outbox_event where subject = $1', userId);
     for (const { def, data } of events) {

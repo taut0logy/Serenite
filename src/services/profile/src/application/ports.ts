@@ -94,3 +94,31 @@ export interface UserDataPurge {
   // Deletes everything held for the user and enqueues the events atomically.
   purge(userId: string, events: PendingEvent[]): Promise<void>;
 }
+
+export interface ConsentState {
+  consented: boolean;
+  changedAt: Date | null;
+}
+
+export interface ConsentStore {
+  get(userId: string): Promise<ConsentState>;
+  // Enqueues `event` only when the value changes, with the row version as aggregateVersion.
+  set(userId: string, consented: boolean, now: Date, event: PendingEvent): Promise<ConsentState>;
+}
+
+export interface Contribution {
+  respondentKey: string;
+  parameterSetId: string;
+  contributedOn: Date;
+  rows: Array<{ itemId: string; value: number; position: number; responseTimeMs: number | null }>;
+}
+
+export interface ContributionStore {
+  // Rows already stored for a respondent and item are kept; returns the number added.
+  add(contribution: Contribution): Promise<number>;
+}
+
+export interface TextClassifier {
+  // The chosen option index, or null when unclear or the provider fails.
+  classify(text: string, options: readonly string[]): Promise<number | null>;
+}

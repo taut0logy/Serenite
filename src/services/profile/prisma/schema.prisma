@@ -51,3 +51,25 @@ model AssessmentDraft {
 
   @@map("assessment_draft")
 }
+
+model CalibrationConsent {
+  userId    String   @id @map("user_id")
+  consented Boolean
+  version   Int
+  changedAt DateTime @map("changed_at") @db.Timestamptz
+
+  @@map("calibration_consent")
+}
+
+model CalibrationResponse {
+  respondentKey  String   @map("respondent_key") @db.Uuid
+  itemId         String   @map("item_id")
+  value          Int      @db.SmallInt
+  position       Int      @db.SmallInt
+  responseTimeMs Int?     @map("response_time_ms")
+  parameterSetId String   @map("parameter_set_id")
+  contributedOn  DateTime @map("contributed_on") @db.Date
+
+  @@id([respondentKey, itemId])
+  @@map("calibration_response")
+}

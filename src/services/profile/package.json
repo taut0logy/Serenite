@@ -27,6 +27,7 @@
     "@serenite/assessment-banks": "workspace:*",
     "@serenite/cat-engine": "workspace:*",
     "@serenite/contracts": "workspace:*",
+    "@serenite/crisis": "workspace:*",
     "@serenite/service-kit": "workspace:*",
     "jose": "^6.2.19",
     "pino": "^10.4.0",

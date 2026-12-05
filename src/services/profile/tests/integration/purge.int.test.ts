@@ -14,6 +14,7 @@ const rows = (u: string) => ({
     "select count(*) as n from kit.outbox_event where subject = $1 and type <> 'profile.user.purged.v1'",
     u,
   ),
+  consent: n('select count(*) as n from calibration_consent where user_id = $1', u),
   purged: n(
     "select count(*) as n from kit.outbox_event where subject = $1 and type = 'profile.user.purged.v1'",
     u,
@@ -26,12 +27,14 @@ const snapshot = async (u: string) => {
     drafts: await r.drafts,
     keys: await r.keys,
     outbox: await r.outbox,
+    consent: await r.consent,
     purged: await r.purged,
   };
 };
 
 async function seed(u: string): Promise<void> {
   expect((await h.submit(u, validBody())).status).toBe(201);
+  await h.call(u, 'PUT', '/v1/profile/calibration/consent', { consented: true });
   await h.call(u, 'PUT', '/v1/profile/assessment-draft', {
     sittingId: randomUUID(),
     expectedVersion: 0,
@@ -47,23 +50,36 @@ async function seed(u: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  h = await startProfile('profile_int_purge');
+  h = await startProfile('profile_int_purge8');
 });
 afterAll(async () => {
   await h.stop();
 });
 
-test('user deletion removes assessments, draft, idempotency and published outbox rows; emits purged once; replay is a no-op', async () => {
+test('user deletion removes assessments, draft, consent, idempotency and published outbox rows; emits purged once; replay is a no-op', async () => {
   const [u, keep, marker] = [user(), user(), user()];
   await seed(u);
   await seed(keep);
-  expect(await snapshot(u)).toMatchObject({ assessments: 1, drafts: 1, keys: 1, outbox: 2 });
+  expect(await snapshot(u)).toMatchObject({
+    assessments: 1,
+    drafts: 1,
+    keys: 1,
+    outbox: 3,
+    consent: 1,
+  });
   const keptBefore = await snapshot(keep);
 
   const envelope = h.userDeleted(u);
   await h.deleted(envelope);
   await waitFor(async () => (await snapshot(u)).purged === 1);
-  expect(await snapshot(u)).toEqual({ assessments: 0, drafts: 0, keys: 0, outbox: 0, purged: 1 });
+  expect(await snapshot(u)).toEqual({
+    assessments: 0,
+    drafts: 0,
+    keys: 0,
+    outbox: 0,
+    consent: 0,
+    purged: 1,
+  });
 
   // The consumer is sequential: once the marker user is purged the replay has been handled.
   await h.deleted(envelope);

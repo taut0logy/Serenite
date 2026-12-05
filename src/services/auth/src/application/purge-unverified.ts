@@ -11,7 +11,7 @@ export async function purgeUnverified(
   let total = 0;
   for (;;) {
     const n = await deps.users.deleteUnverified(before, BATCH, (id) =>
-      userDeleted(deps.events, id),
+      userDeleted(deps.events, deps.clock, id),
     );
     total += n;
     if (n < BATCH) return total;

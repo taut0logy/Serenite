@@ -124,7 +124,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           before: async (user) => {
             validate(user);
             const id = randomUUID();
-            await userRegistered(events, { id, name: user.name, email: user.email });
+            await userRegistered(events, { id, name: user.name, email: user.email }, clock);
             return { data: { ...user, id } };
           },
         },
@@ -143,7 +143,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
             }
           },
         },
-        delete: { before: (user) => userDeleted(events, user.id) },
+        delete: { before: (user) => userDeleted(events, clock, user.id) },
       },
       session: {
         delete: { before: (session) => sessionRevoked(events, clock, session.id) },

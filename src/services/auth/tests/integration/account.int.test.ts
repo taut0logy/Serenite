@@ -48,6 +48,19 @@ test('successive profile updates carry strictly increasing aggregate versions', 
   expect(versions[2]).toBeGreaterThan(versions[1]!);
 });
 
+test('versions order registered <= updated < deleted for one user', async () => {
+  const s = await h.verifiedSession('order@example.com');
+  await h.call('/update-user', { body: { name: 'Ord' }, cookie: s.cookie });
+  expect((await remove(s.cookie, { password: 'correct-horse-battery' })).status).toBe(200);
+  const rows = await h.db.$queryRawUnsafe<Array<{ type: string; v: number }>>(
+    `select type, (envelope->>'aggregateVersion')::float8 as v from kit.outbox_event where subject = $1 and type like 'auth.user.%'`,
+    s.userId,
+  );
+  const v = (t: string) => Math.max(...rows.filter((r) => r.type === t).map((r) => r.v));
+  expect(v('auth.user.updated.v1')).toBeGreaterThanOrEqual(v('auth.user.registered.v1'));
+  expect(v('auth.user.deleted.v1')).toBeGreaterThan(v('auth.user.updated.v1'));
+});
+
 test('deleting the account publishes user.deleted', async () => {
   const s = await h.verifiedSession('del@example.com');
   const sessionId = (await h.db.session.findFirstOrThrow({ where: { userId: s.userId } })).id;

@@ -17,10 +17,12 @@ export const DENYLIST_TTL_MS = (10 * 60 + 30) * 1000;
 export const userRegistered = (
   events: EventPublisher,
   user: { id: string; name: string; email: string },
+  clock: Clock,
 ): Promise<void> =>
   events.publish(UserRegistered, {
     subject: user.id,
     data: { userId: user.id, name: user.name, email: user.email },
+    aggregateVersion: clock().getTime(),
   });
 
 export const userUpdated = (
@@ -45,8 +47,13 @@ export const rolesChanged = (
     aggregateVersion: updatedAt.getTime(),
   });
 
-export const userDeleted = (events: EventPublisher, userId: string): Promise<void> =>
-  events.publish(UserDeleted, { subject: userId, data: { userId } });
+// Deletion outranks every earlier user-aggregate version (epoch ms).
+export const userDeleted = (events: EventPublisher, clock: Clock, userId: string): Promise<void> =>
+  events.publish(UserDeleted, {
+    subject: userId,
+    data: { userId },
+    aggregateVersion: clock().getTime() + 1,
+  });
 
 export const emailRequested = (
   events: EventPublisher,

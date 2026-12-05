@@ -12,6 +12,12 @@ const KNOWN = [
   'too_many_attempts_request_new_code',
   'password_too_short',
   'password_too_long',
+  'invalid_password',
+  'reauthentication_required',
+  'invalid_profile',
+  'key_vault_version_conflict',
+  'totp_already_enabled',
+  'unauthorized',
 ] as const;
 
 export type ProblemKey = (typeof KNOWN)[number] | 'server' | 'network' | 'generic';

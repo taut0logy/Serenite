@@ -35,8 +35,7 @@
       "loading": "Checking your session",
       "signIn": "Sign in",
       "account": "Account",
-      "signOut": "Sign out",
-      "signOutFailed": "Could not sign out. Please try again."
+      "signOut": "Sign out"
     },
     "common": {
       "email": "Email",
@@ -56,7 +55,12 @@
       "password_long": "Use 128 characters or fewer.",
       "altcha_required": "Please confirm you are not a robot.",
       "code_invalid": "Enter the 6-digit code from your authenticator app.",
-      "code_required": "Enter a backup code."
+      "code_required": "Enter a backup code.",
+      "dob_invalid": "Enter a valid date of birth.",
+      "dob_young": "You must be at least 13 years old.",
+      "passphrase_mismatch": "The passphrases do not match.",
+      "confirm_required": "Tick the box to continue.",
+      "recovery_required": "Enter all 12 words."
     },
     "strength": {
       "tooShort": "Too short",
@@ -80,7 +84,13 @@
       "account_temporarily_locked": "Too many wrong codes. Please wait a while before trying again.",
       "too_many_attempts_request_new_code": "Too many wrong codes. Please sign in again.",
       "password_too_short": "Use at least 12 characters.",
-      "password_too_long": "Use 128 characters or fewer."
+      "password_too_long": "Use 128 characters or fewer.",
+      "invalid_password": "That password is not right.",
+      "reauthentication_required": "Please sign in again to do this.",
+      "invalid_profile": "Please check your name and date of birth.",
+      "key_vault_version_conflict": "Your private entries settings changed somewhere else. Reload and try again.",
+      "totp_already_enabled": "Two-factor authentication is already on.",
+      "unauthorized": "Your session has ended. Please sign in again."
     },
     "signUp": {
       "title": "Create your account",
@@ -183,6 +193,134 @@
       "title": "Page not found",
       "description": "The page you are looking for does not exist or has moved.",
       "home": "Go to the home page"
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "description": "Manage your details, security and private entries.",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Please try again.",
+    "cancel": "Cancel",
+    "reauth": {
+      "message": "To do this, please sign in again first.",
+      "action": "Sign in again"
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Your name and date of birth.",
+      "email": "Email",
+      "name": "Name",
+      "dateOfBirth": "Date of birth",
+      "dobHint": "Optional. You must be at least 13.",
+      "save": "Save changes",
+      "saved": "Profile saved"
+    },
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "description": "Use a code from an authenticator app each time you sign in.",
+      "on": "Two-factor authentication is on.",
+      "off": "Two-factor authentication is off.",
+      "needsPassword": "Two-factor authentication needs an account password. This account signs in with Google or GitHub, so it is not available.",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "enablePrompt": "Enter your password to start.",
+      "disablePrompt": "Enter your password to turn it off.",
+      "scan": "Scan the QR code with your authenticator app, or enter the setup key by hand.",
+      "qrLabel": "QR code for your authenticator app",
+      "secretLabel": "Setup key",
+      "openApp": "Open in authenticator app",
+      "codeLabel": "6-digit code",
+      "verify": "Verify and turn on",
+      "codesTitle": "Your backup codes",
+      "codesHint": "Keep these somewhere safe. Each code works once if you cannot use your app. We show them only now.",
+      "copy": "Copy codes",
+      "copied": "Codes copied",
+      "copyFailed": "Could not copy. Select the codes and copy them by hand.",
+      "done": "I have saved them",
+      "enabledToast": "Two-factor authentication is on",
+      "disabledToast": "Two-factor authentication is off"
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "description": "Devices that are signed in to your account.",
+      "thisDevice": "This device",
+      "unknownDevice": "Unknown device",
+      "device": "{browser} on {os}",
+      "signedIn": "Signed in {date}",
+      "lastActive": "Last active {date}",
+      "revoke": "Sign out",
+      "revokeOthers": "Sign out other devices",
+      "revoked": "Session ended",
+      "revokedOthers": "Other devices signed out",
+      "loadFailed": "Could not load your sessions.",
+      "retry": "Try again",
+      "loading": "Loading sessions"
+    },
+    "privateEntries": {
+      "title": "Private entries",
+      "description": "Choose how the key to your private entries is kept.",
+      "open": "Manage private entries"
+    },
+    "delete": {
+      "title": "Delete account",
+      "description": "This removes your account. It cannot be undone.",
+      "start": "Delete my account",
+      "confirm": "I understand this cannot be undone",
+      "passwordPrompt": "Enter your password to delete your account.",
+      "submit": "Delete account"
+    }
+  },
+  "vault": {
+    "title": "Private entries",
+    "intro": "Choose how your private entries are protected. You can change this later.",
+    "legend": "How should we protect your private entries?",
+    "continue": "Continue",
+    "managed": {
+      "title": "Keep it simple",
+      "body": "We look after the key, so there is nothing for you to remember. Our team and systems could read your entries if required, or if our servers were breached."
+    },
+    "passphrase": {
+      "title": "Only me",
+      "body": "You choose a passphrase and save a recovery phrase, and nobody else can read your entries. If you lose both, your entries cannot be recovered."
+    },
+    "setup": {
+      "title": "Choose a passphrase",
+      "hint": "Use at least 12 characters. It is separate from your account password.",
+      "passphrase": "Passphrase",
+      "repeat": "Repeat passphrase",
+      "next": "Continue",
+      "phraseTitle": "Your recovery phrase",
+      "phraseHint": "Write these 12 words down and keep them somewhere safe. Your passphrase or this phrase opens your entries.",
+      "copy": "Copy phrase",
+      "copied": "Phrase copied",
+      "copyFailed": "Could not copy. Select the words and copy them by hand.",
+      "saved": "I have saved my recovery phrase",
+      "finish": "Save and finish"
+    },
+    "unlock": {
+      "title": "Unlock your private entries",
+      "description": "Enter your passphrase to open them on this device.",
+      "recoveryDescription": "Enter your 12-word recovery phrase to open them on this device.",
+      "passphrase": "Passphrase",
+      "recovery": "Recovery phrase",
+      "submit": "Unlock",
+      "useRecovery": "Use recovery phrase instead",
+      "usePassphrase": "Use passphrase instead",
+      "wrongPassphrase": "That passphrase does not open your entries.",
+      "wrongRecovery": "That recovery phrase does not open your entries."
+    },
+    "settings": {
+      "current": "Current protection",
+      "modeManaged": "Keep it simple",
+      "modePassphrase": "Only me",
+      "toManaged": "Switch to Keep it simple",
+      "toPassphrase": "Switch to Only me",
+      "toManagedHint": "We will keep the key for you, and our team and systems could read your entries if required.",
+      "toPassphraseHint": "You will choose a passphrase and save a recovery phrase, and we will stop keeping a copy of your key.",
+      "managedSaved": "Your entries are now protected with Keep it simple.",
+      "passphraseSaved": "Your entries are now protected with Only me.",
+      "loadFailed": "Could not load your private entries settings.",
+      "retry": "Try again"
     }
   }
 }

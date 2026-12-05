@@ -1,3 +1,4 @@
+import { DOMAINS } from '@serenite/assessment-banks';
 import { problemResponses, requireUser, type ZodApp } from '@serenite/service-kit';
 import { z } from 'zod';
 import { recommend, type RecommendDeps } from '../application/recommend.js';
@@ -5,7 +6,7 @@ import { recommend, type RecommendDeps } from '../application/recommend.js';
 const response = z.object({
   status: z.enum(['ok', 'no_assessment', 'paused', 'limit_reached']),
   items: z.array(
-    z.object({ groupId: z.string(), score: z.number().int(), reasons: z.array(z.string()) }),
+    z.object({ groupId: z.string(), score: z.number().int(), reasons: z.array(z.enum(DOMAINS)) }),
   ),
 });
 

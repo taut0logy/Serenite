@@ -1,4 +1,4 @@
-import { DOMAINS, GROUP_POLICY } from '@serenite/assessment-banks';
+import { DOMAINS, GROUP_POLICY, type Domain } from '@serenite/assessment-banks';
 import { rankGroups } from '@serenite/matching';
 import { groupProfile } from '../domain/group-profile.js';
 import { riskHeld } from '../domain/risk-hold.js';
@@ -12,7 +12,7 @@ export interface RecommendDeps {
 
 export interface Recommendations {
   status: 'ok' | 'no_assessment' | 'paused' | 'limit_reached';
-  items: Array<{ groupId: string; score: number; reasons: string[] }>;
+  items: Array<{ groupId: string; score: number; reasons: Domain[] }>;
 }
 
 const TOP = 5;
@@ -44,6 +44,8 @@ export async function recommend(deps: RecommendDeps, userId: string): Promise<Re
   });
   return {
     status: 'ok',
-    items: ranked.slice(0, TOP).map((r) => ({ groupId: r.id, score: r.score, reasons: r.reasons })),
+    items: ranked
+      .slice(0, TOP)
+      .map((r) => ({ groupId: r.id, score: r.score, reasons: r.reasons as Domain[] })),
   };
 }

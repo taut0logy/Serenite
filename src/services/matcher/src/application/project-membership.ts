@@ -10,6 +10,7 @@ type Left = EventEnvelope<z.infer<typeof MembershipLeft.data>>;
 export async function projectJoined(p: Projections, event: Joined, floor: number): Promise<void> {
   const { data } = event;
   await p.lockUser(data.userId);
+  if (await p.isPurged(data.userId)) return;
   await p.lockGroup(data.groupId);
   const current = await p.membership(data.groupId, data.userId);
   if (current && event.aggregateVersion <= current.version) return;

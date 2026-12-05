@@ -83,3 +83,20 @@ test('purge removes rows and emits matcher.user.purged.v1 once; late left/resolv
   ).toBe(1);
   expect(await rows(keep)).toEqual(keptBefore);
 });
+
+test('assessment and joined events queued behind a purge store nothing', async () => {
+  const [u, g] = [newId('user'), randomUUID()];
+  await h.sendAndWait(GroupChanged, { subject: g, aggregateVersion: 1, data: groupData(g) });
+  await sendDeletion(u);
+  await h.sendAndWait(AssessmentCompleted, {
+    subject: u,
+    aggregateVersion: 1,
+    data: completedData(u),
+  });
+  await h.sendAndWait(MembershipJoined, {
+    subject: u,
+    aggregateVersion: 10,
+    data: joinedData(g, u),
+  });
+  expect(await rows(u)).toEqual({ profile: 0, memberships: 0, purged: 1 });
+});

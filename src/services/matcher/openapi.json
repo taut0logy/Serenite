@@ -50,7 +50,15 @@
                           "reasons": {
                             "type": "array",
                             "items": {
-                              "type": "string"
+                              "type": "string",
+                              "enum": [
+                                "depression",
+                                "anxiety",
+                                "trauma",
+                                "sleep",
+                                "social",
+                                "selfWorth"
+                              ]
                             }
                           }
                         },

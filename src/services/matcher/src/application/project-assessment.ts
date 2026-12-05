@@ -12,6 +12,7 @@ const later = (a: Date | null | undefined, b: Date | null): Date | null =>
 export async function projectAssessment(p: Projections, event: Completed): Promise<void> {
   const { data } = event;
   await p.lockUser(data.userId);
+  if (await p.isPurged(data.userId)) return;
   const current = await p.user(data.userId);
   const completedAt = new Date(data.completedAt);
   const lastEscalatedAt = later(current?.lastEscalatedAt, data.riskEscalated ? completedAt : null);

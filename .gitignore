@@ -26,7 +26,10 @@ dist/
 infra/compose/.env.dev
 
 infra/.data/
-!infra/compose/.env.dev.example
+!infra/compose/.env.*.example
+!infra/compose/deploy.md
 .next/
 next-env.d.ts
 *.tsbuildinfo
+src/apps/web/test-results/
+src/apps/web/playwright-report/

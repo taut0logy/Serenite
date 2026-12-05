@@ -1,0 +1,16 @@
+# Deploy static config. The dashboard and API stay off.
+global:
+  aliasHeadersStrategy: delete
+entryPoints:
+  web:
+    address: ':80'
+    # Explicit and empty: no peer is trusted, so Traefik replaces any client X-Forwarded-For
+    forwardedHeaders:
+      insecure: false
+      trustedIPs: []
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+ping: {}
+log:
+  level: INFO

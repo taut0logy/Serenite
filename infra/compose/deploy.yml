@@ -1,0 +1,122 @@
+# Deploy stack. Copy each .env.<name>.example to .env.<name> and set TAG, then:
+#   docker compose -f infra/compose/deploy.yml up -d --wait   (add --profile dev-mail for Mailpit)
+# Only Traefik (and Mailpit's UI under dev-mail) publish a port, both on loopback by default.
+name: serenite-deploy
+
+x-ready: &ready
+  provision: { condition: service_completed_successfully }
+  postgres: { condition: service_healthy }
+
+x-migrate: &migrate
+  restart: 'no'
+  healthcheck: { disable: true }
+  environment: { MIGRATE_ONLY: '1' }
+  depends_on:
+    postgres: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    stop_grace_period: 60s
+    env_file: .env.postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ../.data/deploy/postgres:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']
+      interval: 5s
+      retries: 20
+
+  nats:
+    image: nats:2.12
+    restart: unless-stopped
+    command: ['-c', '/etc/nats/nats.conf']
+    env_file: .env.nats
+    volumes:
+      - ../nats/nats.conf:/etc/nats/nats.conf:ro
+      - ../.data/deploy/nats:/data
+
+  provision:
+    image: ghcr.io/taut0logy/serenite-auth:${TAG:?set TAG}
+    restart: 'no'
+    healthcheck: { disable: true }
+    env_file: .env.nats
+    command: ['node', '--experimental-strip-types', '/app/provision.ts']
+    volumes:
+      - ../nats/provision.ts:/app/provision.ts:ro
+    depends_on: [nats]
+
+  migrate-auth:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-auth:${TAG}
+    env_file: .env.auth
+
+  migrate-notify:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-notify:${TAG}
+    env_file: .env.notify
+
+  auth:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-auth:${TAG}
+    env_file: .env.auth
+    depends_on:
+      <<: *ready
+      migrate-auth: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4011/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
+  notify:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-notify:${TAG}
+    env_file: .env.notify
+    depends_on:
+      <<: *ready
+      migrate-notify: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4021/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
+  web:
+    image: ghcr.io/taut0logy/serenite-web:${TAG}
+    restart: unless-stopped
+    env_file: .env.web
+
+  traefik:
+    image: traefik:v3.8
+    restart: unless-stopped
+    ports: ['${EDGE_BIND:-127.0.0.1:8081}:80']
+    volumes:
+      - ../traefik/deploy.traefik.yml:/etc/traefik/traefik.yml:ro
+      - ../traefik/deploy.dynamic.yml:/etc/traefik/dynamic.yml:ro
+    healthcheck:
+      test: ['CMD', 'traefik', 'healthcheck', '--ping']
+      interval: 5s
+      retries: 10
+    depends_on:
+      auth: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+  mailpit:
+    profiles: [dev-mail]
+    image: axllent/mailpit:v1.34
+    restart: unless-stopped
+    ports: ['127.0.0.1:8025:8025']
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - ../.data/deploy/mailpit:/data

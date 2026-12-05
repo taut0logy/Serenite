@@ -1,0 +1,43 @@
+# Deploy routes: services are reached by compose service name on the internal network.
+# auth internal port 4011 is never routed.
+http:
+  middlewares:
+    rl-altcha:
+      rateLimit: { average: 30, period: 1m, burst: 20 }
+    rl-sign-up:
+      rateLimit: { average: 10, period: 1m, burst: 10 }
+    rl-auth:
+      rateLimit: { average: 120, period: 1m, burst: 60 }
+  routers:
+    auth-altcha:
+      rule: Method(`GET`) && (Path(`/v1/auth/altcha`) || PathPrefix(`/v1/auth/altcha/`))
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-altcha]
+      service: auth
+    auth-sign-up:
+      rule: Method(`POST`) && Path(`/v1/auth/sign-up/email`)
+      priority: 200
+      entryPoints: [web]
+      middlewares: [rl-sign-up]
+      service: auth
+    auth:
+      rule: Path(`/v1/auth`) || PathPrefix(`/v1/auth/`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-auth]
+      service: auth
+    web:
+      rule: PathPrefix(`/`)
+      priority: 1
+      entryPoints: [web]
+      service: web
+  services:
+    auth:
+      loadBalancer:
+        servers:
+          - url: http://auth:4010
+    web:
+      loadBalancer:
+        servers:
+          - url: http://web:3000

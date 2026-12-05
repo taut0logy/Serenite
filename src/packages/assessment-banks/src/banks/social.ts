@@ -1,0 +1,67 @@
+import type { BankRow } from '../parameter-set.js';
+
+export const socialRows: readonly BankRow[] = [
+  ['so_o1', 'Avoiding social gatherings even when you would like to go', 'avoidance', -0.2, 4],
+  ['so_o2', 'Making an excuse to leave a social situation early', 'avoidance', 0, 4],
+  [
+    'so_o3',
+    'Feeling anxious before meeting up with people, even people you know well',
+    'anxietyInGroups',
+    -0.3,
+    4,
+  ],
+  ['so_o4', 'Feeling your mind go blank when talking in a group', 'anxietyInGroups', 0.2, 4],
+  ['so_o5', 'Going days without meaningfully talking to another person', 'isolation', 0.3, 4],
+  ['so_o6', 'Feeling like you are pulling away from friends or family', 'isolation', 0.1, 4],
+  [
+    'so_o7',
+    'Feeling like no one really understands what you are going through',
+    'connectionQuality',
+    0,
+    4,
+  ],
+  ['so_o8', 'Feeling lonely even when you are around other people', 'connectionQuality', 0.2, 4],
+  [
+    'so_o9',
+    'Struggling to start a conversation with someone new',
+    'communicationDifficulty',
+    -0.1,
+    4,
+  ],
+  [
+    'so_o10',
+    'Avoiding phone calls in favor of texting because talking feels harder',
+    'communicationDifficulty',
+    -0.2,
+    4,
+  ],
+  [
+    'so_o11',
+    'Replaying a conversation afterward and worrying about what you said',
+    'selfMonitoring',
+    -0.4,
+    4,
+  ],
+  [
+    'so_o12',
+    'Rehearsing what you are going to say before a conversation',
+    'selfMonitoring',
+    -0.3,
+    4,
+  ],
+  [
+    'so_o13',
+    'Feeling like you have no one to reach out to when things are hard',
+    'support',
+    0.4,
+    4,
+  ],
+  ['so_o14', 'Hesitating to ask for help even when you need it', 'support', 0.1, 4],
+  [
+    'so_o15',
+    'Feeling on edge in a room full of people you do not know well',
+    'groupComfort',
+    -0.1,
+    4,
+  ],
+];

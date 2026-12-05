@@ -162,6 +162,12 @@ importers:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
 
+  src/packages/assessment-banks:
+    dependencies:
+      '@serenite/cat-engine':
+        specifier: workspace:*
+        version: link:../cat-engine
+
   src/packages/cat-engine: {}
 
   src/packages/contracts:

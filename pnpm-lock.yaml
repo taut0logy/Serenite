@@ -302,6 +302,55 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
+  src/services/matcher:
+    dependencies:
+      '@nats-io/jetstream':
+        specifier: ^3.5.0
+        version: 3.5.0
+      '@prisma/adapter-pg':
+        specifier: 7.10.1
+        version: 7.10.1
+      '@prisma/client':
+        specifier: 7.10.1
+        version: 7.10.1(prisma@7.10.1(@types/node@22.20.7)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
+      '@serenite/assessment-banks':
+        specifier: workspace:*
+        version: link:../../packages/assessment-banks
+      '@serenite/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@serenite/matching':
+        specifier: workspace:*
+        version: link:../../packages/matching
+      '@serenite/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@nats-io/transport-node':
+        specifier: ^3.5.0
+        version: 3.5.0
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      prisma:
+        specifier: 7.10.1
+        version: 7.10.1(@types/node@22.20.7)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+
   src/services/notify:
     dependencies:
       '@nats-io/jetstream':

@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model UserProfile {
+  userId          String    @id @map("user_id")
+  assessmentId    String    @map("assessment_id")
+  completedAt     DateTime  @map("completed_at") @db.Timestamptz
+  vector          Json
+  band            String
+  riskEscalated   Boolean   @map("risk_escalated")
+  lastEscalatedAt DateTime? @map("last_escalated_at") @db.Timestamptz
+  version         Int
+
+  @@map("user_profile")
+}
+
+model GroupProfile {
+  groupId                 String    @id @map("group_id")
+  status                  String
+  seed                    Json
+  minBand                 String    @map("min_band")
+  maxBand                 String    @map("max_band")
+  capacity                Int
+  facilitatorId           String?   @map("facilitator_id")
+  facilitatorMissingSince DateTime? @map("facilitator_missing_since") @db.Timestamptz
+  reachedFloor            Boolean   @default(false) @map("reached_floor")
+  version                 Int
+
+  @@map("group_profile")
+}
+
+model Membership {
+  groupId           String   @map("group_id")
+  userId            String   @map("user_id")
+  active            Boolean
+  joinedAt          DateTime @map("joined_at") @db.Timestamptz
+  version           BigInt
+  basisAssessmentId String?  @map("basis_assessment_id")
+  basisVector       Json?    @map("basis_vector")
+  basisBand         String?  @map("basis_band")
+
+  @@id([groupId, userId])
+  @@index([userId])
+  @@map("membership")
+}

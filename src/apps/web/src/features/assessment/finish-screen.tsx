@@ -1,0 +1,74 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
+import { useProblemMessage } from '@/features/auth/use-problem-message';
+import { CrisisResources } from './crisis-resources';
+
+export function FinishScreen({
+  submitting,
+  failure,
+  escalated,
+  done,
+  canUndo,
+  onSubmit,
+  onUndo,
+}: {
+  submitting: boolean;
+  failure: { error: unknown } | null;
+  escalated: boolean;
+  done: boolean;
+  canUndo: boolean;
+  onSubmit: () => void;
+  onUndo: () => void;
+}) {
+  const t = useTranslations('assessment.finish');
+  const problem = useProblemMessage();
+  if (done)
+    return (
+      <section className="grid gap-4" aria-labelledby="done-title">
+        <h2 id="done-title" className="text-xl font-semibold">
+          {t('doneTitle')}
+        </h2>
+        <p>{t('doneBody')}</p>
+        {escalated && (
+          <>
+            <p>{t('escalated')}</p>
+            <CrisisResources />
+          </>
+        )}
+        <Button asChild size="lg" className="justify-self-start">
+          <Link href="/assessment/results">{t('results')}</Link>
+        </Button>
+      </section>
+    );
+  return (
+    <section className="grid gap-4" aria-labelledby="finish-title">
+      <h2 id="finish-title" className="text-xl font-semibold">
+        {t('title')}
+      </h2>
+      <p>{t('body')}</p>
+      <div role="alert">
+        {failure && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {t('failed')} {problem(failure.error)}
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="lg" disabled={submitting} aria-busy={submitting} onClick={onSubmit}>
+          {submitting ? t('submitting') : failure ? t('retry') : t('submit')}
+        </Button>
+        {canUndo && (
+          <Button variant="ghost" disabled={submitting} onClick={onUndo}>
+            {t('undo')}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

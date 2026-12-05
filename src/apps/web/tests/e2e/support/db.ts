@@ -23,3 +23,42 @@ export const ageSessions = (email: string) =>
 
 export const bumpVaultVersion = (email: string) =>
   sql('auth', `update wrapped_key set version = version + 5 where user_id = ${ofUser(email)}`);
+
+export const query = (database: string, statement: string): string =>
+  execFileSync(cli, [
+    'exec',
+    postgres,
+    'psql',
+    '-U',
+    'postgres',
+    '-d',
+    database,
+    '-At',
+    '-c',
+    statement,
+  ])
+    .toString()
+    .trim();
+
+const authUserId = (email: string) =>
+  query('auth', `select id from "user" where email = '${email}'`);
+
+export const assessmentCount = (email: string) =>
+  Number(
+    query('profile', `select count(*) from assessment where user_id = '${authUserId(email)}'`),
+  );
+
+export const draftCount = (email: string) =>
+  Number(
+    query(
+      'profile',
+      `select count(*) from assessment_draft where user_id = '${authUserId(email)}'`,
+    ),
+  );
+
+// Stands in for a vault reset: the stored draft no longer opens under the user's key.
+export const corruptDraft = (email: string) =>
+  sql(
+    'profile',
+    `update assessment_draft set blob = repeat('A', 64) where user_id = '${authUserId(email)}'`,
+  );

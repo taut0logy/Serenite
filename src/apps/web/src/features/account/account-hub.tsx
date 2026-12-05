@@ -4,6 +4,7 @@ import { LoadingStatus } from '@/components/loading-status';
 import { useTranslations } from 'next-intl';
 import { PageContainer } from '@/components/shell/page-container';
 import { authClient } from '@/features/auth/auth-client';
+import { AssessmentSection } from './assessment-section';
 import { DeleteAccountSection } from './delete-account-section';
 import { PrivateEntriesSection } from './private-entries-section';
 import { ProfileSection } from './profile-section';
@@ -28,6 +29,7 @@ export function AccountHub() {
           <ProfileSection key={data.user.id} user={data.user} />
           <TwoFactorSection enabled={Boolean(data.user.twoFactorEnabled)} />
           <SessionsSection currentId={data.session.id} />
+          <AssessmentSection />
           <PrivateEntriesSection />
           <DeleteAccountSection />
         </>

@@ -9,7 +9,8 @@
     "home": "Serenite, home",
     "nav": {
       "label": "Main navigation",
-      "home": "Home"
+      "home": "Home",
+      "assessment": "Check-in"
     },
     "menu": {
       "open": "Open menu",
@@ -285,7 +286,12 @@
       "wipeFailed": "Your account is deleted, but this browser could not clear its saved key yet. It is cleared once your other tabs of this site are closed."
     },
     "retry": "Try again",
-    "checkFailed": "Could not check how you sign in."
+    "checkFailed": "Could not check how you sign in.",
+    "assessment": {
+      "title": "Check-in",
+      "description": "A short, private questionnaire about how you have been feeling.",
+      "open": "Open check-in"
+    }
   },
   "vault": {
     "title": "Private entries",
@@ -345,6 +351,95 @@
       "body": "If you have lost both your passphrase and your recovery phrase, your saved private entries cannot be opened again. You can start over with a new passphrase, and the old entries stay unreadable.",
       "confirm": "I understand my old private entries will not be readable",
       "submit": "Start over"
+    }
+  },
+  "assessment": {
+    "title": "Check-in",
+    "progress": "Question {n}",
+    "itemsEnglish": "The questions are shown in English for now. The rest of the page is in your language.",
+    "undo": "Go back one question",
+    "start": {
+      "title": "How have you been feeling?",
+      "body": "This takes a few minutes. The questions adapt to your answers. Your answers are encrypted on your device before they are saved, and this is not a diagnosis.",
+      "start": "Start",
+      "again": "Start a new check-in",
+      "discarded": "We could not open your saved progress, so we started fresh.",
+      "completed": "You completed a check-in on {date}.",
+      "results": "See your results"
+    },
+    "resume": {
+      "title": "Pick up where you left off?",
+      "body": "You have a check-in in progress.",
+      "note": "Your progress is saved after each answer. If your last answer is missing, please answer it again.",
+      "continue": "Continue",
+      "startOver": "Start over",
+      "confirm": "Start over and delete your saved progress?",
+      "confirmYes": "Yes, start over",
+      "keep": "Keep my progress"
+    },
+    "save": {
+      "saved": "Progress saved",
+      "saving": "Saving",
+      "unsaved": "Not saved, retrying"
+    },
+    "gate": {
+      "hint": "This helps us choose the right questions. You can go back at any time.",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "freeText": {
+      "toggle": "Describe it in your own words instead",
+      "label": "Your own words",
+      "hint": "We read this to pick the closest answer. It is not stored.",
+      "send": "Use my words",
+      "sending": "Reading",
+      "unclear": "We could not match that, please pick an option."
+    },
+    "priorities": {
+      "title": "What matters most right now?",
+      "hint": "Add the five areas in the order that matters most to you, then adjust with the arrows.",
+      "ranked": "Your ranking",
+      "unranked": "Areas not ranked yet",
+      "position": "{n}. {name}",
+      "add": "Rank {name} next",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "remove": "Remove {name} from the ranking",
+      "count": "{n} of 5 ranked",
+      "continue": "Continue",
+      "undo": "Go back one question",
+      "names": {
+        "mood": "Mood",
+        "worry": "Worry",
+        "sleep": "Sleep",
+        "connection": "Connection with others",
+        "selfCriticism": "Being hard on myself"
+      }
+    },
+    "finish": {
+      "title": "You have answered everything",
+      "body": "Send your answers to see your results. Your answers stay encrypted.",
+      "submit": "See my results",
+      "submitting": "Sending",
+      "retry": "Try again",
+      "failed": "Your answers are kept, but they were not sent.",
+      "undo": "Go back one question",
+      "doneTitle": "Thank you",
+      "doneBody": "Your check-in is saved.",
+      "escalated": "Some of your answers suggest you may be going through a hard time. Support is available right now.",
+      "results": "See your results"
+    },
+    "crisis": {
+      "title": "You are not alone",
+      "body": "Your answer suggests you may be in distress. Please consider reaching out now. These services are free to call.",
+      "call": "Call {number}",
+      "acknowledge": "I have seen this, continue",
+      "always": "Need support right now?"
+    },
+    "conflict": {
+      "title": "Continued somewhere else",
+      "body": "This check-in was changed in another tab or on another device. Reload to continue from the latest progress.",
+      "reload": "Reload progress"
     }
   }
 }

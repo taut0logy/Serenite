@@ -207,6 +207,15 @@ test('matcher cannot publish groups.> and groups cannot publish matcher.>', asyn
   ).rejects.toThrow(/permission/i);
 });
 
+test('only scheduler publishes scheduler.tick.*', async () => {
+  await publishAndDrop(await connectAs('scheduler'), 'SCHEDULER', 'scheduler.tick.occurrences.v1');
+  for (const service of ['groups', 'matcher', 'profile'] as const) {
+    await expect(
+      publishAndFlush(await connectAs(service), 'scheduler.tick.occurrences.v1'),
+    ).rejects.toThrow(/permission/i);
+  }
+});
+
 test('profile reads only its own user-deleted durable on AUTH', async () => {
   const js = jetstream(await connectAs('profile'));
   await expect(js.consumers.get('AUTH', 'profile-user-deleted')).resolves.toBeTruthy();

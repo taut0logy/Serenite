@@ -3,6 +3,7 @@ import {
   EVENT_TYPE_RE,
   GroupChanged,
   GroupsUserPurged,
+  JOIN_TOKEN_TTL_SECONDS,
   JoinTokenClaims,
   MatcherUserPurged,
   MembershipJoined,
@@ -75,6 +76,10 @@ test('join token claims reject a waiting room other than everyone and a 4th role
   expect(JoinTokenClaims.safeParse(claims).success).toBe(true);
   expect(JoinTokenClaims.safeParse({ ...claims, waitingRoom: 'none' }).success).toBe(false);
   expect(JoinTokenClaims.safeParse({ ...claims, role: 'observer' }).success).toBe(false);
+  expect(JoinTokenClaims.safeParse({ ...claims, iss: 'auth' }).success).toBe(false);
+  expect(JoinTokenClaims.safeParse({ ...claims, aud: 'serenite-api' }).success).toBe(false);
+  expect(JOIN_TOKEN_TTL_SECONDS).toBe(120);
+  expect(JoinTokenClaims.safeParse({ ...claims, exp: claims.iat + 121 }).success).toBe(false);
 });
 
 test('every new event type matches EVENT_TYPE_RE and its stream subjects', () => {

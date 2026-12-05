@@ -26,8 +26,9 @@ export interface PendingEvent {
   data: never;
 }
 
+// Validating at the source makes a field leaking into a strict event fail here.
 export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
-  ({ def, data }) as unknown as PendingEvent;
+  ({ def, data: def.data.parse(data) }) as unknown as PendingEvent;
 
 export interface AssessmentStore {
   // Stores the assessment, drops the draft and enqueues the events atomically.
@@ -44,4 +45,52 @@ export class AlreadySubmittedError extends Error {
     super('sitting already submitted');
     this.name = 'AlreadySubmittedError';
   }
+}
+
+export interface AssessmentRow {
+  seq: number;
+  id: string;
+  completedAt: Date;
+  overallSeverity: Band;
+  riskFlag: boolean;
+  riskEscalated: boolean;
+  thetas: Record<string, { theta: number; se: number }>;
+  qualityFlagged: boolean;
+  traumaExposed: boolean;
+  priorities: string[];
+}
+
+export interface AssessmentReader {
+  // Newest first; only rows with seq below `before` when given.
+  page(userId: string, limit: number, before?: number): Promise<AssessmentRow[]>;
+}
+
+export interface DraftRecord {
+  sittingId: string;
+  version: number;
+  blob: string;
+  updatedAt: Date;
+}
+
+export interface DraftStore {
+  get(userId: string): Promise<DraftRecord | null>;
+  // Compare-and-set on version; throws DraftConflictError or AlreadySubmittedError.
+  put(
+    userId: string,
+    draft: { sittingId: string; expectedVersion: number; blob: string },
+    now: Date,
+  ): Promise<number>;
+  delete(userId: string): Promise<void>;
+}
+
+export class DraftConflictError extends Error {
+  constructor() {
+    super('draft version mismatch');
+    this.name = 'DraftConflictError';
+  }
+}
+
+export interface UserDataPurge {
+  // Deletes everything held for the user and enqueues the events atomically.
+  purge(userId: string, events: PendingEvent[]): Promise<void>;
 }

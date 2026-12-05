@@ -36,3 +36,58 @@ export const submitResponse = z.object({
   riskEscalated: z.boolean(),
   reassessDueAt: z.iso.datetime(),
 });
+
+export const listQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  cursor: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,16}$/)
+    .optional(),
+});
+
+export const assessmentView = z.object({
+  id: z.uuid(),
+  completedAt: z.iso.datetime(),
+  overallSeverity: bandSchema,
+  riskFlag: z.boolean(),
+  riskEscalated: z.boolean(),
+  thetas: z.record(z.string(), z.object({ theta: z.number(), se: z.number() })),
+  qualityFlagged: z.boolean(),
+  traumaExposed: z.boolean(),
+  priorities: z.array(z.string()),
+});
+
+export const listResponse = z.object({
+  items: z.array(assessmentView),
+  nextCursor: z.string().nullable(),
+});
+
+export const comparisonResponse = z.object({
+  domains: z
+    .array(z.object({ domain: z.string(), verdict: z.enum(['improved', 'worsened', 'stable']) }))
+    .nullable(),
+});
+
+export const reassessmentResponse = z.object({
+  hasAssessment: z.boolean(),
+  lastCompletedAt: z.iso.datetime().nullable(),
+  dueAt: z.iso.datetime().nullable(),
+  due: z.boolean(),
+});
+
+export const draftBody = z.object({
+  sittingId: z.uuid(),
+  expectedVersion: int.min(0),
+  blob: z
+    .string()
+    .min(1)
+    .max(65536)
+    .regex(/^[A-Za-z0-9_-]+$/),
+});
+
+export const draftResponse = z.object({
+  sittingId: z.uuid(),
+  version: int,
+  blob: z.string(),
+  updatedAt: z.iso.datetime(),
+});

@@ -8,6 +8,8 @@ const unused = (): never => {
 const app = await createService({ name: 'profile', publicPort: 0, internalPort: 0 });
 registerHttp(app.public, {
   submit: { store: { save: unused }, clock: unused, newId: unused },
+  reads: { reader: { page: unused }, clock: unused },
+  drafts: { drafts: { get: unused, put: unused, delete: unused }, clock: unused },
   sql: {} as SqlDb,
 });
 await writeOpenApi(app.public, 'openapi.json');

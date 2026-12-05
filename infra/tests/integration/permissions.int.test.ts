@@ -149,6 +149,13 @@ test('groups, notify, scheduler each read only their own durables', async () => 
   }
 });
 
+test('profile reads only its own user-deleted durable on AUTH', async () => {
+  const js = jetstream(await connectAs('profile'));
+  await expect(js.consumers.get('AUTH', 'profile-user-deleted')).resolves.toBeTruthy();
+  const notify = jetstream(await connectAs('notify'));
+  await expect(notify.consumers.get('AUTH', 'profile-user-deleted')).rejects.toThrow(/permission/i);
+});
+
 test('profile cannot publish outside profile.>', async () => {
   const nc = await connectAs('profile');
   await publishAndDrop(nc, 'PROFILE', 'profile.risk.escalated.v1');

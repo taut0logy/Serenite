@@ -9,6 +9,7 @@ import {
   dbReady,
   ensureKitSchema,
   natsReady,
+  type ReadinessCheck,
   SessionDenylist,
   startOutboxRelay,
   subscribeRevocations,
@@ -21,6 +22,9 @@ import {
   createAssessmentStore,
   createEligibilitySource,
 } from './infrastructure/assessment-store.js';
+import { createAssessmentReader } from './infrastructure/assessment-reader.js';
+import { createDraftStore } from './infrastructure/draft-store.js';
+import { startUserDeletedConsumer } from './infrastructure/user-deleted-consumer.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
 const env = (key: string): string => {
@@ -42,12 +46,14 @@ const clock = () => new Date();
 // Until groups publishes keys (M3) the trust map is empty and every internal call is 401.
 const groupsJwks = process.env['GROUPS_JWKS_URL'];
 
+let consumerReady: ReadinessCheck = () => Promise.resolve(false);
+
 const app = await createService({
   name: 'profile',
   publicPort: 4030,
   internalPort: 4031,
   logger: log,
-  readiness: [dbReady(db), natsReady(nats)],
+  readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
   sensitiveRoutes: ['/v1/profile'],
 });
 userAuth(
@@ -59,6 +65,8 @@ userAuth(
 );
 registerHttp(app.public, {
   submit: { store: createAssessmentStore(db), clock, newId: newEventId },
+  reads: { reader: createAssessmentReader(db), clock },
+  drafts: { drafts: createDraftStore(db), clock },
   sql: db,
 });
 registerInternalRoutes(app.internal, {
@@ -74,9 +82,12 @@ await ensureKitSchema(db);
 
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
+const purges = await startUserDeletedConsumer({ js: jetstream(nc), db, log });
+consumerReady = purges.ready;
 const revocations = subscribeRevocations(nc, denylist, log);
 
 const shutdown = async (): Promise<void> => {
+  await purges.stop();
   await relay.stop();
   revocations.unsubscribe();
   await app.stop();

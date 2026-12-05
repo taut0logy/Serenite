@@ -7,6 +7,15 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Band {
+  MINIMAL
+  MILD
+  MODERATE
+  SEVERE
+
+  @@map("band")
+}
+
 model Assessment {
   id              String   @id @db.Uuid
   userId          String   @map("user_id")
@@ -19,7 +28,7 @@ model Assessment {
   gad7Raw         Int      @map("gad7_raw")
   pcptsd5Raw      Int?     @map("pcptsd5_raw")
   phq9Item9       Int      @map("phq9_item9")
-  overallSeverity String   @map("overall_severity")
+  overallSeverity Band     @map("overall_severity")
   riskFlag        Boolean  @map("risk_flag")
   riskEscalated   Boolean  @map("risk_escalated")
   traumaExposed   Boolean  @map("trauma_exposed")

@@ -341,6 +341,9 @@ importers:
       '@serenite/assessment-banks':
         specifier: workspace:*
         version: link:../../packages/assessment-banks
+      '@serenite/cat-engine':
+        specifier: workspace:*
+        version: link:../../packages/cat-engine
       '@serenite/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

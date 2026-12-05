@@ -190,6 +190,7 @@ test('eligibility: groups token 200, other service 403, no token 401, none 404 a
   expect((await h.eligibility(u, groups)).status).toBe(404);
   expect(await problem(await h.eligibility(u, groups))).toBe('assessment.not_found');
   expect((await h.eligibility(u)).status).toBe(401);
+  expect((await h.eligibility(u, await h.userToken(u))).status).toBe(401);
   expect((await h.eligibility(u, await h.serviceToken('notify'))).status).toBe(403);
 
   const risky = await h.submit(

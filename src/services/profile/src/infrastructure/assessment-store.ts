@@ -1,17 +1,13 @@
 import { enqueue } from '@serenite/service-kit';
 import type { AssessmentStore, EligibilitySource } from '../application/ports.js';
-import type { Band } from '@serenite/assessment-banks';
 import type { Db } from './prisma.js';
+import { lockUser } from './user-lock.js';
 
 export function createAssessmentStore(db: Db): AssessmentStore {
   return {
     save: (a, events) =>
       db.$transaction(async (tx) => {
-        // One lock per user serialises seq, sitting and draft writes.
-        await tx.$executeRawUnsafe(
-          `select pg_advisory_xact_lock(hashtextextended('profile:' || $1, 0))`,
-          a.userId,
-        );
+        await lockUser(tx, a.userId);
         const dup = await tx.assessment.findUnique({
           where: { userId_sittingId: { userId: a.userId, sittingId: a.sittingId } },
           select: { id: true },
@@ -69,7 +65,7 @@ export function createEligibilitySource(db: Db): EligibilitySource {
         latest: {
           id: latest.id,
           userId,
-          overallSeverity: latest.overallSeverity as Band,
+          overallSeverity: latest.overallSeverity,
           riskEscalated: latest.riskEscalated,
           completedAt: latest.completedAt,
         },

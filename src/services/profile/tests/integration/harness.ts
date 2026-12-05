@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jetstream';
+import { AckPolicy, jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jetstream';
 import { connect } from '@nats-io/transport-node';
 import { PARAMETER_SET_ID, PRIORITIES } from '@serenite/assessment-banks';
-import { newEventId } from '@serenite/contracts';
+import { buildEnvelope, newEventId, UserDeleted } from '@serenite/contracts';
 import {
   connectNats,
   createLogger,
@@ -22,6 +22,9 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey 
 import pg from 'pg';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
+import { createAssessmentReader } from '../../src/infrastructure/assessment-reader.js';
+import { createDraftStore } from '../../src/infrastructure/draft-store.js';
+import { startUserDeletedConsumer } from '../../src/infrastructure/user-deleted-consumer.js';
 import {
   createAssessmentStore,
   createEligibilitySource,
@@ -125,6 +128,8 @@ export async function startProfile(dbName: string) {
   const clock = () => new Date();
   registerHttp(app.public, {
     submit: { store: createAssessmentStore(db), clock, newId: newEventId },
+    reads: { reader: createAssessmentReader(db), clock },
+    drafts: { drafts: createDraftStore(db), clock },
     sql: db,
   });
   registerInternalRoutes(app.internal, {
@@ -168,6 +173,45 @@ export async function startProfile(dbName: string) {
       body: JSON.stringify(body),
     });
 
+  // The service's own durable is permission-pinned, so the test consumes through admin.
+  const admin = await connect({
+    servers: env('NATS_URL'),
+    user: 'admin',
+    pass: env('NATS_ADMIN_PASSWORD'),
+  });
+  const jsm = await jetstreamManager(admin);
+  const durable = `${dbName}_user_deleted`;
+  await jsm.consumers.add('AUTH', {
+    durable_name: durable,
+    ack_policy: AckPolicy.Explicit,
+    filter_subject: UserDeleted.type,
+  });
+  const purges = await startUserDeletedConsumer({ js: jetstream(admin), db, log, durable });
+  const deletions: number[] = [];
+  const deleted = async (envelope: ReturnType<typeof buildEnvelope>): Promise<void> => {
+    const ack = await jetstream(admin).publish(UserDeleted.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    deletions.push(ack.seq);
+  };
+  const userDeleted = (userId: string) =>
+    buildEnvelope(UserDeleted, { subject: userId, aggregateVersion: 1, data: { userId } });
+
+  const call = async (
+    userId: string,
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<Response> =>
+    fetch(`${base}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${await userToken(userId)}`,
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+
   const eligibility = (userId: string, token?: string): Promise<Response> =>
     fetch(`${internalBase}/internal/users/${userId}/eligibility`, {
       headers: token ? { authorization: `Bearer ${token}` } : {},
@@ -183,16 +227,13 @@ export async function startProfile(dbName: string) {
     );
 
   async function stop(): Promise<void> {
+    await purges.stop();
     await relay.stop();
     await app.stop();
     await nc.drain();
     await db.$disconnect();
-    const admin = await connect({
-      servers: env('NATS_URL'),
-      user: 'admin',
-      pass: env('NATS_ADMIN_PASSWORD'),
-    });
-    const jsm = await jetstreamManager(admin);
+    await jsm.consumers.delete('AUTH', durable);
+    for (const seq of deletions) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
     for (const [stream, seq] of published) {
       await jsm.streams.deleteMessage(stream, seq).catch(() => false);
     }
@@ -206,6 +247,10 @@ export async function startProfile(dbName: string) {
     dbName,
     logs,
     submit,
+    call,
+    userToken,
+    deleted,
+    userDeleted,
     eligibility,
     serviceToken,
     events,

@@ -1,4 +1,4 @@
-import { EmailRequested, SessionRevoked } from './auth-events.js';
+import { EmailRequested, SessionRevoked, UserDeleted } from './auth-events.js';
 import {
   AssessmentCompleted,
   AssessmentSummary,
@@ -42,7 +42,10 @@ const own = (service: ServiceName): ServicePolicy => ({
 
 export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   auth: own('auth'),
-  profile: own('profile'),
+  profile: {
+    ...own('profile'),
+    consume: [{ stream: 'AUTH', filter: UserDeleted.type, durable: 'profile-user-deleted' }],
+  },
   groups: {
     ...own('groups'),
     consume: [

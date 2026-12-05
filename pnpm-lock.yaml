@@ -186,6 +186,8 @@ importers:
 
   src/packages/crypto: {}
 
+  src/packages/matching: {}
+
   src/packages/service-kit:
     dependencies:
       '@fastify/otel':

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { categoryProbabilities, estimateTheta } from '../src/grm.js';
+import { categoryProbabilities, estimateTheta, itemInformation } from '../src/grm.js';
 import type { Response } from '../src/types.js';
 
 const b = [-1, 0, 1];
@@ -30,4 +30,25 @@ test('more items shrink the standard error', () => {
 test('no responses give the prior and an impossible answer gives the fallback', () => {
   expect(estimateTheta([]).theta).toBeCloseTo(0, 12);
   expect(estimateTheta(answers(9, 1))).toEqual({ theta: 0, se: 1 });
+});
+
+// Reference values computed by running the old client grm.ts once in a scratch script.
+test('information and estimates match the reference engine', () => {
+  expect(itemInformation(0, 2, [0])).toBe(1);
+  expect(itemInformation(0.5, 1.5, [-1, 0.2, 1.3])).toBeCloseTo(0.680103557718007, 12);
+  expect(itemInformation(0.5, 1.5, [-0.5, 0.5])).toBeCloseTo(0.6276754014380491, 12);
+  const top = estimateTheta(answers(3, 3));
+  expect(top.theta).toBeCloseTo(1.629192271234898, 10);
+  expect(top.se).toBeCloseTo(0.5951018612940254, 10);
+  const ladder = estimateTheta(
+    [0, 1, 2, 3].map((value, i) => ({ itemId: `l${i}`, a: 2, b, value })),
+  );
+  expect(ladder.theta).toBeCloseTo(0, 10);
+  expect(ladder.se).toBeCloseTo(0.47028845666658997, 10);
+  const mixed = estimateTheta([
+    { itemId: 'y', a: 1.2, b: [-0.5, 0.8], value: 2 },
+    { itemId: 'z', a: 2, b, value: 1 },
+  ]);
+  expect(mixed.theta).toBeCloseTo(0.07767538402552336, 10);
+  expect(mixed.se).toBeCloseTo(0.6386753007537233, 10);
 });

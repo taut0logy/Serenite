@@ -31,3 +31,18 @@ test('selectNext falls back to the same tag and returns null when exhausted', ()
     ),
   ).toBeNull();
 });
+
+test('ranking mixes discrimination, category counts and spreads', () => {
+  const mixed: Item[] = [
+    { id: 'wide', a: 1.5, b: [-2, 0, 2] },
+    { id: 'tight', a: 1.5, b: [-0.3, 0, 0.3] },
+    { id: 'binary', a: 2, b: [0] },
+    { id: 'flat', a: 0.5, b: [0, 1] },
+  ];
+  const order = [...mixed].sort(
+    (p, q) => itemInformation(0, q.a, q.b) - itemInformation(0, p.a, p.b),
+  );
+  expect(order.map((i) => i.id)).toEqual(['binary', 'tight', 'wide', 'flat']);
+  expect(selectNext(mixed, [], 0, () => 0)!.id).toBe('binary');
+  expect(selectNext(mixed, [], 0, () => 0.999, 2)!.id).toBe('tight');
+});

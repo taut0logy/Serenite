@@ -5,6 +5,6 @@ export function changeVerdict(
 ): 'improved' | 'worsened' | 'stable' {
   if (previous === null || current === null) return 'stable';
   const delta = current - previous;
-  if (delta < -band) return 'improved';
-  return delta > band ? 'worsened' : 'stable';
+  if (delta <= -band) return 'improved';
+  return delta >= band ? 'worsened' : 'stable';
 }

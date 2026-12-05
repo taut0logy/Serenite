@@ -22,3 +22,16 @@ test('nextItem serves forced items first, then stops by rule', () => {
   expect(nextItem(bank, done.slice(0, 3), policy, () => 0)).not.toBeNull();
   expect(nextItem(bank, [...done, answer('q3')], policy, () => 0)).toBeNull();
 });
+
+test('nextItem stops on standard error before maxItems', () => {
+  const loose: StopPolicy = { targetSe: 0.9, minItems: 1, maxItems: 8 };
+  const done = [answer('f'), answer('q0')];
+  expect(nextItem(bank, done.slice(0, 1), loose, () => 0)).not.toBeNull();
+  expect(nextItem(bank, done, loose, () => 0)).toBeNull();
+});
+
+test('nextItem counts only non-forced bank items toward the limits', () => {
+  const tight: StopPolicy = { targetSe: 0.0001, minItems: 1, maxItems: 2 };
+  const stray = [answer('f'), answer('gone'), answer('q0')];
+  expect(nextItem(bank, stray, tight, () => 0)).not.toBeNull();
+});

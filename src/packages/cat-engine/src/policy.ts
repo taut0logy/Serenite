@@ -17,8 +17,8 @@ export function nextItem(
   const done = new Set(ids);
   const forced = bank.find((item) => item.forced && !done.has(item.id));
   if (forced) return forced;
-  const forcedIds = new Set(bank.filter((item) => item.forced).map((item) => item.id));
-  const adaptiveCount = ids.filter((id) => !forcedIds.has(id)).length;
+  const adaptiveIds = new Set(bank.filter((item) => !item.forced).map((item) => item.id));
+  const adaptiveCount = ids.filter((id) => adaptiveIds.has(id)).length;
   const { theta, se } = estimateTheta(responses);
   return shouldStop(policy, adaptiveCount, se) ? null : selectNext(bank, ids, theta, rng);
 }

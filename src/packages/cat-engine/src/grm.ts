@@ -16,15 +16,15 @@ export function categoryProbabilities(theta: number, a: number, b: readonly numb
 
 export function itemInformation(theta: number, a: number, b: readonly number[]): number {
   const star = cumulative(theta, a, b);
-  let info = 0;
+  let total = 0;
   for (let k = 0; k <= b.length; k++) {
     const hi = star[k]!;
     const lo = star[k + 1]!;
     const p = hi - lo;
     if (p <= Number.EPSILON) continue;
-    info += (a * a * (hi * (1 - hi) - lo * (1 - lo))) ** 2 / p;
+    total += (hi * (1 - hi) - lo * (1 - lo)) ** 2 / p;
   }
-  return info;
+  return a * a * total;
 }
 
 export function estimateTheta(responses: readonly Response[]): Estimate {

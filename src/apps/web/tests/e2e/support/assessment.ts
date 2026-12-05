@@ -25,7 +25,12 @@ export async function rankPriorities(page: Page) {
 type Stop = 'finish' | 'priorities' | 'crisis';
 
 // Answers with the first (or last) option until the stop condition shows.
-export async function answerUntil(page: Page, pick: 'first' | 'last', stop: Stop = 'finish') {
+// 'varied' alternates first and last and pauses, so the sitting passes the quality filter.
+export async function answerUntil(
+  page: Page,
+  pick: 'first' | 'last' | 'varied',
+  stop: Stop = 'finish',
+) {
   const stops = {
     finish: finishTitle(page),
     priorities: prioritiesTitle(page),
@@ -33,7 +38,12 @@ export async function answerUntil(page: Page, pick: 'first' | 'last', stop: Stop
   };
   for (let i = 0; i < 150; i++) {
     await expect(
-      options(page).first().or(finishTitle(page)).or(prioritiesTitle(page)).or(crisisPanel(page)),
+      options(page)
+        .first()
+        .or(finishTitle(page))
+        .or(prioritiesTitle(page))
+        .or(crisisPanel(page))
+        .first(),
     ).toBeVisible();
     if (await stops[stop].isVisible()) return;
     if (await crisisPanel(page).isVisible()) {
@@ -42,7 +52,11 @@ export async function answerUntil(page: Page, pick: 'first' | 'last', stop: Stop
     }
     if (await finishTitle(page).isVisible()) return;
     if (await prioritiesTitle(page).isVisible()) await rankPriorities(page);
-    else await (pick === 'first' ? options(page).first() : options(page).last()).click();
+    else {
+      const last = pick === 'last' || (pick === 'varied' && i % 2 === 1);
+      if (pick === 'varied') await page.waitForTimeout(850);
+      await (last ? options(page).last() : options(page).first()).click();
+    }
   }
   throw new Error('assessment did not reach the stop condition');
 }

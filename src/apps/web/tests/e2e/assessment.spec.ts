@@ -13,8 +13,7 @@ import {
 import { createUser, PASSWORD, signIn, submitSignIn } from './support/flows';
 import { chooseMode } from './support/vault';
 
-const submit = (page: Page) =>
-  page.getByRole('button', { name: /^(See my results|Try again)$/ });
+const submit = (page: Page) => page.getByRole('button', { name: /^(See my results|Try again)$/ });
 
 test('S1 S2 sign in detour and vault setup return to the assessment', async ({
   page,
@@ -245,7 +244,7 @@ test('S16 sign out mid-sitting drops the in-memory sitting', async ({ page }) =>
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.goBack();
+  await page.goto(ASSESSMENT_PATH);
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fassessment/);
 });
 

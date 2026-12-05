@@ -35,7 +35,7 @@ export function HistoryList({
             <time dateTime={item.completedAt}>
               {format.dateTime(new Date(item.completedAt), { dateStyle: 'long' })}
             </time>
-            <BandBadge band={item.overallSeverity} />
+            {!item.riskEscalated && <BandBadge band={item.overallSeverity} />}
           </li>
         ))}
       </ul>

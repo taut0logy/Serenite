@@ -83,6 +83,7 @@ test('R6 due state after aging the assessment through the profile database', asy
 test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failing PUT reverts the toggle', async ({
   page,
 }) => {
+  test.setTimeout(300_000);
   await registerAndSignIn(page, 'r7');
   await expect(page.getByText('Sharing is off.')).toBeVisible();
   await page.getByRole('button', { name: 'Read and turn on' }).click();
@@ -98,7 +99,7 @@ test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failin
   await page.goto('/assessment');
   await chooseMode(page, 'Keep it simple');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await answerUntil(page, 'first');
+  await answerUntil(page, 'varied');
   await page.getByRole('button', { name: 'See my results' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   await expect.poll(contributorCount).toBe(before + 1);

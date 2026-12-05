@@ -482,18 +482,14 @@
       "social": "Connection with others",
       "selfWorth": "How you see yourself"
     },
-    "level": {
-      "low": "Low",
-      "typical": "In the usual range",
-      "elevated": "A bit higher",
-      "high": "Higher"
-    },
     "comparison": {
       "title": "Since your last check-in",
       "needTwo": "Once you have completed two check-ins, you will see how things have changed here.",
       "improved": "Feeling better",
       "stable": "About the same",
-      "worsened": "A bit harder"
+      "worsened": "A bit harder",
+      "loadFailed": "We could not load the comparison.",
+      "retry": "Try again"
     },
     "history": {
       "title": "Past check-ins",
@@ -540,6 +536,8 @@
       "understand": "I have read this and I want to share my answers",
       "cancel": "Cancel",
       "turnOn": "Turn on sharing"
-    }
+    },
+    "barNote": "A longer bar means this came up more in your answers.",
+    "neutral": "Thank you for answering. Your answers suggest you may be going through a hard time, so support comes first."
   }
 }

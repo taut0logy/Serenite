@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { domainLevel, dueState } from '../src/features/assessment/results-model';
+import { barFraction, dueState } from '../src/features/assessment/results-model';
 
-test('domainLevel clamps the bar and labels by range', () => {
-  expect(domainLevel(-9)).toEqual({ fraction: 0, level: 'low' });
-  expect(domainLevel(0)).toEqual({ fraction: 0.5, level: 'typical' });
-  expect(domainLevel(1)).toMatchObject({ level: 'elevated' });
-  expect(domainLevel(9)).toEqual({ fraction: 1, level: 'high' });
+test('barFraction is a clamped linear map', () => {
+  expect(barFraction(-9)).toBe(0);
+  expect(barFraction(0)).toBe(0.5);
+  expect(barFraction(1.5)).toBe(0.75);
+  expect(barFraction(9)).toBe(1);
 });
 
 test('dueState separates none, due, soon and later', () => {

@@ -34,6 +34,9 @@ test('R1 R2 results after a sitting and the empty state before one', async ({ pa
   await expect(page.getByRole('heading', { name: /^Your latest check-in/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Since your last check-in' })).toBeVisible();
   await expect(page.getByText(/Once you have completed two check-ins/)).toBeVisible();
+  await expect(
+    page.getByText('A longer bar means this came up more in your answers.'),
+  ).toBeVisible();
   await expect(page.getByText(/theta|\d\.\d\d/)).toHaveCount(0);
   await noHorizontalScroll(page);
 });
@@ -57,6 +60,12 @@ test('R5 an escalated result shows resources', async ({ page }) => {
   await page.goto(RESULTS);
   await expect(page.getByRole('heading', { name: 'Support is available right now' })).toBeVisible();
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.getByText('Doing well')).toHaveCount(0);
+  const notice = await page
+    .getByRole('heading', { name: 'Support is available right now' })
+    .boundingBox();
+  const latest = await page.getByRole('heading', { name: /^Your latest check-in/ }).boundingBox();
+  expect(notice!.y).toBeLessThan(latest!.y);
   await noHorizontalScroll(page);
 });
 

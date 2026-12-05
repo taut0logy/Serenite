@@ -16,15 +16,25 @@ export function useResults() {
   const [moreError, setMoreError] = useState<unknown>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  const [comparisonFailed, setComparisonFailed] = useState(false);
   const busy = useRef(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const [page, compared] = await Promise.all([loadHistory(), loadComparison()]);
+      const compared = loadComparison().then(
+        (c) => c.domains,
+        (cause) => {
+          redirectIfUnauthorized(cause);
+          setComparisonFailed(true);
+          return null;
+        },
+      );
+      setComparisonFailed(false);
+      const page = await loadHistory();
       setItems(page.items);
       setCursor(page.nextCursor);
-      setComparison(compared.domains);
+      setComparison(await compared);
       setStatus('ready');
     } catch (cause) {
       redirectIfUnauthorized(cause);
@@ -60,6 +70,7 @@ export function useResults() {
     failure,
     items,
     comparison,
+    comparisonFailed,
     hasMore: cursor !== null,
     loadingMore,
     moreError,

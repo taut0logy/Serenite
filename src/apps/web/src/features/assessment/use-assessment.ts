@@ -18,6 +18,7 @@ import {
 } from './profile-api';
 import { answerFreeText as sendFreeText } from './free-text';
 import { contribute } from './contribute';
+import { rejectsBody } from './problem-message';
 import { loadConsent, postContribution } from './results-api';
 import { buildPending, runSubmit } from './submit-sitting';
 

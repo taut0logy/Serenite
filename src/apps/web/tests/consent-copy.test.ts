@@ -8,30 +8,48 @@ const FORBIDDEN = [
   /cannot be traced/i,
   /encrypt/i,
   /(can|may) delete your contributions/i,
-  /বেনামী|বেনামি|এনক্রিপ্ট|অজ্ঞাতনামা/,
+  /বেনামী|বেনামি|এনক্রিপ্ট|অজ্ঞাত|শনাক্ত করা যাবে না|খুঁজে পাওয়া যাবে না/,
 ];
 
-const text = (c: typeof en.results.consent) =>
-  [c.description, c.offNote, c.intro, ...Object.values(c.points), c.understand].join('\n');
+const strings = (c: typeof en.results.consent) => [
+  ...Object.values(c).filter((v): v is string => typeof v === 'string'),
+  ...Object.values(c.points),
+];
+
+// One distinctive phrase per required disclosure; dropping a point fails its language.
+const REQUIRED = {
+  en: {
+    noAccountId: /without your account id/,
+    plain: /plain item answers, with the date and how long each answer took/,
+    match: /full access to our database could match/,
+    logs: /logs record your IP address and the time/,
+    withdraw: /stop sending future answers\. We cannot take back/,
+    keep: /not deleted when you delete your account/,
+    confirm: /confirm below/,
+  },
+  bn: {
+    noAccountId: /অ্যাকাউন্ট আইডি ছাড়াই/,
+    plain: /পড়ার মতো প্রশ্নভিত্তিক উত্তর.*তারিখ.*কত সময় লেগেছে/,
+    match: /পূর্ণ প্রবেশাধিকার.*মেলাতে পারেন/,
+    logs: /লগে.*আইপি ঠিকানা এবং সময়/,
+    withdraw: /আর উত্তর পাঠানো হবে না.*ফেরত নেওয়া যায় না/,
+    keep: /অ্যাকাউন্ট মুছে ফেললেও.*মোছা হয় না/,
+    confirm: /নিচে নিশ্চিত করবেন/,
+  },
+} as const;
 
 test.each([
   ['en', en],
   ['bn', bn],
-])('%s consent copy makes no forbidden claim', (_, messages) => {
-  const copy = text(messages.results.consent);
+] as const)('%s consent copy makes no forbidden claim', (_, messages) => {
+  const copy = strings(messages.results.consent).join('\n');
   expect(FORBIDDEN.filter((re) => re.test(copy))).toEqual([]);
 });
 
-test('en consent copy carries every required disclosure', () => {
-  const copy = text(en.results.consent);
-  for (const re of [
-    /without your account id/,
-    /plain item answers, with the date and how long/,
-    /full access to our database could match/,
-    /logs record your IP address and the time/,
-    /stop sending future answers\. We cannot take back/,
-    /not deleted when you delete your account/,
-    /confirm below/,
-  ])
-    expect(copy).toMatch(re);
+test.each([
+  ['en', en],
+  ['bn', bn],
+] as const)('%s consent points carry every required disclosure', (lang, messages) => {
+  const points = messages.results.consent.points as Record<string, string>;
+  for (const [key, re] of Object.entries(REQUIRED[lang])) expect(points[key]).toMatch(re);
 });

@@ -64,7 +64,12 @@ export function ConsentSection() {
       {consented !== null && (
         <>
           <p role="status">{consented ? t('on') : t('off')}</p>
-          {consented && <p className="text-sm text-muted-foreground">{t('offNote')}</p>}
+          {consented && (
+            <>
+              <p className="text-sm text-muted-foreground">{t('offNote')}</p>
+              <p className="text-sm text-muted-foreground">{t('points.keep')}</p>
+            </>
+          )}
           <div role="alert">
             {saveError != null && (
               <Alert variant="destructive">

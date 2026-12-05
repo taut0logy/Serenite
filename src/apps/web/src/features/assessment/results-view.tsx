@@ -44,6 +44,7 @@ export function ResultsView() {
       )}
       {results.status === 'ready' && latest && (
         <>
+          {escalated && <RiskSupportNotice />}
           <section className="grid gap-4" aria-labelledby="latest-title">
             <h2 id="latest-title" className="text-lg font-semibold">
               {t('latest', {
@@ -51,17 +52,26 @@ export function ResultsView() {
               })}
             </h2>
             <div className="grid gap-2">
-              <div>
-                <BandBadge band={latest.overallSeverity} />
-              </div>
-              <p>{t(`band.${latest.overallSeverity}.body`)}</p>
+              {escalated ? (
+                <p>{t('neutral')}</p>
+              ) : (
+                <>
+                  <div>
+                    <BandBadge band={latest.overallSeverity} />
+                  </div>
+                  <p>{t(`band.${latest.overallSeverity}.body`)}</p>
+                </>
+              )}
               {latest.qualityFlagged && <p className="text-muted-foreground">{t('quality')}</p>}
             </div>
             <DomainBars thetas={latest.thetas} />
             <p className="text-sm text-muted-foreground">{t('notDiagnosis')}</p>
           </section>
-          {escalated && <RiskSupportNotice />}
-          <ComparisonList domains={results.comparison} />
+          <ComparisonList
+            domains={results.comparison}
+            failed={results.comparisonFailed}
+            onRetry={() => void results.load()}
+          />
           <HistoryList
             items={results.items}
             hasMore={results.hasMore}

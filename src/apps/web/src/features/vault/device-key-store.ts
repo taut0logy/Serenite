@@ -29,8 +29,15 @@ async function run<T>(
 ): Promise<T> {
   const db = await openDb();
   return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
-    const request = use(tx.objectStore(STORE));
+    let tx: IDBTransaction;
+    let request: IDBRequest;
+    try {
+      tx = db.transaction(STORE, mode);
+      request = use(tx.objectStore(STORE));
+    } catch (error) {
+      db.close();
+      return reject(error instanceof Error ? error : new Error('indexedDB transaction failed'));
+    }
     tx.oncomplete = () => {
       db.close();
       resolve(request.result as T);
@@ -92,5 +99,7 @@ export function clearAllDeviceKeys(): Promise<void> {
     const request = indexedDB.deleteDatabase(DB);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error('indexedDB delete failed'));
+    // Another tab still holds a connection: report it, the delete finishes once it closes.
+    request.onblocked = () => reject(new Error('indexedDB delete blocked'));
   });
 }

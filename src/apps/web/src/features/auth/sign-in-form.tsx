@@ -21,6 +21,7 @@ import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
 import { useNext } from './use-next';
 import { useProblemMessage } from './use-problem-message';
+import { markSigningOut } from './unauthorized';
 
 export function SignInForm() {
   const t = useTranslations('auth.signIn');
@@ -40,6 +41,7 @@ export function SignInForm() {
 
   const onSubmit = async (values: SignInValues) => {
     setUnverified(null);
+    markSigningOut(false);
     const { data, error: failure } = await settle(() => authClient.signIn.email(values));
     if (failure) {
       if (problemKey(failure) === 'email_not_verified') setUnverified(values.email);

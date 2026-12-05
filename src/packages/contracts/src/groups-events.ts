@@ -17,7 +17,7 @@ export const GroupChanged = groups(
     seed: z.record(z.string(), z.number()),
     minBand: band,
     maxBand: band,
-    capacity: z.number().int(),
+    capacity: z.number().int().min(3).max(12),
     facilitatorId: z.string().nullable(),
     facilitatorMissingSince: at.nullable(),
   }),

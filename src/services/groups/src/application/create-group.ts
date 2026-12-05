@@ -3,8 +3,11 @@ import { groupChanged } from './group-changed.js';
 import { toViews, type GroupView } from './group-view.js';
 import { GroupError, type GroupDeps, type GroupFields } from './ports.js';
 
-export const assertBandRange = ({ minBand, maxBand }: GroupFields): void => {
-  if (BANDS.indexOf(maxBand) < BANDS.indexOf(minBand)) throw new GroupError('request.invalid');
+export const assertValid = ({ minBand, maxBand, capacity }: GroupFields): void => {
+  const bands = BANDS.indexOf(maxBand) >= BANDS.indexOf(minBand);
+  if (!bands || !Number.isInteger(capacity) || capacity < 3 || capacity > 12) {
+    throw new GroupError('request.invalid');
+  }
 };
 
 export async function createGroup(
@@ -13,7 +16,7 @@ export async function createGroup(
 ): Promise<GroupView> {
   const { schedule, ...fields } = input;
   if (schedule !== null) throw new GroupError('group.invalid_schedule');
-  assertBandRange(fields);
+  assertValid(fields);
   const group = {
     ...fields,
     id: deps.newId(),

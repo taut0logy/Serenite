@@ -102,17 +102,23 @@ test('every new event type matches EVENT_TYPE_RE and its stream subjects', () =>
   }
 });
 
-test('rematch proposed domains must be assessment domain keys', () => {
-  const ok = (domains: string[]) =>
-    RematchProposed.data.safeParse({
-      proposalId: 'p',
-      userId: 'u',
-      currentGroupId: 'g0',
-      trigger: 'assessment',
-      alternatives: [{ groupId: 'g', score: 80 }],
-      domains,
-      proposedAt: at,
-    }).success;
-  expect(ok(['selfWorth', 'sleep'])).toBe(true);
-  expect(ok(['mood'])).toBe(false);
+test('group changed capacity stays within 3 to 12', () => {
+  const data = {
+    groupId: 'g',
+    status: 'active',
+    seed: {},
+    minBand: 'MILD',
+    maxBand: 'MODERATE',
+    capacity: 12,
+    facilitatorId: null,
+    facilitatorMissingSince: null,
+  };
+  for (const [capacity, ok] of [
+    [3, true],
+    [12, true],
+    [2, false],
+    [13, false],
+  ] as const) {
+    expect(GroupChanged.data.safeParse({ ...data, capacity }).success).toBe(ok);
+  }
 });

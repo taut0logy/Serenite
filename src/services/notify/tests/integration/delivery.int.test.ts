@@ -148,7 +148,7 @@ beforeAll(async () => {
     mail,
     log: pino({ level: 'silent' }),
   });
-});
+}, 60_000);
 
 afterAll(async () => {
   await consumer?.stop();

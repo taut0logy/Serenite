@@ -92,6 +92,20 @@
       "totp_already_enabled": "Two-factor authentication is already on.",
       "unauthorized": "Your session has ended. Please sign in again."
     },
+    "social": {
+      "continue": "Continue with {provider}",
+      "redirecting": "Opening the sign-in page",
+      "or": "or use your email",
+      "names": {
+        "google": "Google",
+        "github": "GitHub"
+      },
+      "errors": {
+        "linkExists": "An account with this email already exists. Sign in with your email and password instead.",
+        "cancelled": "Sign-in was cancelled. You can try again.",
+        "failed": "We could not sign you in with that provider. Please try again."
+      }
+    },
     "signUp": {
       "title": "Create your account",
       "description": "It only takes a minute.",

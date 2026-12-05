@@ -36,6 +36,7 @@ Order: Postgres and NATS up, `provision` creates streams and consumers, each `mi
 | `CLASSIFIER_BASE_URL`, `_API_KEY`, `_MODEL`      | `.env.profile`  | OpenAI-compatible free-text classifier; all empty disables it (free text is always "unclear"), https required except loopback, `gen-env.sh` never fills them   |
 | `AUTH_URL`                                       | `.env.web`      | internal URL of the auth public port, used for the server-side session check                                                                                   |
 | OAuth ids and secrets                            | `.env.auth`     | optional                                                                                                                                                       |
+| `SOCIAL_PROVIDERS`                               | `.env.web`      | `google,github` subset to show as sign-in buttons, read at runtime; set it only for providers whose ids and secrets are in `.env.auth`. Linking to an existing account is off: a matching email gets a "sign in with your password" message |
 
 State lives in `infra/.data/deploy/` (gitignored).
 

@@ -14,11 +14,15 @@ import { FormError } from './form-error';
 import { PasswordField } from './password-field';
 import { problemKey, settle } from './problem';
 import { signUpSchema, type SignUpValues } from './schemas';
+import { SocialButtons } from './social-buttons';
+import type { SocialProvider } from './social-providers';
+import { useNext } from './use-next';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
 import { useProblemMessage } from './use-problem-message';
 
-export function SignUpForm() {
+export function SignUpForm({ providers }: { providers: SocialProvider[] }) {
+  const { carry } = useNext();
   const t = useTranslations('auth.signUp');
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
@@ -33,7 +37,7 @@ export function SignUpForm() {
     const { error: failure } = await settle(() =>
       authClient.$fetch('/sign-up/email', {
         method: 'POST',
-        body: { ...values, callbackURL: '/verify-email?verified=1' },
+        body: { ...values, callbackURL: carry('/verify-email?verified=1') },
       }),
     );
     if (!failure) return;
@@ -54,7 +58,7 @@ export function SignUpForm() {
         focusTitle
         title={t('sent.title')}
         description={t('sent.description', { email: form.getValues('email') })}
-        footer={<AuthLink href="/sign-in">{common('backToSignIn')}</AuthLink>}
+        footer={<AuthLink href={carry('/sign-in')}>{common('backToSignIn')}</AuthLink>}
       >
         <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
           <MailCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -71,10 +75,11 @@ export function SignUpForm() {
       footer={
         <>
           <span className="text-muted-foreground">{t('haveAccount')}</span>
-          <AuthLink href="/sign-in">{t('signIn')}</AuthLink>
+          <AuthLink href={carry('/sign-in')}>{t('signIn')}</AuthLink>
         </>
       }
     >
+      <SocialButtons providers={providers} />
       <Form {...form}>
         <form
           method="post"

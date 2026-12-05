@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleCheckIcon } from 'lucide-react';
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -17,15 +17,18 @@ import { PasswordField } from './password-field';
 import { problemKey, settle } from './problem';
 import { ResendVerification } from './resend-verification';
 import { signInSchema, type SignInValues } from './schemas';
+import { SocialButtons } from './social-buttons';
+import { socialError, type SocialProvider } from './social-providers';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
 import { useNext } from './use-next';
 import { useProblemMessage } from './use-problem-message';
 import { markSigningOut } from './unauthorized';
 
-export function SignInForm() {
+export function SignInForm({ providers }: { providers: SocialProvider[] }) {
   const t = useTranslations('auth.signIn');
   const common = useTranslations('auth.common');
+  const socialMessage = useTranslations('auth.social');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
   const router = useRouter();
@@ -33,6 +36,7 @@ export function SignInForm() {
   const params = useSearchParams();
   const passwordReset = params.has('reset');
   const expired = params.get('expired') === '1';
+  const social = socialError(params.get('error'));
   const [unverified, setUnverified] = useState<string | null>(null);
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema(validation)),
@@ -58,16 +62,29 @@ export function SignInForm() {
       footer={
         <>
           <span className="text-muted-foreground">{t('noAccount')}</span>
-          <AuthLink href="/sign-up">{t('signUp')}</AuthLink>
+          <AuthLink href={carry('/sign-up')}>{t('signUp')}</AuthLink>
         </>
       }
     >
-      {(passwordReset || expired) && (
+      {passwordReset && (
         <Alert role="status">
           <CircleCheckIcon aria-hidden />
-          <AlertDescription>{t(passwordReset ? 'passwordReset' : 'expired')}</AlertDescription>
+          <AlertDescription>{t('passwordReset')}</AlertDescription>
         </Alert>
       )}
+      {expired && (
+        <Alert role="status">
+          <InfoIcon aria-hidden />
+          <AlertDescription>{t('expired')}</AlertDescription>
+        </Alert>
+      )}
+      {social && (
+        <Alert variant="destructive">
+          <TriangleAlertIcon aria-hidden />
+          <AlertDescription>{socialMessage(`errors.${social}`)}</AlertDescription>
+        </Alert>
+      )}
+      <SocialButtons providers={providers} />
       <Form {...form}>
         <form
           method="post"
@@ -93,7 +110,7 @@ export function SignInForm() {
           <SubmitButton label={t('submit')} pendingLabel={common('submitting')} />
         </form>
       </Form>
-      <AuthLink href="/forgot-password">{t('forgot')}</AuthLink>
+      <AuthLink href={carry('/forgot-password')}>{t('forgot')}</AuthLink>
     </AuthCard>
   );
 }

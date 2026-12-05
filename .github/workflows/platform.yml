@@ -2,10 +2,13 @@ name: platform
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*.*.*']
     paths: &paths
       - 'src/**'
       - 'infra/**'
       - '.github/workflows/platform.yml'
+      - '.dockerignore'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -65,3 +68,112 @@ jobs:
         run: $COMPOSE logs
       - if: always()
         run: $COMPOSE down -v
+
+  images:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ci
+      COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=auth
+            INTERNAL_PORT=4011
+          tags: ghcr.io/taut0logy/serenite-auth:ci
+          load: true
+          cache-from: type=gha,scope=auth
+          cache-to: type=gha,scope=auth,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=notify
+            INTERNAL_PORT=4021
+          tags: ghcr.io/taut0logy/serenite-notify:ci
+          load: true
+          cache-from: type=gha,scope=notify
+          cache-to: type=gha,scope=notify,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          tags: ghcr.io/taut0logy/serenite-web:ci
+          load: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - run: for f in postgres nats auth notify web; do cp infra/compose/.env.$f.example infra/compose/.env.$f; done
+      - run: $COMPOSE up -d --wait
+      - name: edge is serving
+        run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8081/ -o /dev/null
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @serenite/web...
+      - run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @serenite/web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            src/apps/web/playwright-report
+            src/apps/web/test-results
+          if-no-files-found: ignore
+      - if: failure()
+        run: $COMPOSE logs
+      - if: always()
+        run: $COMPOSE down -v
+
+  publish:
+    needs: images
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: auth, file: service, port: 4011 }
+          - { name: notify, file: service, port: 4021 }
+          - { name: web, file: web, port: 3000 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/taut0logy/serenite-${{ matrix.name }}
+          flavor: latest=false
+          tags: |
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/${{ matrix.file }}.Dockerfile
+          build-args: |
+            SERVICE=${{ matrix.name }}
+            INTERNAL_PORT=${{ matrix.port }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: true
+          cache-from: type=gha,scope=${{ matrix.name }}

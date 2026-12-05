@@ -52,7 +52,11 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
       return form.setError('root', { message: problem(failure) });
     }
     if (data && 'twoFactorRedirect' in data) router.push(carry('/two-factor'));
-    else router.replace(target);
+    else {
+      // guests prefetch protected links and the router caches the redirect
+      router.refresh();
+      router.replace(target);
+    }
   };
 
   return (

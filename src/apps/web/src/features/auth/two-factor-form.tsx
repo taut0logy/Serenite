@@ -39,7 +39,11 @@ export function TwoFactorForm() {
       method === 'totp' ? authClient.twoFactor.verifyTotp : authClient.twoFactor.verifyBackupCode;
     const { error } = await settle(() => verify({ code, trustDevice }));
     if (error) form.setError('root', { message: problem(error) });
-    else router.replace(target);
+    else {
+      // guests prefetch protected links and the router caches the redirect
+      router.refresh();
+      router.replace(target);
+    }
   };
 
   const switchMethod = () => {

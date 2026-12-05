@@ -24,7 +24,7 @@ on:
 
 concurrency:
   group: platform-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -110,7 +110,7 @@ jobs:
           load: true
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
-      - run: for f in postgres nats auth notify web; do cp infra/compose/.env.$f.example infra/compose/.env.$f; done
+      - run: infra/compose/gen-env.sh
       - run: $COMPOSE up -d --wait
       - name: edge is serving
         run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8081/ -o /dev/null
@@ -164,7 +164,6 @@ jobs:
           flavor: latest=false
           tags: |
             type=sha,format=short
-            type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
       - uses: docker/build-push-action@v7
         with:
@@ -177,3 +176,24 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           push: true
           cache-from: type=gha,scope=${{ matrix.name }}
+
+  latest:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          for name in auth notify web; do
+            image=ghcr.io/taut0logy/serenite-$name
+            docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
+          done

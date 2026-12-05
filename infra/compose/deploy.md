@@ -4,8 +4,11 @@
 
 ## Start
 
+The host needs the repo's `infra/` files next to the compose file: `compose/`, `nats/nats.conf`, `nats/provision.ts`, `postgres/init/` and `traefik/deploy.*.yml` are bind-mounted from there.
+
 ```
-for f in postgres nats auth notify web; do cp infra/compose/.env.$f.example infra/compose/.env.$f; done
+infra/compose/gen-env.sh
+mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/mailpit
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
@@ -15,19 +18,21 @@ Order: Postgres and NATS up, `provision` creates streams and consumers, each `mi
 
 ## Env files
 
-Copy each `.env.<name>.example` to `.env.<name>`. Example values are public. Replace every secret before the stack is reachable from anywhere but the host.
+`gen-env.sh` copies each `.env.<name>.example` to `.env.<name>` and fills every secret with a fresh random value (it refuses to overwrite an existing file). By hand: the examples ship every secret empty or as a `<NAME>` token, and auth refuses to start with an empty, short (under 32 characters) or `change-me` signing or HMAC secret or a key that is not 32 bytes of base64.
 
-| File            | Notes                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.env.postgres` | superuser and per-service role passwords, read by the init script                                                                                  |
-| `.env.nats`     | one password per NATS user; `NATS_URL` is used by `provision`                                                                                      |
-| `.env.auth`     | `DATABASE_URL`, `NATS_*`, `WEB_ORIGIN`, `BETTER_AUTH_SECRET`, `ALTCHA_HMAC_KEY`, `KEY_ENCRYPTION_KEY`, `KEY_ENCRYPTION_KEY_ID`, optional OAuth ids |
-| `.env.notify`   | `DATABASE_URL`, `NATS_*`, `SMTP_URL`, `MAIL_FROM`                                                                                                  |
-| `.env.web`      | `AUTH_URL`, the internal URL of the auth public port, used for the server-side session check                                                       |
-
-`KEY_ENCRYPTION_KEY` is 32 random bytes in base64 (`openssl rand -base64 32`). It wraps managed vault keys; losing it makes every managed vault unreadable. `KEY_ENCRYPTION_KEY_ID` labels the key and must not change until a keyring exists, since a new id makes existing managed vaults unreadable.
-
-`WEB_ORIGIN` is the public origin users reach through Traefik. Auth builds emailed links and checks origins from it.
+| Variable                                         | File            | Value                                                                                                                                                          |
+| ------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`, `PG_<SERVICE>_PASSWORD`     | `.env.postgres` | `openssl rand -hex 24`; the service password must match the password in that service's `DATABASE_URL`                                                          |
+| `NATS_ADMIN_PASSWORD`, `NATS_<SERVICE>_PASSWORD` | `.env.nats`     | `openssl rand -hex 24`; must match `NATS_PASSWORD` in that service's env file                                                                                  |
+| `BETTER_AUTH_SECRET`                             | `.env.auth`     | `openssl rand -base64 32` or longer                                                                                                                            |
+| `ALTCHA_HMAC_KEY`                                | `.env.auth`     | `openssl rand -base64 32` or longer                                                                                                                            |
+| `KEY_ENCRYPTION_KEY`                             | `.env.auth`     | `openssl rand -base64 32` (exactly 32 bytes); wraps managed vault keys, losing it makes every managed vault unreadable                                         |
+| `KEY_ENCRYPTION_KEY_ID`                          | `.env.auth`     | label for that key; do not change until a keyring exists, a new id makes existing managed vaults unreadable                                                    |
+| `WEB_ORIGIN`                                     | `.env.auth`     | public origin users reach through Traefik; base of emailed links and checked origin                                                                            |
+| `SMTP_URL`, `MAIL_FROM`                          | `.env.notify`   | the real relay in production, `smtp://mailpit:1025` with `--profile dev-mail`                                                                                  |
+| `DEV_ORIGIN`                                     | `.env.notify`   | lets notify email links over plain http for exactly this origin; set it only for local and CI stacks, leave it unset in production where `WEB_ORIGIN` is https |
+| `AUTH_URL`                                       | `.env.web`      | internal URL of the auth public port, used for the server-side session check                                                                                   |
+| OAuth ids and secrets                            | `.env.auth`     | optional                                                                                                                                                       |
 
 State lives in `infra/.data/deploy/` (gitignored).
 

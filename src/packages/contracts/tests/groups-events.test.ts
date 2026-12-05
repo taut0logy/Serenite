@@ -44,7 +44,7 @@ test('rematch proposed needs one to three alternatives with integer scores', () 
     currentGroupId: 'g0',
     trigger: 'assessment',
     alternatives,
-    domains: ['mood'],
+    domains: ['depression'],
     proposedAt: at,
   });
   const ok = (alternatives: unknown[]) =>
@@ -100,4 +100,19 @@ test('every new event type matches EVENT_TYPE_RE and its stream subjects', () =>
     const stream = STREAMS.find((s) => s.name === service.toUpperCase());
     expect(stream?.subjects).toEqual([`${service}.>`]);
   }
+});
+
+test('rematch proposed domains must be assessment domain keys', () => {
+  const ok = (domains: string[]) =>
+    RematchProposed.data.safeParse({
+      proposalId: 'p',
+      userId: 'u',
+      currentGroupId: 'g0',
+      trigger: 'assessment',
+      alternatives: [{ groupId: 'g', score: 80 }],
+      domains,
+      proposedAt: at,
+    }).success;
+  expect(ok(['selfWorth', 'sleep'])).toBe(true);
+  expect(ok(['mood'])).toBe(false);
 });

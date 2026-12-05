@@ -52,6 +52,7 @@ model SupportGroup {
   reachedFloor            Boolean     @default(false) @map("reached_floor")
   createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  memberships             Membership[]
 
   @@index([status, name, id])
   @@index([facilitatorId])
@@ -63,4 +64,25 @@ model PurgedUser {
   purgedAt DateTime @default(now()) @map("purged_at") @db.Timestamptz
 
   @@map("purged_user")
+}
+
+enum LeftReason {
+  left
+  rematched
+  group_archived
+  deleted
+
+  @@map("left_reason")
+}
+
+model Membership {
+  id         String      @id @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  userId     String      @map("user_id")
+  joinedAt   DateTime    @map("joined_at") @db.Timestamptz
+  leftAt     DateTime?   @map("left_at") @db.Timestamptz
+  leftReason LeftReason? @map("left_reason")
+  group      SupportGroup @relation(fields: [groupId], references: [id])
+
+  @@map("membership")
 }

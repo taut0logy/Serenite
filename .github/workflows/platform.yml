@@ -49,6 +49,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @serenite/assessment-banks test:paper
       - name: nats.conf is up to date
         run: |
           pnpm --filter @serenite/infra gen:nats

@@ -1,0 +1,36 @@
+Serenite adaptive assessment simulation
+==============================================================================
+parameter set     ps-2026-08-provisional-1
+respondents       500 per condition
+rng seed          20260830 (mulberry32, deterministic)
+trauma exposure   35%
+theta correlation 1, 0.6, 0.35, 0.45, 0.4, 0.55 (row 1 of 6)
+bank size         105 items
+
+STUDY 1  Trait recovery under parameter misspecification
+------------------------------------------------------------------------------
+Condition  Noise    Bias    RMSE   Pearson  Spearman  MedItems/dom  Cap%   SE
+Matched    0.0    -0.01   0.37    0.93      0.93       6.0         6.1  0.37
+Mild       0.3    -0.01   0.38    0.92      0.92       6.0         6.9  0.37
+Moderate   0.6    -0.03   0.43    0.91      0.91       6.0         5.2  0.37
+Severe     1.0    -0.01   0.47    0.88      0.88       5.0         1.9  0.36
+
+LaTeX rows for Table 3:
+Matched & 0.0 & $-0.01$ & 0.37 & 0.93 & 0.93 \\
+Mild & 0.3 & $-0.01$ & 0.38 & 0.92 & 0.92 \\
+Moderate & 0.6 & $-0.03$ & 0.43 & 0.91 & 0.91 \\
+Severe & 1.0 & $-0.01$ & 0.47 & 0.88 & 0.88 \\
+
+Median items per SITTING (all domains): 40
+Max exposure, adaptive items only:      0.570
+Distinct adaptive items ever used:      84 of 84
+
+Per domain, matched condition:
+  domain        n        bias    rmse   median items
+  depression      500   -0.00    0.28   13.0
+  anxiety         500   -0.00    0.29   11.0
+  trauma          159    0.04    0.40   9.0
+  sleep           500   -0.05    0.43   4.0
+  social          500    0.01    0.42   4.0
+  selfWorth       500    0.01    0.42   4.0
+

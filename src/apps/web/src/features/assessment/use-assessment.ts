@@ -4,7 +4,7 @@ import { createSession } from '@serenite/assessment-banks';
 import type { Bytes } from '@serenite/crypto';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
-import { initialState, reduce, submittedElsewhere } from './assessment-machine';
+import { initialState, localEscalation, reduce, submittedElsewhere } from './assessment-machine';
 import type { Draft } from './context';
 import { createDraftDriver } from './draft-driver';
 import { openDraft, sealDraft } from './draft-codec';
@@ -60,7 +60,10 @@ export function useAssessment(userId: string, key: Bytes) {
       const stored = await loadStoredDraft();
       if (!stored) {
         driver.reset(0);
-        const re = await loadReassessment().catch(() => null);
+        const re = await loadReassessment().catch((cause) => {
+          redirectIfUnauthorized(cause);
+          return null;
+        });
         setCompletedAt(re?.hasAssessment ? re.lastCompletedAt : null);
         return dispatch({ type: 'loaded', draft: null });
       }
@@ -161,7 +164,7 @@ export function useAssessment(userId: string, key: Bytes) {
       if (result.kind === 'failed') throw result.error;
       driver.stop();
       setStoredStands(rebuilt && result.riskEscalated === null);
-      dispatch({ type: 'submitted', riskEscalated: result.riskEscalated ?? session.riskDetected });
+      dispatch({ type: 'submitted', riskEscalated: result.riskEscalated ?? localEscalation(session) });
       if (result.riskEscalated !== null)
         void loadConsent().then(
           ({ consented }) => contribute(session, consented, postContribution),

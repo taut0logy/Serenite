@@ -1,10 +1,12 @@
 import {
+  deriveOutcome,
   isSafetyAnswer,
   nextStep,
   recordPriorities,
   recordResponse,
   recordRiskDisclosure,
   recordTraumaGate,
+  toSubmission,
   undoLast,
   type Priority,
   type Session,
@@ -47,9 +49,19 @@ export type Action =
   | { type: 'saveState'; saveState: SaveState }
   | { type: 'conflict' };
 
+// Server rules decide escalation; a sitting still in progress falls back to the latch.
+export function localEscalation(session: Session): boolean {
+  try {
+    const { anchors, freeTextRiskDetected } = toSubmission(session);
+    return deriveOutcome(anchors, freeTextRiskDetected).riskEscalated;
+  } catch {
+    return session.riskDetected;
+  }
+}
+
 export const submittedElsewhere = (state: State): Action => ({
   type: 'submitted',
-  riskEscalated: state.session?.riskDetected ?? false,
+  riskEscalated: state.session ? localEscalation(state.session) : false,
 });
 
 export const initialState: State = {

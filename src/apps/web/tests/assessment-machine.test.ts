@@ -1,5 +1,6 @@
 import {
   createSession,
+  BANKS,
   nextStep,
   toSubmission,
   PRIORITIES,
@@ -8,6 +9,7 @@ import {
 import { expect, test } from 'vitest';
 import {
   initialState,
+  localEscalation,
   reduce,
   submittedElsewhere,
   type Action,
@@ -15,7 +17,7 @@ import {
 } from '../src/features/assessment/assessment-machine';
 import type { Draft } from '../src/features/assessment/context';
 import { checkDraft } from '../src/features/assessment/draft-codec';
-import { rejectsBody } from '../src/features/assessment/problem-message';
+import { canStartOver, rejectsBody } from '../src/features/assessment/problem-message';
 import { answerFreeText } from '../src/features/assessment/free-text';
 
 const run = (state: State, ...actions: Action[]) => actions.reduce(reduce, state);
@@ -180,4 +182,27 @@ test('a draft of an old or malformed shape reads as unreadable', () => {
   expect(checkDraft(good)).toBe(good);
   expect(() => checkDraft({ ...good, session: { seed: 1 } } as never)).toThrow();
   expect(() => checkDraft({ sittingId: 's' } as never)).toThrow();
+});
+
+test('start over is offered only for a rejected body with no risk disclosure', () => {
+  expect(canStartOver({ status: 422 }, false)).toBe(true);
+  expect(canStartOver({ status: 422 }, true)).toBe(false);
+  expect(canStartOver({ status: 503 }, false)).toBe(false);
+  expect(canStartOver(new Error('offline'), false)).toBe(false);
+});
+
+test('local escalation covers the trauma and depression combination', () => {
+  let s = started();
+  for (let i = 0; i < 300 && s.phase === 'running'; i++) {
+    const step = nextStep(s.session as Session);
+    if (step.type === 'item') {
+      const max = BANKS[step.item.domain].find((x) => x.id === step.item.id)!.b.length;
+      s = reduce(s, { type: 'answer', value: step.item.safety ? 0 : max });
+    } else if (step.type === 'traumaGate') s = reduce(s, { type: 'gate', exposed: true });
+    else s = reduce(s, { type: 'rank', ranking: PRIORITIES });
+  }
+  const session = s.session as Session;
+  expect(session.riskDetected).toBe(false);
+  expect(localEscalation(session)).toBe(true);
+  expect(submittedElsewhere(s)).toEqual({ type: 'submitted', riskEscalated: true });
 });

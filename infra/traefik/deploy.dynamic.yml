@@ -10,19 +10,19 @@ http:
       rateLimit: { average: 120, period: 1m, burst: 60 }
   routers:
     auth-altcha:
-      rule: Method(`GET`) && (Path(`/v1/auth/altcha`) || PathPrefix(`/v1/auth/altcha/`))
+      rule: Method(`GET`) && PathRegexp(`(?i)^/v1/auth/altcha(/.*)?$`)
       priority: 300
       entryPoints: [web]
       middlewares: [rl-altcha]
       service: auth
     auth-sign-up:
-      rule: Method(`POST`) && Path(`/v1/auth/sign-up/email`)
+      rule: Method(`POST`) && PathRegexp(`(?i)^/v1/auth/sign-up/email/*$`)
       priority: 200
       entryPoints: [web]
       middlewares: [rl-sign-up]
       service: auth
     auth:
-      rule: Path(`/v1/auth`) || PathPrefix(`/v1/auth/`)
+      rule: PathRegexp(`(?i)^/v1/auth(/.*)?$`)
       priority: 100
       entryPoints: [web]
       middlewares: [rl-auth]

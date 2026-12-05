@@ -24,7 +24,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 ARG INTERNAL_PORT
 ENV NODE_ENV=production INTERNAL_PORT=${INTERNAL_PORT}
 WORKDIR /app
-COPY --from=build --chown=node:node /out ./
+COPY --from=build /out ./
+# the Prisma schema engine is written into its own package directory on first use
+RUN chown -R node:node /app/node_modules/.pnpm/@prisma+engines*/node_modules/@prisma/engines
 COPY --chmod=755 infra/docker/entrypoint.sh /entrypoint.sh
 USER node
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

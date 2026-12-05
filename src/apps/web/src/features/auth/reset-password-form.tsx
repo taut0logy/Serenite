@@ -36,10 +36,14 @@ export function ResetPasswordForm({ token: urlToken }: { token: string }) {
   const router = useRouter();
   const [expired, setExpired] = useState(false);
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has('token')) return;
-    url.searchParams.delete('token');
-    window.history.replaceState(window.history.state, '', url);
+    // Next installs its replaceState patch in its own effect, so wait a tick to go through it.
+    const timer = setTimeout(() => {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('token')) return;
+      url.searchParams.delete('token');
+      window.history.replaceState(window.history.state, '', url);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema(validation)),

@@ -4,9 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
-import { authClient } from './auth-client';
+import { requestVerification } from './request-verification';
 import { FormError } from './form-error';
-import { settle } from './problem';
 import { emailSchema, type EmailValues } from './schemas';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
@@ -23,9 +22,7 @@ export function RequestVerificationForm() {
   });
 
   const onSubmit = async ({ email }: EmailValues) => {
-    const { error } = await settle(() =>
-      authClient.sendVerificationEmail({ email, callbackURL: '/verify-email?verified=1' }),
-    );
+    const { error } = await requestVerification(email);
     if (error) form.setError('root', { message: problem(error) });
   };
 

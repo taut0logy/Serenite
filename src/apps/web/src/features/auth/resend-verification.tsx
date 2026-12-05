@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { authClient } from './auth-client';
-import { settle } from './problem';
+import { requestVerification } from './request-verification';
 import { useProblemMessage } from './use-problem-message';
 
 export function ResendVerification({ email }: { email: string }) {
@@ -17,9 +16,7 @@ export function ResendVerification({ email }: { email: string }) {
   const resend = async () => {
     setSending(true);
     setFailure(null);
-    const { error } = await settle(() =>
-      authClient.sendVerificationEmail({ email, callbackURL: '/verify-email?verified=1' }),
-    );
+    const { error } = await requestVerification(email);
     setSending(false);
     if (error) setFailure(problem(error));
     else setSent(true);

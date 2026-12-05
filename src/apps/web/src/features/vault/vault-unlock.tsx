@@ -12,7 +12,7 @@ import { PasswordField } from '@/features/auth/password-field';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { TextField } from '@/features/auth/text-field';
 import { bip39RecoveryPhrase as recovery } from './bip39-recovery-phrase';
-import { unwrapWithPassphrase, unwrapWithRecovery, type Bytes } from './crypto';
+import { unwrapWithPassphrase, unwrapWithRecovery, type Bytes } from '@serenite/crypto';
 import { saveDeviceKey } from './device-key-store';
 import { PassphraseFlow } from './passphrase-flow';
 import { unlockSchema } from './schemas';

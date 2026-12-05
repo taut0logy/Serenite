@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
-import { fromBase64Url, type Bytes } from './crypto';
+import { fromBase64Url, type Bytes } from '@serenite/crypto';
 import { loadDeviceKey } from './device-key-store';
 import { loadVault, type StoredVault } from './vault-api';
 

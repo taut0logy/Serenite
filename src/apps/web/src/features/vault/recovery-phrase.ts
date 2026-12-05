@@ -1,4 +1,4 @@
-import type { Bytes } from './crypto';
+import type { Bytes } from '@serenite/crypto';
 export const PHRASE_LENGTH = 12;
 
 export interface RecoveryPhrase {

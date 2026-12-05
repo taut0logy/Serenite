@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { ConfirmCheckbox } from '@/components/confirm-checkbox';
 import { Form } from '@/components/ui/form';
-import { generateDataKey, type Bytes } from './crypto';
+import { generateMasterKey, type Bytes } from '@serenite/crypto';
 import { PassphraseFlow } from './passphrase-flow';
 import { phraseSavedSchema } from './schemas';
 
@@ -48,7 +48,7 @@ export function VaultReset({
     <Form {...form}>
       <form
         method="post"
-        onSubmit={(e) => void form.handleSubmit(() => setDataKey(generateDataKey()))(e)}
+        onSubmit={(e) => void form.handleSubmit(() => setDataKey(generateMasterKey()))(e)}
         noValidate
         className="grid gap-4"
       >

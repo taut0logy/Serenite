@@ -2,7 +2,7 @@ import { createApiClient, type AuthPaths } from '@serenite/api-client';
 import { authClient } from '@/features/auth/auth-client';
 import { ApiProblem } from './api-problem';
 import { bearerToken } from './bearer-token';
-import type { WrappedKey } from './crypto';
+import type { WrappedKey } from '@serenite/crypto';
 
 export type StoredVault =
   AuthPaths['/v1/auth/keys']['get']['responses'][200]['content']['application/json'];

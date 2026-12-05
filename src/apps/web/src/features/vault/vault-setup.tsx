@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ReauthNotice } from '@/features/account/reauth-notice';
-import { generateDataKey, toBase64Url, type Bytes } from './crypto';
+import { generateMasterKey, toBase64Url, type Bytes } from '@serenite/crypto';
 import { PassphraseFlow } from './passphrase-flow';
 import { useVaultFailure, type VaultFailure } from './use-vault-failure';
 import { saveManagedVault } from './vault-api';
@@ -21,7 +21,7 @@ export function VaultSetup({
 }) {
   const t = useTranslations('vault');
   const failure = useVaultFailure(onStale);
-  const [dataKey] = useState(generateDataKey);
+  const [dataKey] = useState(generateMasterKey);
   const [mode, setMode] = useState<VaultMode | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<VaultFailure>(null);

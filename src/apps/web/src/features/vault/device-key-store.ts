@@ -1,4 +1,4 @@
-import type { Bytes } from './crypto';
+import type { Bytes } from '@serenite/crypto';
 import { deviceKeyIsCurrent } from './device-key-policy';
 
 const DB = 'serenite-vault';

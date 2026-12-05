@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { isFresh } from '@/features/account/is-fresh';
 import { ReauthNotice } from '@/features/account/reauth-notice';
 import { authClient } from '@/features/auth/auth-client';
-import { fromBase64Url, toBase64Url, type Bytes } from './crypto';
+import { fromBase64Url, toBase64Url, type Bytes } from '@serenite/crypto';
 import { clearDeviceKey } from './device-key-store';
 import { PassphraseFlow } from './passphrase-flow';
 import { saveManagedVault, type StoredVault } from './vault-api';

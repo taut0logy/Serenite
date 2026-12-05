@@ -2,7 +2,7 @@
 
 import { LoadingStatus } from '@/components/loading-status';
 import { useState, type ReactNode } from 'react';
-import type { Bytes } from './crypto';
+import type { Bytes } from '@serenite/crypto';
 import { VaultLoadError } from './vault-load-error';
 import { VaultSetup } from './vault-setup';
 import { VaultUnlock } from './vault-unlock';

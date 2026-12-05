@@ -1,0 +1,26 @@
+{
+  "master": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o",
+  "dataKey": "KzVjIwaJjiVqabmua7ZUcOvap2mzFiR0yhhttHjOw0I",
+  "envelopes": [
+    {
+      "context": "diary:u1:e1",
+      "plaintext": "aGVsbG8g4Kas4Ka-4KaC4Kay4Ka-",
+      "iv": "ZGtyeYCHjpWco6qx",
+      "envelope": "AWRrcnmAh46VnKOqsaP1R1wSILyFIh23AHBanuv5oDARPLqbEp0nEFU5VWcn20FQKCw"
+    },
+    {
+      "context": "assessment:u1",
+      "plaintext": "",
+      "iv": "ZWxzeoGIj5adpKuy",
+      "envelope": "AWVsc3qBiI-WnaSrslS_ki8rEhVd2uxr8hNEiUM"
+    }
+  ],
+  "wrapped": {
+    "passphrase": "café",
+    "recovery": "yM_W3eTr8vkABw4VHCMqMQ",
+    "master": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o",
+    "salt": "MjlAR05VXGNqcXh_ho2Umw",
+    "passphraseWrapped": "AZadpKuyucDHztXc4yEK9VpCd26ACGV1Kc-TVzoYnWhVkX0doXjVDQlcuLRvcgklfTFGyg9gepN4YkeCTg",
+    "recoveryWrapped": "AaqxuL_GzdTb4unw9yUB4p5_PU4f8nRtwLsMOGsA9wz-92p0J9RYKBOTlbkU8HdyroLMG9nZZ08I_PYvgw"
+  }
+}

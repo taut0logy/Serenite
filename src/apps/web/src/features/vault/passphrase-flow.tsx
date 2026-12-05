@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { wrapDataKey, type Bytes, type WrappedKey } from './crypto';
+import { wrapMasterKey, type Bytes, type WrappedKey } from '@serenite/crypto';
 import { saveDeviceKey } from './device-key-store';
 import { PassphraseForm } from './passphrase-form';
 import { PhraseConfirmForm } from './phrase-confirm-form';
@@ -40,10 +40,10 @@ export function PassphraseFlow({
         onStale={onStale}
         onSubmit={async (passphrase, remember) => {
           if (knownRecovery) {
-            return persist(await wrapDataKey(dataKey, passphrase, knownRecovery), remember);
+            return persist(await wrapMasterKey(dataKey, passphrase, knownRecovery), remember);
           }
           const words = recovery.generate();
-          const wrapped = await wrapDataKey(dataKey, passphrase, recovery.toBytes(words));
+          const wrapped = await wrapMasterKey(dataKey, passphrase, recovery.toBytes(words));
           setPending({ words, wrapped, remember });
         }}
       />

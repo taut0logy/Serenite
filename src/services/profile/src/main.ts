@@ -31,20 +31,15 @@ import {
 } from './infrastructure/openai-compatible-classifier.js';
 import { createDraftStore } from './infrastructure/draft-store.js';
 import { startUserDeletedConsumer } from './infrastructure/user-deleted-consumer.js';
+import { requiredEnv } from './infrastructure/required-env.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
-const env = (key: string): string => {
-  const value = process.env[key];
-  if (!value) throw new Error(`${key} is not set`);
-  return value;
-};
-
 const log = createLogger({ service: 'profile', level: process.env['LOG_LEVEL'] ?? 'info' });
-const db = createPrisma(env('DATABASE_URL'));
+const db = createPrisma(requiredEnv(process.env, 'DATABASE_URL'));
 const nats = connectNats({
-  servers: env('NATS_URL'),
+  servers: requiredEnv(process.env, 'NATS_URL'),
   user: 'profile',
-  pass: env('NATS_PASSWORD'),
+  pass: requiredEnv(process.env, 'NATS_PASSWORD'),
   service: 'profile',
 });
 const denylist = new SessionDenylist();
@@ -65,7 +60,7 @@ const app = await createService({
 userAuth(
   app.public,
   createUserTokenVerifier({
-    keys: createRemoteJWKSet(new URL(env('AUTH_JWKS_URL'))),
+    keys: createRemoteJWKSet(new URL(requiredEnv(process.env, 'AUTH_JWKS_URL'))),
     denylist,
   }),
 );

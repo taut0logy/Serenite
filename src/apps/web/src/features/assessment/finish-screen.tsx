@@ -10,6 +10,7 @@ import { CrisisResources } from './crisis-resources';
 export function FinishScreen({
   submitting,
   failure,
+  canStartOver,
   escalated,
   done,
   canUndo,
@@ -20,6 +21,7 @@ export function FinishScreen({
 }: {
   submitting: boolean;
   failure: { error: unknown } | null;
+  canStartOver: boolean;
   escalated: boolean;
   done: boolean;
   canUndo: boolean;
@@ -73,7 +75,7 @@ export function FinishScreen({
             {t('undo')}
           </Button>
         )}
-        {failure && (
+        {failure && canStartOver && (
           <Button variant="outline" disabled={submitting} onClick={onStartOver}>
             {t('startOver')}
           </Button>

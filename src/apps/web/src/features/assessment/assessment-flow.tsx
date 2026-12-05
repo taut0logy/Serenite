@@ -9,6 +9,7 @@ import { ConflictDialog } from './conflict-dialog';
 import { CrisisPanel } from './crisis-panel';
 import { FinishScreen } from './finish-screen';
 import { ItemScreen } from './item-screen';
+import { canStartOver } from './problem-message';
 import { PrioritiesRanking } from './priorities-ranking';
 import { ResumeCard } from './resume-card';
 import { SaveStatus } from './save-status';
@@ -82,6 +83,7 @@ export function AssessmentFlow({ userId, vaultKey }: { userId: string; vaultKey:
         <FinishScreen
           submitting={state.phase === 'submitting'}
           failure={state.submitFailed ? { error: a.error } : null}
+          canStartOver={canStartOver(a.error, !!session?.riskDetected)}
           escalated={state.riskEscalated}
           done={state.phase === 'done'}
           canUndo={canUndo}

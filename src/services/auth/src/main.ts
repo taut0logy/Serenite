@@ -46,7 +46,7 @@ const nats = connectNats({
 const denylist = new SessionDenylist();
 const clock = () => new Date();
 const altcha = createAltcha(db, secrets.ALTCHA_HMAC_KEY);
-const sealer = createAesKeySealer(env('KEY_ENCRYPTION_KEY_ID'), env('KEY_ENCRYPTION_KEY'));
+const sealer = createAesKeySealer(env('KEY_ENCRYPTION_KEY_ID'), secrets.KEY_ENCRYPTION_KEY);
 const auth = createAuth({
   db,
   clock,
@@ -58,6 +58,7 @@ const auth = createAuth({
   },
 });
 
+await ensureKitSchema(db);
 const app = await createService({
   name: 'auth',
   publicPort: PUBLIC_PORT,
@@ -87,7 +88,6 @@ registerHttp(app.public, {
   },
 });
 await app.start();
-await ensureKitSchema(db);
 
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });

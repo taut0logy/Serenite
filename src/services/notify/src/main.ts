@@ -29,6 +29,7 @@ const nats = connectNats({
 });
 let consumerReady: ReadinessCheck = () => Promise.resolve(false);
 
+await ensureKitSchema(db);
 const app = await createService({
   name: 'notify',
   publicPort: 4020,
@@ -37,7 +38,6 @@ const app = await createService({
   readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
 });
 await app.start();
-await ensureKitSchema(db);
 
 const nc = await nats;
 const consumer = await startAuthEmailConsumer({

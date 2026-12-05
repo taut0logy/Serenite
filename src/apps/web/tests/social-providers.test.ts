@@ -14,6 +14,7 @@ test.each([
 
 test.each([
   [null, null],
+  ['account_not_linked', 'linkExists'],
   ['unable_to_link_account', 'linkExists'],
   ['access_denied', 'cancelled'],
   ['state_mismatch', 'failed'],

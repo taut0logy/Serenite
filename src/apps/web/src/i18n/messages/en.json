@@ -282,7 +282,7 @@
       "confirm": "I understand this cannot be undone",
       "passwordPrompt": "Enter your password to delete your account.",
       "submit": "Delete account",
-      "wipeFailed": "Your account is deleted, but this browser could not clear its saved key."
+      "wipeFailed": "Your account is deleted, but this browser could not clear its saved key yet. It is cleared once your other tabs of this site are closed."
     },
     "retry": "Try again",
     "checkFailed": "Could not check how you sign in."

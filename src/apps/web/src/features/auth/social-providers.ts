@@ -14,7 +14,7 @@ export type SocialError = 'linkExists' | 'cancelled' | 'failed';
 export const socialError = (code: string | null): SocialError | null =>
   code === null
     ? null
-    : code === 'unable_to_link_account'
+    : code === 'account_not_linked' || code === 'unable_to_link_account'
       ? 'linkExists'
       : code === 'access_denied'
         ? 'cancelled'

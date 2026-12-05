@@ -214,7 +214,7 @@ test('A3 a service rejecting the bearer under a valid cookie ends the session wi
 test('A8 provider errors return to sign-in with a message and next intact; no providers, no buttons', async ({
   page,
 }) => {
-  await page.goto(`/sign-in?error=unable_to_link_account&next=${encodeURIComponent(PRIVATE_PATH)}`);
+  await page.goto(`/sign-in?error=account_not_linked&next=${encodeURIComponent(PRIVATE_PATH)}`);
   await expect(page.getByText('An account with this email already exists')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
     'href',

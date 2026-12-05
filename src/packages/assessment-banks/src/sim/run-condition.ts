@@ -26,6 +26,8 @@ export interface ConditionResult {
   maxExposure: number;
   adaptivePoolUsed: number;
   perDomain: DomainResult[];
+  vectorsHat: number[][];
+  vectorsTrue: number[][];
 }
 
 interface Column {
@@ -53,12 +55,15 @@ export function runCondition(
   const itemsTotal: number[] = [];
   const exposure = new Map<string, number>();
   let capHits = 0;
+  const vectorsHat: number[][] = [];
+  const vectorsTrue: number[][] = [];
 
   for (let n = 0; n < respondents; n++) {
     const z = DOMAINS.map(() => normal());
     const theta = chol.map((row) => row.reduce((s, v, k) => s + v * z[k]!, 0));
     const exposed = main() < TRAUMA_EXPOSURE_RATE;
     let total = 0;
+    const hatRow = DOMAINS.map(() => 0);
 
     DOMAINS.forEach((domain, di) => {
       if (domain === 'trauma' && !exposed) return;
@@ -77,6 +82,7 @@ export function runCondition(
       const adaptive = responses.filter((r) => !bank.find((b) => b.id === r.itemId)!.forced).length;
       if (adaptive >= 8) capHits++;
       const col = cols[domain];
+      hatRow[di] = est.theta;
       col.truth.push(theta[di]!);
       col.hat.push(est.theta);
       col.items.push(responses.length);
@@ -84,6 +90,8 @@ export function runCondition(
       total += responses.length;
     });
     itemsTotal.push(total);
+    vectorsHat.push(hatRow);
+    vectorsTrue.push(theta);
   }
 
   const truth = DOMAINS.flatMap((d) => cols[d].truth);
@@ -117,5 +125,7 @@ export function runCondition(
         median: quantile(c.items, 0.5),
       };
     }),
+    vectorsHat,
+    vectorsTrue,
   };
 }

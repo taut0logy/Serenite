@@ -173,6 +173,10 @@ importers:
       '@serenite/cat-engine':
         specifier: workspace:*
         version: link:../cat-engine
+    devDependencies:
+      '@serenite/matching':
+        specifier: workspace:*
+        version: link:../matching
 
   src/packages/cat-engine: {}
 

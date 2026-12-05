@@ -1,0 +1,11 @@
+STUDY 2  Matching discrimination
+------------------------------------------------------------------------------
+  seeded groups from prisma/seed-groups.ts: 19
+  distance score (shipped)           mean  24.8   sd   9.8   p5  11.0   p95  42.0
+  cosine on raw theta                mean  -0.1   sd  38.3   p5 -64.1   p95  63.6
+  cosine on shifted non-negative axes mean  96.6   sd   2.2   p5  92.2   p95  99.3
+  rank agreement with oracle ordering: rho = 0.86
+
+Note: the paper's cosine claim describes the pre-redesign matcher, whose
+axes were non-negative. Quote the shifted row for that comparison and say
+so, or quote the raw row and reword the sentence. Do not mix them.

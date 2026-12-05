@@ -50,3 +50,25 @@ test('paper agreement within Monte Carlo error', { timeout: 600_000 }, () => {
     within([g[3]!], [r[3]!], 1);
   }
 });
+
+test('Study 2 agrees with the paper', { timeout: 600_000 }, () => {
+  const part = (text: string): string[] =>
+    text.split('\n').slice(text.split('\n').findIndex((l) => l.startsWith('STUDY 2')));
+  const got = part(run());
+  const ref = part(read('./paper-study2.reference.txt'));
+  const row = (lines: string[], prefix: string): number[] =>
+    nums(lines.find((l) => l.trimStart().startsWith(prefix))!);
+  expect(row(got, 'seeded groups')).toEqual(row(ref, 'seeded groups'));
+  const rows: Array<[string, number, number]> = [
+    ['distance score', 0.5, 1.0],
+    ['cosine on raw', 1.5, 2.0],
+    ['cosine on shifted', 1.5, 2.0],
+  ];
+  for (const [prefix, meanSd, tail] of rows) {
+    const [gm, gs, g5, g95] = row(got, prefix);
+    const [rm, rs, r5, r95] = row(ref, prefix);
+    within([gm!, gs!], [rm!, rs!], meanSd);
+    within([g5!, g95!], [r5!, r95!], tail);
+  }
+  within(row(got, 'rank agreement'), row(ref, 'rank agreement'), 0.02);
+});

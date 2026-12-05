@@ -1,5 +1,10 @@
 export const mean = (xs: readonly number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
 
+export const sd = (xs: readonly number[]): number => {
+  const m = mean(xs);
+  return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1));
+};
+
 export function pearson(a: readonly number[], b: readonly number[]): number {
   const ma = mean(a);
   const mb = mean(b);

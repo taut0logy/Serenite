@@ -18,5 +18,8 @@
   },
   "dependencies": {
     "@serenite/cat-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@serenite/matching": "workspace:*"
   }
 }

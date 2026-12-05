@@ -1,0 +1,193 @@
+import { expect, test } from '@playwright/test';
+import { resetRateLimits, revokeSessions } from './support/db';
+import {
+  createUser,
+  enableTwoFactor,
+  newEmail,
+  registerAndSignIn,
+  signIn,
+  signOut,
+  signUp,
+  submitSignIn,
+} from './support/flows';
+import { mailCount, mailedLink, resetLink } from './support/mail';
+import { totp } from './support/totp';
+
+test.describe('A1 A2 A9 A15: guarded URLs and next', () => {
+  let email: string;
+  test.beforeAll(async ({ browser, baseURL }) => {
+    email = await createUser(browser, baseURL, 'a1');
+  });
+
+  for (const target of [
+    '/account?tab=2fa',
+    '/account/private-entries?next=%2Fdiary',
+    '/bn/account?tab=2fa',
+  ]) {
+    test(`A1 ${target} returns to the exact URL after sign-in`, async ({ page }) => {
+      await page.goto(target);
+      await expect(page).toHaveURL(/sign-in\?next=/);
+      await submitSignIn(page, email);
+      await expect(page).toHaveURL(target);
+    });
+  }
+
+  test('A2 stale cookie with a revoked session redirects without showing content', async ({
+    page,
+  }) => {
+    const target = '/account?tab=2fa';
+    await signIn(page, email, target);
+    await expect(page).toHaveURL(target);
+    revokeSessions(email);
+    await page.goto(target);
+    await expect(page).toHaveURL(/sign-in\?next=%2Faccount%3Ftab%3D2fa/);
+    await expect(page.getByRole('heading', { name: 'Your account' })).toHaveCount(0);
+    await submitSignIn(page, email);
+    await expect(page).toHaveURL(target);
+  });
+
+  for (const next of ['//evil.com', '/en//evil.com', '/bn/\\evil.com']) {
+    test(`A15 hostile next ${next} lands on /account`, async ({ page }) => {
+      await signIn(page, email, next);
+      await expect(page).toHaveURL(/\/account$/);
+      expect(new URL(page.url()).hostname).toBe('127.0.0.1');
+    });
+  }
+
+  test('A9 a signed-in user opening sign-in is redirected', async ({ page }) => {
+    await signIn(page, email, '/account');
+    await expect(page).toHaveURL(/\/account$/);
+    await page.goto('/sign-in?next=%2Faccount%3Ftab%3D2fa');
+    await expect(page).toHaveURL('/account?tab=2fa');
+    await page.goto('/sign-up');
+    await expect(page).toHaveURL(/\/account$/);
+  });
+
+  test('A16 sign-out clears protected access, back shows no protected content', async ({
+    page,
+  }) => {
+    await signIn(page, email, '/account');
+    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await signOut(page);
+    await expect(page).toHaveURL(/\/$/);
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Your account' })).toHaveCount(0);
+    await page.goto('/account');
+    await expect(page).toHaveURL(/sign-in\?next=%2Faccount/);
+  });
+});
+
+test('A4 sign-in with 2FA returns to next through the two-factor step', async ({ page }) => {
+  const email = await registerAndSignIn(page, 'a4');
+  const { secret, codes } = await enableTwoFactor(page);
+  await signOut(page);
+  await signIn(page, email, '/account?tab=2fa');
+  await expect(page).toHaveURL(/two-factor\?next=/);
+  await expect(page.getByRole('link', { name: 'Back to sign in' })).toBeVisible();
+  await page.locator('input[name=code]').fill('000000');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByText('That code is not right')).toBeVisible();
+  await page.locator('input[name=code]').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page).toHaveURL('/account?tab=2fa');
+
+  await signOut(page);
+  await signIn(page, email);
+  await page.getByRole('button', { name: 'Use a backup code instead' }).click();
+  await page.locator('input[name=code]').fill(codes[0] ?? '');
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page).toHaveURL(/\/account$/);
+});
+
+test('A5 A7 sign-up, verify, sign-in; duplicate sign-up shows the same confirmation', async ({
+  page,
+}) => {
+  const email = newEmail('a7');
+  await signUp(page, email);
+  await expect.poll(() => mailCount(email, /verify/i)).toBe(1);
+  await mailedLink(email, /verify/i, /https?:\/\/[^\s"<>]*verify-email[^\s"<>]*/).then((l) =>
+    page.goto(l),
+  );
+  await expect(page.getByRole('heading', { name: 'Email verified' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+  await submitSignIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+  await signOut(page);
+
+  await signUp(page, email);
+  await expect(page.getByText('we have sent a link to confirm it')).toBeVisible();
+  await expect.poll(() => mailCount(email, /already have/i)).toBe(1);
+  expect(await mailCount(email, /verify/i)).toBe(1);
+});
+
+test('A5 unverified sign-in offers a new verification link', async ({ page }) => {
+  const email = newEmail('a5');
+  await signUp(page, email);
+  await signIn(page, email);
+  await expect(page.getByText('Please verify your email address first')).toBeVisible();
+  await page.getByRole('button', { name: 'Send a new verification email' }).click();
+  await expect(page.getByText('a new link is on its way')).toBeVisible();
+  await expect.poll(() => mailCount(email, /verify/i)).toBe(2);
+});
+
+test('A6 forgot password: reset once, reused link refused, sign-in with the new password', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const email = await createUser(browser, baseURL, 'a6');
+  await page.goto('/forgot-password');
+  await page.locator('input[name=email]').fill(email);
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByText('a reset link is on its way')).toBeVisible();
+  const link = await resetLink(email);
+
+  const fresh = 'Another-long-passphrase-7';
+  await page.goto(link);
+  await expect(page).toHaveURL(/reset-password$/);
+  await page.locator('input[name=password]').fill(fresh);
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page).toHaveURL(/sign-in\?reset=1/);
+  await expect(page.getByText('Your password was changed')).toBeVisible();
+
+  await page.goto(link);
+  await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+
+  await page.goto('/sign-in');
+  await submitSignIn(page, email, fresh);
+  await expect(page).toHaveURL(/\/account$/);
+});
+
+test('A11 the sixth wrong sign-in shows the too-many-attempts message and recovers', async ({
+  page,
+}) => {
+  resetRateLimits();
+  await page.goto('/sign-in');
+  const form = page.locator('form');
+  for (let i = 0; i < 6; i++) {
+    await form.locator('input[name=email]').fill('nobody@example.com');
+    await form.locator('input[name=password]').fill('wrong-password-123');
+    await form.locator('button[type=submit]').click();
+    await expect(form.locator('button[type=submit]')).toBeEnabled();
+  }
+  await expect(page.locator('[data-slot=alert]')).toContainText('Too many attempts');
+  await expect(form.locator('button[type=submit]')).toBeEnabled();
+  resetRateLimits();
+});
+
+test('A10 a tampered verify link shows the new-link form', async ({ page }) => {
+  await page.goto('/verify-email?error=INVALID_TOKEN');
+  await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+  await expect(page.locator('input[name=email]')).toBeVisible();
+});
+
+test('A3 a session that dies mid-use sends the user to sign-in and back', async ({ page }) => {
+  const email = await registerAndSignIn(page, 'a3');
+  await page.locator('input[name=name]').fill('Changed');
+  revokeSessions(email);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page).toHaveURL(/sign-in\?next=%2Faccount&expired=1/);
+  await expect(page.getByText('Your session has ended.')).toBeVisible();
+  await submitSignIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+});

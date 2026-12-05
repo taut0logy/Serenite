@@ -6,7 +6,7 @@ export interface SqlTx {
 }
 
 export interface SqlDb extends SqlTx {
-  $transaction<R>(fn: (tx: SqlTx) => Promise<R>): Promise<R>;
+  $transaction<R>(fn: (tx: SqlTx) => Promise<R>, options?: { timeout?: number }): Promise<R>;
 }
 
 // Kept out of public so each service's Prisma schema never sees (or drops) these tables.

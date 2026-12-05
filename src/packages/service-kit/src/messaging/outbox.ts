@@ -41,31 +41,36 @@ export function startOutboxRelay(opts: {
   let stopped = false;
   let wake: (() => void) | undefined;
 
-  const cycle = (): Promise<number> =>
-    db.$transaction(async (tx) => {
-      const rows = await tx.$queryRawUnsafe<Row[]>(
-        'select id, type, envelope from kit.outbox_event where published_at is null order by created_at, id limit $1 for update skip locked',
-        batchSize,
-      );
-      let published = 0;
-      for (const row of rows) {
+  // One transaction per row, so a slow publish never holds a long transaction over the batch.
+  const publishNext = (): Promise<boolean> =>
+    db.$transaction(
+      async (tx) => {
+        const [row] = await tx.$queryRawUnsafe<Row[]>(
+          'select id, type, envelope from kit.outbox_event where published_at is null order by created_at, id limit 1 for update skip locked',
+        );
+        if (!row) return false;
         try {
           await js.publish(row.type, encoder.encode(JSON.stringify(row.envelope)), {
             msgID: row.id,
           });
         } catch (err) {
-          // Rows already published in this batch are still marked; the rest retry next cycle.
           log.error({ err, id: row.id }, 'outbox publish failed');
-          break;
+          return false;
         }
         await tx.$executeRawUnsafe(
           'update kit.outbox_event set published_at = now() where id = $1::uuid',
           row.id,
         );
-        published++;
-      }
-      return published;
-    });
+        return true;
+      },
+      { timeout: 30_000 },
+    );
+
+  const cycle = async (): Promise<number> => {
+    let published = 0;
+    while (published < batchSize && !stopped && (await publishNext())) published++;
+    return published;
+  };
 
   const loop = (async () => {
     while (!stopped) {

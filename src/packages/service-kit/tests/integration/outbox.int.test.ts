@@ -106,3 +106,20 @@ test('failing publish with a backlog does not spin', async () => {
   await relay.stop();
   expect(calls).toBeLessThanOrEqual(10);
 });
+
+test('a slow publish marks each row as it goes instead of holding the batch', async () => {
+  for (let i = 0; i < 3; i++) await db.$transaction((tx) => enqueue(tx, Ping, args(i)));
+  const slow = {
+    publish: async (...a: Parameters<JetStreamClient['publish']>) => {
+      await sleep(300);
+      return js.publish(...a);
+    },
+  } as JetStreamClient;
+  const relay = startOutboxRelay({ db, js: slow, log, pollMs: 10 });
+  await sleep(450);
+  const midway = await pendingRows();
+  await relay.stop();
+  expect(midway).toBe(2);
+  await runRelayOnce();
+  expect(await streamCount('TEST')).toBe(3);
+});

@@ -8,15 +8,13 @@ import { Button } from '@/components/ui/button';
 import { isFresh } from '@/features/account/is-fresh';
 import { ReauthNotice } from '@/features/account/reauth-notice';
 import { authClient } from '@/features/auth/auth-client';
-import { problemKey } from '@/features/auth/problem';
-import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { fromBase64Url, toBase64Url, type Bytes } from './crypto';
 import { clearDeviceKey } from './device-key-store';
 import { PassphraseFlow } from './passphrase-flow';
 import { saveManagedVault, type StoredVault } from './vault-api';
+import { useVaultFailure } from './use-vault-failure';
 import { VaultUnlock } from './vault-unlock';
 
-const NEXT = '/account/private-entries';
 type Step = 'idle' | 'reauth' | 'unlock' | 'passphrase';
 
 export function VaultSwitch({
@@ -31,10 +29,10 @@ export function VaultSwitch({
   onDone: () => void;
 }) {
   const t = useTranslations('vault.settings');
-  const problem = useProblemMessage();
+  const failure = useVaultFailure(onDone);
   const { data } = authClient.useSession();
   const [step, setStep] = useState<Step>('idle');
-  const [error, setError] = useState<unknown>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toManaged = vault.mode === 'passphrase';
   const key = vault.mode === 'managed' ? null : deviceKey;
@@ -47,8 +45,9 @@ export function VaultSwitch({
       toast.success(t('managedSaved'));
       onDone();
     } catch (e) {
-      if (problemKey(e) === 'reauthentication_required') setStep('reauth');
-      else setError(e);
+      const f = failure(e);
+      if (f && 'reauth' in f) setStep('reauth');
+      else if (f) setError(f.message);
       setBusy(false);
     }
   };
@@ -61,9 +60,16 @@ export function VaultSwitch({
     else setStep('unlock');
   };
 
-  if (step === 'reauth') return <ReauthNotice next={NEXT} />;
+  if (step === 'reauth') return <ReauthNotice />;
   if (step === 'unlock' && vault.mode === 'passphrase') {
-    return <VaultUnlock userId={userId} wrapped={vault} onUnlocked={(k) => void saveManaged(k)} />;
+    return (
+      <VaultUnlock
+        userId={userId}
+        vault={vault}
+        onUnlocked={(k) => void saveManaged(k)}
+        onStale={onDone}
+      />
+    );
   }
   if (step === 'passphrase' && vault.mode === 'managed') {
     return (
@@ -71,7 +77,7 @@ export function VaultSwitch({
         userId={userId}
         dataKey={fromBase64Url(vault.masterKey)}
         version={vault.version + 1}
-        reauthNext={NEXT}
+        onStale={onDone}
         onSaved={() => {
           toast.success(t('passphraseSaved'));
           onDone();
@@ -81,9 +87,9 @@ export function VaultSwitch({
   }
   return (
     <div className="grid gap-3">
-      {error !== null && (
+      {error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{problem(error)}</AlertDescription>
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
       <p className="text-sm">{t(toManaged ? 'toManagedHint' : 'toPassphraseHint')}</p>

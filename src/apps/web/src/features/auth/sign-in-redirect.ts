@@ -4,11 +4,24 @@ import { safeRedirect } from '../../lib/safe-redirect';
 
 const PROTECTED = ['/account'];
 
-export function signInRedirect(pathname: string, search: string): string | null {
+function split(pathname: string) {
   const [, first = '', ...rest] = pathname.split('/');
   const locale = hasLocale(routing.locales, first) ? first : routing.defaultLocale;
-  const path = first === locale ? `/${rest.join('/')}` : pathname;
-  if (!PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) return null;
-  const prefix = locale === routing.defaultLocale ? '' : `/${locale}`;
-  return `${prefix}/sign-in?${new URLSearchParams({ next: safeRedirect(path + search) }).toString()}`;
+  return { locale, path: first === locale ? `/${rest.join('/')}` : pathname };
+}
+
+export const nextOf = (pathname: string, search: string) =>
+  safeRedirect(split(pathname).path + search);
+
+export function signInUrl(pathname: string, search: string): string {
+  const prefix =
+    split(pathname).locale === routing.defaultLocale ? '' : `/${split(pathname).locale}`;
+  return `${prefix}/sign-in?${new URLSearchParams({ next: nextOf(pathname, search) }).toString()}`;
+}
+
+export function signInRedirect(pathname: string, search: string): string | null {
+  const { path } = split(pathname);
+  return PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))
+    ? signInUrl(pathname, search)
+    : null;
 }

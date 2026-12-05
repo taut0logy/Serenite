@@ -22,6 +22,7 @@ export const unlockSchema = (m: Translate, mode: 'passphrase' | 'recovery') =>
       .string()
       .trim()
       .min(1, m(mode === 'passphrase' ? 'password_required' : 'recovery_required')),
+    remember: z.boolean(),
   });
 
 export const phraseSavedSchema = (m: Translate) =>

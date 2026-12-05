@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/features/auth/auth-client';
-import { settle } from '@/features/auth/problem';
+import { settleAuthed } from '@/features/auth/unauthorized';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { AccountSection } from './account-section';
 import { SessionRow, type SessionInfo } from './session-row';
@@ -20,7 +20,7 @@ export function SessionsSection({ currentId }: { currentId: string }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await settle(() => authClient.listSessions());
+    const { data, error } = await settleAuthed(() => authClient.listSessions());
     setFailed(Boolean(error));
     if (data) setSessions(data);
   }, []);
@@ -31,7 +31,7 @@ export function SessionsSection({ currentId }: { currentId: string }) {
 
   const run = async (action: () => Promise<{ error: unknown }>, done: string) => {
     setBusy(true);
-    const { error } = await settle(action);
+    const { error } = await settleAuthed(action);
     if (error) toast.error(problem(error));
     else toast.success(done);
     await load();

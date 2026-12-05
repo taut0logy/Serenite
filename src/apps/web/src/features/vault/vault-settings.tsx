@@ -2,6 +2,9 @@
 
 import { Loader2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
+import { safeNext } from '@/lib/safe-next';
 import { VaultLoadError } from './vault-load-error';
 import { VaultSetup } from './vault-setup';
 import { VaultSwitch } from './vault-switch';
@@ -11,6 +14,9 @@ export function VaultSettings({ userId }: { userId: string }) {
   const t = useTranslations('vault.settings');
   const status = useTranslations('status');
   const { state, reload } = useVault(userId);
+  const router = useRouter();
+  const requested = useSearchParams().get('next');
+  const done = () => (requested === null ? void reload() : router.replace(safeNext(requested)));
 
   if (state.kind === 'loading') {
     return (
@@ -21,7 +27,8 @@ export function VaultSettings({ userId }: { userId: string }) {
     );
   }
   if (state.kind === 'error') return <VaultLoadError onRetry={() => void reload()} />;
-  if (state.kind === 'none') return <VaultSetup userId={userId} onDone={() => void reload()} />;
+  if (state.kind === 'none')
+    return <VaultSetup userId={userId} onDone={done} onStale={() => void reload()} />;
   return (
     <div className="grid gap-6">
       <p>

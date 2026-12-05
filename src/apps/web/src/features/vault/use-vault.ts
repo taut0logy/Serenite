@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { fromBase64Url, type Bytes } from './crypto';
 import { loadDeviceKey } from './device-key-store';
 import { loadVault, type StoredVault } from './vault-api';
@@ -23,6 +24,7 @@ export function useVault(userId: string) {
         vault.mode === 'managed' ? fromBase64Url(vault.masterKey) : await loadDeviceKey(userId);
       setState({ kind: 'ready', vault, key });
     } catch (error) {
+      redirectIfUnauthorized(error);
       setState({ kind: 'error', error });
     }
   }, [userId]);

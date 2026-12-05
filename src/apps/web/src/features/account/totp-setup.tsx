@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { authClient } from '@/features/auth/auth-client';
 import { FormError } from '@/features/auth/form-error';
-import { settle } from '@/features/auth/problem';
+import { settleAuthed } from '@/features/auth/unauthorized';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { TextField } from '@/features/auth/text-field';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
@@ -35,7 +35,7 @@ export function TotpSetup({
   const secret = new URL(uri).searchParams.get('secret') ?? '';
 
   const onSubmit = async ({ code }: { code: string }) => {
-    const { error } = await settle(() => authClient.twoFactor.verifyTotp({ code }));
+    const { error } = await settleAuthed(() => authClient.twoFactor.verifyTotp({ code }));
     if (error) form.setError('root', { message: problem(error) });
     else onVerified();
   };

@@ -7,6 +7,6 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-  await requireSession('/account');
+  await requireSession();
   return <AccountHub />;
 }

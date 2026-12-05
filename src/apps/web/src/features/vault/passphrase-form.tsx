@@ -4,27 +4,45 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
+import { FormError } from '@/features/auth/form-error';
 import { PasswordField } from '@/features/auth/password-field';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { passphraseSchema } from './schemas';
+import { useVaultFailure } from './use-vault-failure';
 
-export function PassphraseForm({ onSubmit }: { onSubmit: (passphrase: string) => Promise<void> }) {
+export function PassphraseForm({
+  onSubmit,
+  onStale,
+}: {
+  onSubmit: (passphrase: string) => Promise<void>;
+  onStale: () => void;
+}) {
   const t = useTranslations('vault.setup');
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
+  const failure = useVaultFailure(onStale);
   const form = useForm({
     resolver: zodResolver(passphraseSchema(validation)),
     defaultValues: { passphrase: '', repeat: '' },
   });
+  const submit = async ({ passphrase }: { passphrase: string }) => {
+    try {
+      await onSubmit(passphrase);
+    } catch (error) {
+      const f = failure(error);
+      if (f && 'message' in f) form.setError('root', { message: f.message });
+    }
+  };
   return (
     <Form {...form}>
       <form
         method="post"
-        onSubmit={(e) => void form.handleSubmit((v) => onSubmit(v.passphrase))(e)}
+        onSubmit={(e) => void form.handleSubmit(submit)(e)}
         noValidate
         className="grid gap-4"
       >
         <h3 className="font-medium">{t('title')}</h3>
+        <FormError />
         <PasswordField
           name="passphrase"
           label={t('passphrase')}

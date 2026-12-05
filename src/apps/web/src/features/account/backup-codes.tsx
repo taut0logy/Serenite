@@ -1,11 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/copy-button';
 
 export function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const t = useTranslations('account.twoFactor');
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
   return (
     <div className="grid gap-4">
       <h3 className="font-medium">{t('codesTitle')}</h3>

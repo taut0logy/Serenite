@@ -307,7 +307,9 @@
       "useRecovery": "Use recovery phrase instead",
       "usePassphrase": "Use passphrase instead",
       "wrongPassphrase": "That passphrase does not open your entries.",
-      "wrongRecovery": "That recovery phrase does not open your entries."
+      "wrongRecovery": "That recovery phrase does not open your entries.",
+      "remember": "Remember on this device",
+      "lostBoth": "I lost both"
     },
     "settings": {
       "current": "Current protection",
@@ -321,6 +323,12 @@
       "passphraseSaved": "Your entries are now protected with Only me.",
       "loadFailed": "Could not load your private entries settings.",
       "retry": "Try again"
+    },
+    "reset": {
+      "title": "Start over with a new passphrase",
+      "body": "If you have lost both your passphrase and your recovery phrase, your saved private entries cannot be opened again. You can start over with a new passphrase, and the old entries stay unreadable.",
+      "confirm": "I understand my old private entries will not be readable",
+      "submit": "Start over"
     }
   }
 }

@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Form } from '@/components/ui/form';
 import { authClient } from '@/features/auth/auth-client';
 import { FormError } from '@/features/auth/form-error';
-import { settle } from '@/features/auth/problem';
+import { settleAuthed } from '@/features/auth/unauthorized';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { TextField } from '@/features/auth/text-field';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
@@ -32,7 +32,7 @@ export function ProfileSection({
   });
 
   const onSubmit = async ({ name, dateOfBirth }: ProfileValues) => {
-    const { error } = await settle(() =>
+    const { error } = await settleAuthed(() =>
       authClient.$fetch('/update-user', {
         method: 'POST',
         body: { name, dateOfBirth: dateOfBirth || null },

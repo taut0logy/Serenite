@@ -17,9 +17,11 @@ import {
 import { authClient } from '@/features/auth/auth-client';
 import { FormError } from '@/features/auth/form-error';
 import { PasswordField } from '@/features/auth/password-field';
-import { problemKey, settle } from '@/features/auth/problem';
+import { problemKey } from '@/features/auth/problem';
+import { settleAuthed } from '@/features/auth/unauthorized';
 import { SubmitButton } from '@/features/auth/submit-button';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
+import { clearAllDeviceKeys } from '@/features/vault/device-key-store';
 import { useRouter } from '@/i18n/navigation';
 import { AccountSection } from './account-section';
 import { ReauthNotice } from './reauth-notice';
@@ -40,8 +42,13 @@ function DeleteForm({ needsPassword, onCancel }: { needsPassword: boolean; onCan
   });
 
   const onSubmit = async ({ password }: { password: string }) => {
-    const { error } = await settle(() => authClient.deleteUser(needsPassword ? { password } : {}));
-    if (!error) return router.replace('/');
+    const { error } = await settleAuthed(() =>
+      authClient.deleteUser(needsPassword ? { password } : {}),
+    );
+    if (!error) {
+      await clearAllDeviceKeys();
+      return router.replace('/');
+    }
     if (problemKey(error) === 'reauthentication_required') setReauth(true);
     else form.setError('root', { message: problem(error) });
   };
@@ -54,7 +61,7 @@ function DeleteForm({ needsPassword, onCancel }: { needsPassword: boolean; onCan
         noValidate
         className="grid gap-4"
       >
-        {reauth && <ReauthNotice next="/account" />}
+        {reauth && <ReauthNotice />}
         <FormError />
         {needsPassword && (
           <>

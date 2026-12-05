@@ -29,11 +29,21 @@ export function VaultGate({
     );
   }
   if (state.kind === 'error') return <VaultLoadError onRetry={() => void reload()} />;
-  if (state.kind === 'none') return <VaultSetup userId={userId} onDone={() => void reload()} />;
+  if (state.kind === 'none')
+    return (
+      <VaultSetup userId={userId} onDone={() => void reload()} onStale={() => void reload()} />
+    );
   const key = state.key ?? unlocked;
   if (key) return children(key);
   if (state.vault.mode === 'passphrase') {
-    return <VaultUnlock userId={userId} wrapped={state.vault} onUnlocked={setUnlocked} />;
+    return (
+      <VaultUnlock
+        userId={userId}
+        vault={state.vault}
+        onUnlocked={setUnlocked}
+        onStale={() => void reload()}
+      />
+    );
   }
   return null;
 }

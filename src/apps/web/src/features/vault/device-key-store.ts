@@ -51,3 +51,9 @@ export async function loadDeviceKey(userId: string): Promise<Bytes | null> {
 
 export const clearDeviceKey = (userId: string) =>
   store('readwrite', (s) => s.delete(userId)).catch(() => undefined);
+
+export const clearAllDeviceKeys = () =>
+  new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase(DB);
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });

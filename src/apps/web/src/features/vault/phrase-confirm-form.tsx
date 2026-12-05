@@ -15,22 +15,21 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { FormError } from '@/features/auth/form-error';
-import { problemKey } from '@/features/auth/problem';
 import { SubmitButton } from '@/features/auth/submit-button';
-import { useProblemMessage } from '@/features/auth/use-problem-message';
+import { useVaultFailure } from './use-vault-failure';
 import { phraseSavedSchema } from './schemas';
 
 export function PhraseConfirmForm({
   onSave,
-  reauthNext,
+  onStale,
 }: {
   onSave: () => Promise<void>;
-  reauthNext: string;
+  onStale: () => void;
 }) {
   const t = useTranslations('vault.setup');
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
-  const problem = useProblemMessage();
+  const failure = useVaultFailure(onStale);
   const [reauth, setReauth] = useState(false);
   const form = useForm({
     resolver: zodResolver(phraseSavedSchema(validation)),
@@ -40,8 +39,9 @@ export function PhraseConfirmForm({
     try {
       await onSave();
     } catch (error) {
-      if (problemKey(error) === 'reauthentication_required') setReauth(true);
-      else form.setError('root', { message: problem(error) });
+      const f = failure(error);
+      if (f && 'reauth' in f) setReauth(true);
+      else if (f) form.setError('root', { message: f.message });
     }
   };
   return (
@@ -52,7 +52,7 @@ export function PhraseConfirmForm({
         noValidate
         className="grid gap-4"
       >
-        {reauth && <ReauthNotice next={reauthNext} />}
+        {reauth && <ReauthNotice />}
         <FormError />
         <FormField
           control={form.control}

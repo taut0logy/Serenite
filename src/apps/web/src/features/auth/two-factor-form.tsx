@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { ConfirmCheckbox } from '@/components/confirm-checkbox';
 import { Form } from '@/components/ui/form';
 import { AuthLink } from './auth-link';
-import { useRouter } from '@/i18n/navigation';
 import { AuthCard } from './auth-card';
 import { authClient } from './auth-client';
 import { FormError } from './form-error';
@@ -26,8 +25,7 @@ export function TwoFactorForm() {
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
-  const router = useRouter();
-  const { target, carry } = useNext();
+  const { carry, enter } = useNext();
   const [method, setMethod] = useState<Method>('totp');
   const form = useForm<TwoFactorValues>({
     resolver: zodResolver(twoFactorSchema(validation, method)),
@@ -39,11 +37,7 @@ export function TwoFactorForm() {
       method === 'totp' ? authClient.twoFactor.verifyTotp : authClient.twoFactor.verifyBackupCode;
     const { error } = await settle(() => verify({ code, trustDevice }));
     if (error) form.setError('root', { message: problem(error) });
-    else {
-      // guests prefetch protected links and the router caches the redirect
-      router.refresh();
-      router.replace(target);
-    }
+    else enter();
   };
 
   const switchMethod = () => {

@@ -32,7 +32,7 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
   const router = useRouter();
-  const { target, carry } = useNext();
+  const { carry, enter } = useNext();
   const params = useSearchParams();
   const passwordReset = params.has('reset');
   const expired = params.get('expired') === '1';
@@ -52,11 +52,7 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
       return form.setError('root', { message: problem(failure) });
     }
     if (data && 'twoFactorRedirect' in data) router.push(carry('/two-factor'));
-    else {
-      // guests prefetch protected links and the router caches the redirect
-      router.refresh();
-      router.replace(target);
-    }
+    else enter();
   };
 
   return (

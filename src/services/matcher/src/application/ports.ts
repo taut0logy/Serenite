@@ -1,0 +1,79 @@
+import type { EventDef } from '@serenite/contracts';
+import type { Basis } from '../domain/basis.js';
+
+export type Clock = () => Date;
+
+export interface UserProfileRow {
+  userId: string;
+  assessmentId: string;
+  completedAt: Date;
+  vector: number[];
+  band: string;
+  riskEscalated: boolean;
+  lastEscalatedAt: Date | null;
+  version: number;
+}
+
+export interface GroupProfileRow {
+  groupId: string;
+  status: string;
+  seed: number[];
+  minBand: string;
+  maxBand: string;
+  capacity: number;
+  facilitatorId: string | null;
+  facilitatorMissingSince: Date | null;
+  reachedFloor: boolean;
+  version: number;
+}
+
+export interface MembershipRow {
+  groupId: string;
+  userId: string;
+  active: boolean;
+  joinedAt: Date;
+  version: number;
+  basisAssessmentId: string | null;
+  basis: Basis | null;
+}
+
+// Bound to one consumer transaction; user and group locks last until it ends.
+export interface Projections {
+  lockUser(userId: string): Promise<void>;
+  lockGroup(groupId: string): Promise<void>;
+  isPurged(userId: string): Promise<boolean>;
+  user(userId: string): Promise<UserProfileRow | null>;
+  saveUser(row: UserProfileRow): Promise<void>;
+  fillPendingBases(userId: string, basis: Basis): Promise<void>;
+  group(groupId: string): Promise<GroupProfileRow | null>;
+  saveGroup(row: GroupProfileRow): Promise<void>;
+  membership(groupId: string, userId: string): Promise<MembershipRow | null>;
+  saveMembership(row: MembershipRow): Promise<void>;
+  activeCount(groupId: string): Promise<number>;
+  markReachedFloor(groupId: string): Promise<void>;
+}
+
+export interface RecommendationCandidate {
+  group: GroupProfileRow;
+  memberCount: number;
+  memberVectors: number[][];
+}
+
+export interface RecommendationSource {
+  user(userId: string): Promise<UserProfileRow | null>;
+  activeGroupIds(userId: string): Promise<string[]>;
+  activeGroups(): Promise<RecommendationCandidate[]>;
+}
+
+export interface PendingEvent {
+  def: EventDef<never>;
+  data: never;
+}
+
+// Validating at the source keeps a stray field out of a strict event.
+export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
+  ({ def, data: def.data.parse(data) }) as unknown as PendingEvent;
+
+export interface UserDataPurge {
+  purge(userId: string, events: PendingEvent[]): Promise<void>;
+}

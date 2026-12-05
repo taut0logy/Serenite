@@ -85,8 +85,10 @@ export function AssessmentFlow({ userId, vaultKey }: { userId: string; vaultKey:
           escalated={state.riskEscalated}
           done={state.phase === 'done'}
           canUndo={canUndo}
+          storedStands={a.storedStands}
           onSubmit={() => void a.submit()}
           onUndo={undo}
+          onStartOver={() => void a.begin()}
         />
       )}
       <CrisisPanel

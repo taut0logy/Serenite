@@ -427,7 +427,9 @@
       "doneTitle": "Thank you",
       "doneBody": "Your check-in is saved.",
       "escalated": "Some of your answers suggest you may be going through a hard time. Support is available right now.",
-      "results": "See your results"
+      "results": "See your results",
+      "startOver": "Start a new check-in instead",
+      "storedStands": "A result from this sitting was already stored, so your later changes were not used."
     },
     "crisis": {
       "title": "You are not alone",

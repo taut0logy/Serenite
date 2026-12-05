@@ -9,10 +9,13 @@ import { expect, test } from 'vitest';
 import {
   initialState,
   reduce,
+  submittedElsewhere,
   type Action,
   type State,
 } from '../src/features/assessment/assessment-machine';
 import type { Draft } from '../src/features/assessment/context';
+import { checkDraft } from '../src/features/assessment/draft-codec';
+import { rejectsBody } from '../src/features/assessment/problem-message';
 import { answerFreeText } from '../src/features/assessment/free-text';
 
 const run = (state: State, ...actions: Action[]) => actions.reduce(reduce, state);
@@ -146,4 +149,35 @@ test('submit lifecycle: failure keeps the pending body and the sitting', () => {
   const done = reduce(failed, { type: 'submitted', riskEscalated: true });
   expect(done.phase).toBe('done');
   expect(done.crisisOpen).toBe(true);
+});
+
+test('resume reopens the crisis panel when the risk latch is set', () => {
+  const s = reduce(advance(started(), atSafetyItem), { type: 'answer', value: 1 });
+  const draft = JSON.parse(
+    JSON.stringify({ sittingId: 's1', session: s.session, pending: null }),
+  ) as Draft;
+  const resumed = run(initialState, { type: 'loaded', draft }, { type: 'resume' });
+  expect(resumed.crisisOpen).toBe(true);
+});
+
+test('a sitting finished elsewhere keeps the crisis resources when risk was latched', () => {
+  const s = reduce(advance(started(), atSafetyItem), { type: 'answer', value: 1 });
+  expect(reduce(s, submittedElsewhere(s)).crisisOpen).toBe(true);
+  expect(reduce(started(), submittedElsewhere(started())).crisisOpen).toBe(false);
+});
+
+test('a rejected body drops the pending submission so the next attempt gets a fresh key', () => {
+  const pending = { submissionKey: 'k', body: {} as never };
+  const sent = reduce(finishedWith(), { type: 'submitStarted', pending });
+  expect(reduce(sent, { type: 'submitFailed', dropPending: true }).pending).toBeNull();
+  expect(reduce(sent, { type: 'submitFailed' }).pending).toBe(pending);
+  expect(rejectsBody({ status: 422 })).toBe(true);
+  expect(rejectsBody({ status: 503 })).toBe(false);
+});
+
+test('a draft of an old or malformed shape reads as unreadable', () => {
+  const good = { sittingId: 's', session: createSession(1), pending: null };
+  expect(checkDraft(good)).toBe(good);
+  expect(() => checkDraft({ ...good, session: { seed: 1 } } as never)).toThrow();
+  expect(() => checkDraft({ sittingId: 's' } as never)).toThrow();
 });

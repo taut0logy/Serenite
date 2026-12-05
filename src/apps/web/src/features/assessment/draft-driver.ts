@@ -46,7 +46,7 @@ export function createDraftDriver(io: DriverIo) {
     const before = state;
     const [next, effect] = syncStep(state, event);
     state = next;
-    io.onState(saveStateOf(next));
+    io.onState(next.halted ? 'saved' : saveStateOf(next));
     if (next.halted && !before.halted) {
       release(error ?? new Error(next.halted));
       io.onHalt(next.halted, error);

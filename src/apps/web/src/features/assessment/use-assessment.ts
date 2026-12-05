@@ -4,7 +4,7 @@ import { createSession } from '@serenite/assessment-banks';
 import type { Bytes } from '@serenite/crypto';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
-import { initialState, reduce } from './assessment-machine';
+import { initialState, reduce, submittedElsewhere } from './assessment-machine';
 import type { Draft } from './context';
 import { createDraftDriver } from './draft-driver';
 import { openDraft, sealDraft } from './draft-codec';
@@ -17,6 +17,7 @@ import {
   saveStoredDraft,
 } from './profile-api';
 import { answerFreeText as sendFreeText } from './free-text';
+import { rejectsBody } from './problem-message';
 import { buildPending, runSubmit } from './submit-sitting';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -29,6 +30,8 @@ export function useAssessment(userId: string, key: Bytes) {
   const stateRef = useRef(state);
   const baseline = useRef<Pick<Draft, 'session' | 'pending'> | null>(null);
   const busy = useRef(false);
+  const attempted = useRef(false);
+  const [storedStands, setStoredStands] = useState(false);
 
   const driver = useMemo(
     () =>
@@ -39,7 +42,7 @@ export function useAssessment(userId: string, key: Bytes) {
         onHalt: (halt, cause) => {
           if (halt === 'unauthorized') redirectIfUnauthorized(cause);
           else if (halt === 'conflict') dispatch({ type: 'conflict' });
-          else dispatch({ type: 'submitted', riskEscalated: false });
+          else dispatch(submittedElsewhere(stateRef.current));
         },
       }),
     [key, userId],
@@ -62,7 +65,6 @@ export function useAssessment(userId: string, key: Bytes) {
       let draft: Draft;
       try {
         draft = await openDraft(key, userId, stored.blob);
-        if (!draft.sittingId || !draft.session) throw new Error('unreadable draft');
       } catch {
         const removed = await deleteStoredDraft().then(
           () => true,
@@ -85,6 +87,8 @@ export function useAssessment(userId: string, key: Bytes) {
     void load();
   }, [load]);
 
+  useEffect(() => () => driver.stop(), [driver]);
+
   useEffect(() => {
     const { phase, session, sittingId, pending } = state;
     if (!session || !sittingId) return;
@@ -103,7 +107,7 @@ export function useAssessment(userId: string, key: Bytes) {
   const begin = useCallback(async () => {
     setError(null);
     try {
-      if (stateRef.current.offered) {
+      if (stateRef.current.offered || stateRef.current.sittingId) {
         await deleteStoredDraft();
         driver.reset(0);
       }
@@ -141,8 +145,10 @@ export function useAssessment(userId: string, key: Bytes) {
     busy.current = true;
     setError(null);
     try {
+      const rebuilt = attempted.current && s.pending === null;
       const pending = s.pending ?? (await buildPending(key, userId, sittingId, session));
       dispatch({ type: 'submitStarted', pending });
+      attempted.current = true;
       const result = await runSubmit(pending, {
         persist: (p) => {
           driver.update({ sittingId, session, pending: p });
@@ -152,11 +158,12 @@ export function useAssessment(userId: string, key: Bytes) {
       });
       if (result.kind === 'failed') throw result.error;
       driver.stop();
+      setStoredStands(rebuilt && result.riskEscalated === null);
       dispatch({ type: 'submitted', riskEscalated: result.riskEscalated ?? session.riskDetected });
     } catch (cause) {
       redirectIfUnauthorized(cause);
       setError(cause);
-      dispatch({ type: 'submitFailed' });
+      dispatch({ type: 'submitFailed', dropPending: rejectsBody(cause) });
     } finally {
       busy.current = false;
     }
@@ -168,6 +175,7 @@ export function useAssessment(userId: string, key: Bytes) {
     error,
     discarded,
     completedAt,
+    storedStands,
     begin,
     resume,
     reload,

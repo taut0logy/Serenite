@@ -13,16 +13,20 @@ export function FinishScreen({
   escalated,
   done,
   canUndo,
+  storedStands,
   onSubmit,
   onUndo,
+  onStartOver,
 }: {
   submitting: boolean;
   failure: { error: unknown } | null;
   escalated: boolean;
   done: boolean;
   canUndo: boolean;
+  storedStands: boolean;
   onSubmit: () => void;
   onUndo: () => void;
+  onStartOver: () => void;
 }) {
   const t = useTranslations('assessment.finish');
   const problem = useProblemMessage();
@@ -33,6 +37,7 @@ export function FinishScreen({
           {t('doneTitle')}
         </h2>
         <p>{t('doneBody')}</p>
+        {storedStands && <p>{t('storedStands')}</p>}
         {escalated && (
           <>
             <p>{t('escalated')}</p>
@@ -66,6 +71,11 @@ export function FinishScreen({
         {canUndo && (
           <Button variant="ghost" disabled={submitting} onClick={onUndo}>
             {t('undo')}
+          </Button>
+        )}
+        {failure && (
+          <Button variant="outline" disabled={submitting} onClick={onStartOver}>
+            {t('startOver')}
           </Button>
         )}
       </div>

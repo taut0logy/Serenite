@@ -42,10 +42,15 @@ export type Action =
   | { type: 'undo' }
   | { type: 'acknowledgeCrisis' }
   | { type: 'submitStarted'; pending: Pending }
-  | { type: 'submitFailed' }
+  | { type: 'submitFailed'; dropPending?: boolean }
   | { type: 'submitted'; riskEscalated: boolean }
   | { type: 'saveState'; saveState: SaveState }
   | { type: 'conflict' };
+
+export const submittedElsewhere = (state: State): Action => ({
+  type: 'submitted',
+  riskEscalated: state.session?.riskDetected ?? false,
+});
 
 export const initialState: State = {
   phase: 'loading',
@@ -94,6 +99,7 @@ export function reduce(state: State, action: Action): State {
       return {
         ...initialState,
         phase: phaseOf(draft.session),
+        crisisOpen: draft.session.riskDetected,
         sittingId: draft.sittingId,
         session: draft.session,
         pending: draft.pending,
@@ -114,7 +120,12 @@ export function reduce(state: State, action: Action): State {
     case 'submitStarted':
       return { ...state, phase: 'submitting', pending: action.pending, submitFailed: false };
     case 'submitFailed':
-      return { ...state, phase: 'finishing', submitFailed: true };
+      return {
+        ...state,
+        phase: 'finishing',
+        submitFailed: true,
+        pending: action.dropPending ? null : state.pending,
+      };
     case 'submitted':
       return {
         ...state,

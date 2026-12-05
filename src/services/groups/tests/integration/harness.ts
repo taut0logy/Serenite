@@ -153,6 +153,8 @@ export async function startGroups(name: string) {
       (def) => def.type === c.filter,
     ),
   )) {
+    // A durable left by an aborted run would replay that run's events into this database.
+    await jsm.consumers.delete(c.stream, durable(c.durable)).catch(() => false);
     await jsm.consumers.add(c.stream, {
       durable_name: durable(c.durable),
       ack_policy: AckPolicy.Explicit,

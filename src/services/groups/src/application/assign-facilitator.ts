@@ -16,9 +16,6 @@ export async function assignFacilitator(
 ): Promise<GroupView> {
   const group = await deps.groups.get(id);
   if (!group || group.status !== 'active') throw new GroupError('group.not_found');
-  if (userId !== null && !(await deps.directory.facilitators()).some((f) => f.userId === userId)) {
-    throw new GroupError('group.not_a_facilitator');
-  }
   const patch =
     userId === null
       ? vacancy(group, deps.clock())

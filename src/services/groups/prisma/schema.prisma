@@ -57,3 +57,10 @@ model SupportGroup {
   @@index([facilitatorId])
   @@map("support_group")
 }
+
+model PurgedUser {
+  userId   String   @id @map("user_id")
+  purgedAt DateTime @default(now()) @map("purged_at") @db.Timestamptz
+
+  @@map("purged_user")
+}

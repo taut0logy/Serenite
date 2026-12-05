@@ -1,4 +1,4 @@
-import { assertBandRange } from './create-group.js';
+import { assertValid } from './create-group.js';
 import { groupChanged } from './group-changed.js';
 import { toViews, type GroupView } from './group-view.js';
 import {
@@ -19,8 +19,9 @@ export async function applyPatch(
   const group = await deps.groups.get(id);
   if (!group || group.status !== 'active') throw new GroupError('group.not_found');
   if (group.version !== expectedVersion) throw new VersionConflictError();
+  if (Object.keys(patch).length === 0) return group;
   const next = { ...group, ...patch, version: expectedVersion + 1 };
-  assertBandRange(next);
+  assertValid(next);
   await deps.groups.update(id, expectedVersion, patch, [groupChanged(next)]);
   return next;
 }

@@ -67,15 +67,16 @@ export interface PageCursor {
 
 export interface GroupStore {
   create(group: Group, events: PendingEvent[]): Promise<void>;
-  // Throws VersionConflictError and CapacityBelowMembersError.
+  // Throws VersionConflictError and CapacityBelowMembersError; a non-null facilitatorId must
+  // belong to a projected facilitator (group.not_a_facilitator), checked under the user lock.
   update(
     id: string,
     expectedVersion: number,
     patch: GroupPatch,
     events: PendingEvent[],
   ): Promise<void>;
-  // Returns false when the group is unknown or already archived.
-  archive(id: string, events: PendingEvent[]): Promise<boolean>;
+  // Builds the events from the locked row; false when the group is unknown or already archived.
+  archive(id: string, events: (locked: Group) => PendingEvent[]): Promise<boolean>;
   get(id: string): Promise<Group | null>;
   // Active groups in (name, id) order, one page of `limit` rows.
   page(limit: number, cursor?: PageCursor, ids?: string[]): Promise<Group[]>;

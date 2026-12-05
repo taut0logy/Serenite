@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { groupBody, startGroups, type Harness } from './harness.js';
+import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
 
 let h: Harness;
 beforeAll(async () => {
@@ -143,4 +144,35 @@ test('JWKS on the internal port lists one public key with the kid and no d', asy
   expect(keys[0]).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', use: 'sig' });
   expect(typeof keys[0]!.kid).toBe('string');
   expect(keys[0]).not.toHaveProperty('d');
+});
+
+test('patch ignores unknown keys, rejects capacity 2, and a patch with no changes keeps the version', async () => {
+  const g = await create();
+  const patch = (body: Record<string, unknown>) => h.admin$('PATCH', `/v1/groups/${g.id}`, body);
+  expect((await patch({ expectedVersion: 1, capacity: 2 })).status).toBe(400);
+
+  const noop = await patch({ expectedVersion: 1, status: 'archived', facilitatorId: 'x' });
+  expect(await noop.json()).toMatchObject({ version: 1, hasFacilitator: false });
+  expect((await h.events(g.id)).length).toBe(1);
+
+  const named = await patch({
+    expectedVersion: 1,
+    name: 'Kept',
+    status: 'archived',
+    facilitatorId: 'x',
+  });
+  expect(await named.json()).toMatchObject({ name: 'Kept', version: 2, hasFacilitator: false });
+  expect((await h.call(['user'], 'GET', `/v1/groups/${g.id}`)).status).toBe(200);
+  expect((await h.events(g.id)).length).toBe(2);
+});
+
+test('facilitators list needs a token; archive builds its event from the locked row', async () => {
+  expect((await fetch(`${h.base}/v1/groups/facilitators`)).status).toBe(401);
+  const g = await create();
+  await h.admin$('PATCH', `/v1/groups/${g.id}`, { expectedVersion: 1, name: 'Latest' });
+  let seen: { name: string; version: number } | undefined;
+  const store = createGroupStore(h.db);
+  expect(await store.archive(g.id, (locked) => ((seen = locked), []))).toBe(true);
+  expect(seen).toMatchObject({ name: 'Latest', version: 2 });
+  expect(await store.archive(g.id, () => [])).toBe(false);
 });

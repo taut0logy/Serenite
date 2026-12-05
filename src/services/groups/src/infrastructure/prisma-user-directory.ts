@@ -1,4 +1,3 @@
-import { GroupsUserPurged } from '@serenite/contracts';
 import type { UserDirectory } from '../application/ports.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -8,12 +7,9 @@ export const createUserDirectory = (db: Db | Tx): UserDirectory => ({
     inTx(db, async (tx) => {
       await lockUser(tx, u.userId);
       // A late event for a purged user must not bring the row back.
-      const purged = await tx.$queryRawUnsafe<unknown[]>(
-        'select 1 from kit.outbox_event where subject = $1 and type = $2',
-        u.userId,
-        GroupsUserPurged.type,
-      );
-      if (purged.length > 0) return { lostFacilitator: false };
+      if (await tx.purgedUser.findUnique({ where: { userId: u.userId } })) {
+        return { lostFacilitator: false };
+      }
       const cur = await tx.userDirectory.findUnique({ where: { userId: u.userId } });
       const name = u.name && (!cur || u.name.version > Number(cur.nameVersion)) ? u.name : null;
       const roles =

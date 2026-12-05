@@ -102,3 +102,31 @@ test('facilitator: only a user whose projected roles include facilitator; losing
   expect(cleared.status).toBe(200);
   expect((await h.events(needsLead.id)).at(-1)!.data.facilitatorMissingSince).not.toBeNull();
 });
+
+test('assigning checks the role under the facilitator lock, so a concurrent role loss wins', async () => {
+  const lead = user();
+  await h.register(lead, 'Late Role', 10);
+  await h.setRoles(lead, ['user', 'facilitator'], 11);
+  await waitFor(async () => (await row(lead))?.roles.includes('facilitator') === true);
+  const g = (await (await h.admin$('POST', '/v1/groups', groupBody())).json()) as { id: string };
+
+  let pending!: Promise<Response>;
+  await h.db.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(
+      `select pg_advisory_xact_lock(hashtextextended('groups:' || $1, 0))`,
+      lead,
+    );
+    pending = h.admin$('PUT', `/v1/groups/${g.id}/facilitator`, { userId: lead });
+    await new Promise((r) => setTimeout(r, 500));
+    await tx.$executeRawUnsafe(
+      `update user_directory set roles = '{user}' where user_id = $1`,
+      lead,
+    );
+  });
+  const res = await pending;
+  expect([res.status, ((await res.json()) as { code: string }).code]).toEqual([
+    422,
+    'group.not_a_facilitator',
+  ]);
+  expect((await h.events(g.id)).length).toBe(1);
+});

@@ -74,4 +74,13 @@ test('purge: directory row, facilitator assignment, idempotency and outbox rows 
   expect(await h.count('select count(*) as n from user_directory where user_id = $1', u)).toBe(0);
   expect(await processed(deleted.id)).toBe(true);
   expect((await h.events(group.id)).length).toBe(3);
+
+  // The tombstone, not the purged outbox row, is what blocks resurrection and a second purged event.
+  expect(await h.count('select count(*) as n from purged_user where user_id = $1', u)).toBe(1);
+  await h.db.$executeRawUnsafe('delete from kit.outbox_event where subject = $1', u);
+  const again = await h.rename(u, 'Back Again Too', 9_999_999_999_998);
+  const third = await h.remove(u);
+  await waitFor(async () => (await processed(again.id)) && (await processed(third.id)));
+  expect(await h.count('select count(*) as n from user_directory where user_id = $1', u)).toBe(0);
+  expect(await purgedCount(u)).toBe(0);
 });

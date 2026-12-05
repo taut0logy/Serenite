@@ -8,6 +8,7 @@ import {
 } from '../application/ports.js';
 import type { SupportGroup } from '../generated/prisma/client.js';
 import { inTx, type Db, type Tx } from './prisma.js';
+import { lockUser } from './user-lock.js';
 
 const toGroup = (r: SupportGroup): Group => ({
   id: r.id,
@@ -30,13 +31,15 @@ const emit = async (tx: Tx, id: string, version: number, events: PendingEvent[])
   }
 };
 
-// Locks the row of an active group and returns its version.
-async function lockActive(tx: Tx, id: string): Promise<number | null> {
-  const rows = await tx.$queryRawUnsafe<Array<{ version: number }>>(
-    "select version from support_group where id = $1::uuid and status = 'active' for update",
+// Locks an active group row and returns it.
+async function lockActive(tx: Tx, id: string): Promise<Group | null> {
+  const rows = await tx.$queryRawUnsafe<unknown[]>(
+    "select 1 from support_group where id = $1::uuid and status = 'active' for update",
     id,
   );
-  return rows[0]?.version ?? null;
+  return rows.length > 0
+    ? toGroup(await tx.supportGroup.findUniqueOrThrow({ where: { id } }))
+    : null;
 }
 
 export const createGroupStore = (db: Db | Tx): GroupStore => ({
@@ -49,21 +52,32 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
     }),
   update: (id, expectedVersion, patch, events) =>
     inTx(db, async (tx) => {
-      const version = await lockActive(tx, id);
-      if (version === null) throw new GroupError('group.not_found');
-      if (version !== expectedVersion) throw new VersionConflictError();
-      await tx.supportGroup.update({ where: { id }, data: { ...patch, version: version + 1 } });
-      await emit(tx, id, version + 1, events);
+      if (patch.facilitatorId) {
+        await lockUser(tx, patch.facilitatorId);
+        const roles = await tx.userDirectory.findUnique({
+          where: { userId: patch.facilitatorId },
+          select: { roles: true },
+        });
+        if (!roles?.roles.includes('facilitator')) throw new GroupError('group.not_a_facilitator');
+      }
+      const group = await lockActive(tx, id);
+      if (!group) throw new GroupError('group.not_found');
+      if (group.version !== expectedVersion) throw new VersionConflictError();
+      await tx.supportGroup.update({
+        where: { id },
+        data: { ...patch, version: expectedVersion + 1 },
+      });
+      await emit(tx, id, expectedVersion + 1, events);
     }),
   archive: (id, events) =>
     inTx(db, async (tx) => {
-      const version = await lockActive(tx, id);
-      if (version === null) return false;
+      const group = await lockActive(tx, id);
+      if (!group) return false;
       await tx.supportGroup.update({
         where: { id },
-        data: { status: 'archived', version: version + 1 },
+        data: { status: 'archived', version: group.version + 1 },
       });
-      await emit(tx, id, version + 1, events);
+      await emit(tx, id, group.version + 1, events(group));
       return true;
     }),
   get: async (id) => {

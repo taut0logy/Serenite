@@ -31,7 +31,10 @@ import { registerInternalRoutes } from '../../src/http/internal-routes.js';
 import { startAuthConsumers } from '../../src/infrastructure/auth-consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
+import { createMembershipStore } from '../../src/infrastructure/prisma-membership-store.js';
+import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
+import { startProfileStub } from './profile-stub.js';
 import { DEV_SIGNING_KEY, loadSigningKey } from '../../src/infrastructure/signing-key.js';
 
 process.loadEnvFile(
@@ -72,7 +75,7 @@ export const groupBody = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-export async function startGroups(name: string) {
+export async function startGroups(name: string, { consumers: withConsumers = true } = {}) {
   const dbName = `${name}_${worktreeTag}`;
   await asSuperuser(
     'postgres',
@@ -116,6 +119,7 @@ export async function startGroups(name: string) {
   const privateKey: CryptoKey = pair.privateKey;
   const signing = await loadSigningKey({ GROUPS_SIGNING_KEY: DEV_SIGNING_KEY });
 
+  const profile = await startProfileStub(signing.publicJwk);
   const app = await createService({
     name: 'groups',
     publicPort: 0,
@@ -128,6 +132,12 @@ export async function startGroups(name: string) {
     groups: {
       groups: createGroupStore(db),
       directory: createUserDirectory(db),
+      memberships: createMembershipStore(db),
+      eligibility: createEligibilityClient({
+        baseUrl: profile.url,
+        privateKey: signing.privateKey,
+        kid: signing.kid,
+      }),
       clock: () => new Date(),
       newId: newEventId,
     },
@@ -148,10 +158,12 @@ export async function startGroups(name: string) {
   const jsm = await jetstreamManager(admin);
   const durable = (policyDurable: string): string => `${dbName}_${policyDurable}`;
   const made: Array<[string, string]> = [];
-  for (const c of SERVICE_POLICY.groups.consume.filter((c) =>
-    [UserRegistered, UserUpdated, UserRolesChanged, UserDeleted].some(
-      (def) => def.type === c.filter,
-    ),
+  for (const c of SERVICE_POLICY.groups.consume.filter(
+    (c) =>
+      withConsumers &&
+      [UserRegistered, UserUpdated, UserRolesChanged, UserDeleted].some(
+        (def) => def.type === c.filter,
+      ),
   )) {
     // A durable left by an aborted run would replay that run's events into this database.
     await jsm.consumers.delete(c.stream, durable(c.durable)).catch(() => false);
@@ -162,7 +174,8 @@ export async function startGroups(name: string) {
     });
     made.push([c.stream, durable(c.durable)]);
   }
-  const consumers = await startAuthConsumers({ js: jetstream(admin), db, log, durable });
+  const consumers =
+    withConsumers && (await startAuthConsumers({ js: jetstream(admin), db, log, durable }));
 
   const authSeqs: number[] = [];
   const publish = async <T>(
@@ -206,6 +219,7 @@ export async function startGroups(name: string) {
     path: string,
     body?: unknown,
     userId = `user-${randomUUID()}`,
+    extraHeaders: Record<string, string> = {},
   ): Promise<Response> =>
     fetch(`${base}${path}`, {
       method,
@@ -213,6 +227,7 @@ export async function startGroups(name: string) {
         authorization: `Bearer ${await token(userId, roles)}`,
         ...(body !== undefined && { 'content-type': 'application/json' }),
         ...(method === 'POST' && { 'idempotency-key': randomUUID() }),
+        ...extraHeaders,
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
@@ -232,9 +247,10 @@ export async function startGroups(name: string) {
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
 
   async function stop(): Promise<void> {
-    await consumers.stop();
+    if (consumers) await consumers.stop();
     await relay.stop();
     await app.stop();
+    await profile.stop();
     await nc.drain();
     await db.$disconnect();
     for (const [stream, d] of made) await jsm.consumers.delete(stream, d);
@@ -250,6 +266,7 @@ export async function startGroups(name: string) {
     db,
     base,
     internalBase,
+    profile,
     call,
     admin$,
     register,

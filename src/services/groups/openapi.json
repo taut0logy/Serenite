@@ -84,11 +84,21 @@
                           },
                           "minBand": {
                             "type": "string",
-                            "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                            "enum": [
+                              "MINIMAL",
+                              "MILD",
+                              "MODERATE",
+                              "SEVERE"
+                            ]
                           },
                           "maxBand": {
                             "type": "string",
-                            "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                            "enum": [
+                              "MINIMAL",
+                              "MILD",
+                              "MODERATE",
+                              "SEVERE"
+                            ]
                           },
                           "capacity": {
                             "type": "integer",
@@ -104,7 +114,10 @@
                             "type": "boolean"
                           },
                           "facilitatorName": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "schedule": {
                             "type": "null"
@@ -128,7 +141,11 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                                   }
                                 },
-                                "required": ["id", "startsAt", "endsAt"],
+                                "required": [
+                                  "id",
+                                  "startsAt",
+                                  "endsAt"
+                                ],
                                 "additionalProperties": false
                               },
                               {
@@ -165,10 +182,16 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "nextCursor"],
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -202,7 +225,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -236,7 +264,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -274,22 +307,46 @@
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
-                      "enum": ["depression", "anxiety", "trauma", "sleep", "social", "selfWorth"]
+                      "enum": [
+                        "depression",
+                        "anxiety",
+                        "trauma",
+                        "sleep",
+                        "social",
+                        "selfWorth"
+                      ]
                     },
                     "additionalProperties": {
                       "type": "number",
                       "minimum": -4,
                       "maximum": 4
                     },
-                    "required": ["depression", "anxiety", "trauma", "sleep", "social", "selfWorth"]
+                    "required": [
+                      "depression",
+                      "anxiety",
+                      "trauma",
+                      "sleep",
+                      "social",
+                      "selfWorth"
+                    ]
                   },
                   "minBand": {
                     "type": "string",
-                    "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                    "enum": [
+                      "MINIMAL",
+                      "MILD",
+                      "MODERATE",
+                      "SEVERE"
+                    ]
                   },
                   "maxBand": {
                     "type": "string",
-                    "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                    "enum": [
+                      "MINIMAL",
+                      "MILD",
+                      "MODERATE",
+                      "SEVERE"
+                    ]
                   },
                   "capacity": {
                     "default": 12,
@@ -301,7 +358,14 @@
                     "default": null
                   }
                 },
-                "required": ["name", "description", "tags", "seed", "minBand", "maxBand"]
+                "required": [
+                  "name",
+                  "description",
+                  "tags",
+                  "seed",
+                  "minBand",
+                  "maxBand"
+                ]
               }
             }
           }
@@ -338,11 +402,21 @@
                     },
                     "minBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "maxBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "capacity": {
                       "type": "integer",
@@ -358,7 +432,10 @@
                       "type": "boolean"
                     },
                     "facilitatorName": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "schedule": {
                       "type": "null"
@@ -382,7 +459,11 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
-                          "required": ["id", "startsAt", "endsAt"],
+                          "required": [
+                            "id",
+                            "startsAt",
+                            "endsAt"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -448,7 +529,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -482,7 +568,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -516,7 +607,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -550,7 +646,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -584,7 +685,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -639,11 +745,21 @@
                     },
                     "minBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "maxBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "capacity": {
                       "type": "integer",
@@ -659,7 +775,10 @@
                       "type": "boolean"
                     },
                     "facilitatorName": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "schedule": {
                       "type": "null"
@@ -683,7 +802,11 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
-                          "required": ["id", "startsAt", "endsAt"],
+                          "required": [
+                            "id",
+                            "startsAt",
+                            "endsAt"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -749,7 +872,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -783,7 +911,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -817,7 +950,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -860,22 +998,46 @@
                     "type": "object",
                     "propertyNames": {
                       "type": "string",
-                      "enum": ["depression", "anxiety", "trauma", "sleep", "social", "selfWorth"]
+                      "enum": [
+                        "depression",
+                        "anxiety",
+                        "trauma",
+                        "sleep",
+                        "social",
+                        "selfWorth"
+                      ]
                     },
                     "additionalProperties": {
                       "type": "number",
                       "minimum": -4,
                       "maximum": 4
                     },
-                    "required": ["depression", "anxiety", "trauma", "sleep", "social", "selfWorth"]
+                    "required": [
+                      "depression",
+                      "anxiety",
+                      "trauma",
+                      "sleep",
+                      "social",
+                      "selfWorth"
+                    ]
                   },
                   "minBand": {
                     "type": "string",
-                    "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                    "enum": [
+                      "MINIMAL",
+                      "MILD",
+                      "MODERATE",
+                      "SEVERE"
+                    ]
                   },
                   "maxBand": {
                     "type": "string",
-                    "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                    "enum": [
+                      "MINIMAL",
+                      "MILD",
+                      "MODERATE",
+                      "SEVERE"
+                    ]
                   },
                   "capacity": {
                     "type": "integer",
@@ -883,7 +1045,9 @@
                     "maximum": 12
                   }
                 },
-                "required": ["expectedVersion"]
+                "required": [
+                  "expectedVersion"
+                ]
               }
             }
           }
@@ -932,11 +1096,21 @@
                     },
                     "minBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "maxBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "capacity": {
                       "type": "integer",
@@ -952,7 +1126,10 @@
                       "type": "boolean"
                     },
                     "facilitatorName": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "schedule": {
                       "type": "null"
@@ -976,7 +1153,11 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
-                          "required": ["id", "startsAt", "endsAt"],
+                          "required": [
+                            "id",
+                            "startsAt",
+                            "endsAt"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -1042,7 +1223,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1076,7 +1262,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1110,7 +1301,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1144,7 +1340,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1178,7 +1379,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1236,7 +1442,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1270,7 +1481,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1304,7 +1520,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1338,7 +1559,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1369,7 +1595,9 @@
                     ]
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -1418,11 +1646,21 @@
                     },
                     "minBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "maxBand": {
                       "type": "string",
-                      "enum": ["MINIMAL", "MILD", "MODERATE", "SEVERE"]
+                      "enum": [
+                        "MINIMAL",
+                        "MILD",
+                        "MODERATE",
+                        "SEVERE"
+                      ]
                     },
                     "capacity": {
                       "type": "integer",
@@ -1438,7 +1676,10 @@
                       "type": "boolean"
                     },
                     "facilitatorName": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "schedule": {
                       "type": "null"
@@ -1462,7 +1703,11 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                             }
                           },
-                          "required": ["id", "startsAt", "endsAt"],
+                          "required": [
+                            "id",
+                            "startsAt",
+                            "endsAt"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -1528,7 +1773,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1562,7 +1812,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1596,7 +1851,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1630,7 +1890,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1664,7 +1929,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1698,7 +1968,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1734,12 +2009,17 @@
                             "type": "string"
                           }
                         },
-                        "required": ["userId", "name"],
+                        "required": [
+                          "userId",
+                          "name"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1773,7 +2053,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1807,7 +2092,778 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{id}/members": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "membershipId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "groupId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "joinedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "membershipId",
+                    "groupId",
+                    "joinedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{id}/members/me": {
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/me": {
+      "get": {
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memberships": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "group": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "tags": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "minBand": {
+                                "type": "string",
+                                "enum": [
+                                  "MINIMAL",
+                                  "MILD",
+                                  "MODERATE",
+                                  "SEVERE"
+                                ]
+                              },
+                              "maxBand": {
+                                "type": "string",
+                                "enum": [
+                                  "MINIMAL",
+                                  "MILD",
+                                  "MODERATE",
+                                  "SEVERE"
+                                ]
+                              },
+                              "capacity": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "memberCount": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "hasFacilitator": {
+                                "type": "boolean"
+                              },
+                              "facilitatorName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "schedule": {
+                                "type": "null"
+                              },
+                              "nextOccurrence": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "startsAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "endsAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "startsAt",
+                                      "endsAt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "isMember": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "description",
+                              "tags",
+                              "minBand",
+                              "maxBand",
+                              "capacity",
+                              "memberCount",
+                              "hasFacilitator",
+                              "facilitatorName",
+                              "schedule",
+                              "nextOccurrence",
+                              "isMember",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "joinedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "conflictsWith": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          }
+                        },
+                        "required": [
+                          "group",
+                          "joinedAt",
+                          "conflictsWith"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "facilitating": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "minBand": {
+                            "type": "string",
+                            "enum": [
+                              "MINIMAL",
+                              "MILD",
+                              "MODERATE",
+                              "SEVERE"
+                            ]
+                          },
+                          "maxBand": {
+                            "type": "string",
+                            "enum": [
+                              "MINIMAL",
+                              "MILD",
+                              "MODERATE",
+                              "SEVERE"
+                            ]
+                          },
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "memberCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "hasFacilitator": {
+                            "type": "boolean"
+                          },
+                          "facilitatorName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "schedule": {
+                            "type": "null"
+                          },
+                          "nextOccurrence": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "startsAt",
+                                  "endsAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "isMember": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "tags",
+                          "minBand",
+                          "maxBand",
+                          "capacity",
+                          "memberCount",
+                          "hasFacilitator",
+                          "facilitatorName",
+                          "schedule",
+                          "nextOccurrence",
+                          "isMember",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "memberships",
+                    "facilitating"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }

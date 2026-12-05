@@ -172,7 +172,7 @@ test('facilitators list needs a token; archive builds its event from the locked 
   await h.admin$('PATCH', `/v1/groups/${g.id}`, { expectedVersion: 1, name: 'Latest' });
   let seen: { name: string; version: number } | undefined;
   const store = createGroupStore(h.db);
-  expect(await store.archive(g.id, (locked) => ((seen = locked), []))).toBe(true);
+  expect(await store.archive(g.id, new Date(), (locked) => ((seen = locked), []))).toBe(true);
   expect(seen).toMatchObject({ name: 'Latest', version: 2 });
-  expect(await store.archive(g.id, () => [])).toBe(false);
+  expect(await store.archive(g.id, new Date(), () => [])).toBe(false);
 });

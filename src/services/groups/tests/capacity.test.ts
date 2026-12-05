@@ -20,6 +20,7 @@ const group: Group = {
 const deps = {
   groups: { get: () => Promise.resolve(group), create: () => Promise.resolve() },
   directory: {},
+  memberships: { counts: () => Promise.resolve(new Map()), mine: () => Promise.resolve([]) },
   newId: () => 'g',
 } as unknown as GroupDeps;
 

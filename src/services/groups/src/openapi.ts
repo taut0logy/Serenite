@@ -17,6 +17,8 @@ registerHttp(app.public, {
       ledBy: unused,
     },
     directory: { apply: unused, name: unused, facilitators: unused },
+    memberships: { join: unused, leave: unused, mine: unused, counts: unused },
+    eligibility: { get: unused },
     clock: unused,
     newId: unused,
   },

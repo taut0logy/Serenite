@@ -4,6 +4,7 @@ import { ensureKitSchema } from '@serenite/service-kit';
 import { createGroup } from './application/create-group.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { createGroupStore } from './infrastructure/prisma-group-store.js';
+import { createMembershipStore } from './infrastructure/prisma-membership-store.js';
 import { createUserDirectory } from './infrastructure/prisma-user-directory.js';
 import { requiredEnv } from './infrastructure/required-env.js';
 
@@ -13,6 +14,7 @@ if ((await db.supportGroup.count()) === 0) {
   const deps = {
     groups: createGroupStore(db),
     directory: createUserDirectory(db),
+    memberships: createMembershipStore(db),
     clock: () => new Date(),
     newId: newEventId,
   };

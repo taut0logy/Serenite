@@ -33,6 +33,7 @@ export function registerGroupRoutes(app: ZodApp, deps: GroupDeps): void {
       async (req) => {
         const { limit, cursor, ids } = req.query;
         const page = await listGroups(deps, {
+          viewerId: req.user!.userId,
           limit,
           cursor: cursor ? decode(cursor) : undefined,
           ids,
@@ -49,7 +50,7 @@ export function registerGroupRoutes(app: ZodApp, deps: GroupDeps): void {
           response: { 200: groupView, ...problemResponses(400, 401, 404) },
         },
       },
-      (req) => getGroup(deps, req.params.id).catch(asProblem),
+      (req) => getGroup(deps, req.params.id, req.user!.userId).catch(asProblem),
     );
     done();
   });

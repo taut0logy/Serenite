@@ -20,6 +20,8 @@ import { registerInternalRoutes } from './http/internal-routes.js';
 import { startAuthConsumers } from './infrastructure/auth-consumers.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { createGroupStore } from './infrastructure/prisma-group-store.js';
+import { createMembershipStore } from './infrastructure/prisma-membership-store.js';
+import { createEligibilityClient } from './infrastructure/profile-eligibility-client.js';
 import { createUserDirectory } from './infrastructure/prisma-user-directory.js';
 import { requiredEnv } from './infrastructure/required-env.js';
 import { loadSigningKey } from './infrastructure/signing-key.js';
@@ -56,6 +58,12 @@ registerHttp(app.public, {
   groups: {
     groups: createGroupStore(db),
     directory: createUserDirectory(db),
+    memberships: createMembershipStore(db),
+    eligibility: createEligibilityClient({
+      baseUrl: requiredEnv(process.env, 'PROFILE_INTERNAL_URL'),
+      privateKey: signing.privateKey,
+      kid: signing.kid,
+    }),
     clock: () => new Date(),
     newId: newEventId,
   },

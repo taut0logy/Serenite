@@ -17,7 +17,8 @@ import {
   saveStoredDraft,
 } from './profile-api';
 import { answerFreeText as sendFreeText } from './free-text';
-import { rejectsBody } from './problem-message';
+import { contribute } from './contribute';
+import { loadConsent, postContribution } from './results-api';
 import { buildPending, runSubmit } from './submit-sitting';
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
@@ -160,6 +161,11 @@ export function useAssessment(userId: string, key: Bytes) {
       driver.stop();
       setStoredStands(rebuilt && result.riskEscalated === null);
       dispatch({ type: 'submitted', riskEscalated: result.riskEscalated ?? session.riskDetected });
+      if (result.riskEscalated !== null)
+        void loadConsent().then(
+          ({ consented }) => contribute(session, consented, postContribution),
+          () => undefined,
+        );
     } catch (cause) {
       redirectIfUnauthorized(cause);
       setError(cause);

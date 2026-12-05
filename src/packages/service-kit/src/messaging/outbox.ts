@@ -41,12 +41,16 @@ export function startOutboxRelay(opts: {
   let stopped = false;
   let wake: (() => void) | undefined;
 
+  // Only a subject's oldest pending row is claimable, so replicas keep per-subject order.
   // One transaction per row, so a slow publish never holds a long transaction over the batch.
   const publishNext = (): Promise<boolean> =>
     db.$transaction(
       async (tx) => {
         const [row] = await tx.$queryRawUnsafe<Row[]>(
-          'select id, type, envelope from kit.outbox_event where published_at is null order by created_at, id limit 1 for update skip locked',
+          `select id, type, envelope from kit.outbox_event o where published_at is null
+           and not exists (select 1 from kit.outbox_event p where p.subject = o.subject
+             and p.published_at is null and (p.created_at, p.id) < (o.created_at, o.id))
+           order by created_at, id limit 1 for update skip locked`,
         );
         if (!row) return false;
         try {

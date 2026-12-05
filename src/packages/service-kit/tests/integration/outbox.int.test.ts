@@ -123,3 +123,26 @@ test('a slow publish marks each row as it goes instead of holding the batch', as
   await runRelayOnce();
   expect(await streamCount('TEST')).toBe(3);
 });
+
+test('two relays keep same-subject order while a publish is slow', async () => {
+  for (let i = 1; i <= 4; i++) await db.$transaction((tx) => enqueue(tx, Ping, args(i)));
+  const seen: number[] = [];
+  const slowFirst = (delay: number) =>
+    ({
+      publish: async (...a: Parameters<JetStreamClient['publish']>) => {
+        const n = (
+          JSON.parse(new TextDecoder().decode(a[1] as Uint8Array)) as { data: { n: number } }
+        ).data.n;
+        if (n === 1) await sleep(delay);
+        seen.push(n);
+        return js.publish(...a);
+      },
+    }) as JetStreamClient;
+  const relays = [
+    startOutboxRelay({ db, js: slowFirst(400), log, pollMs: 10 }),
+    startOutboxRelay({ db, js: slowFirst(400), log, pollMs: 10 }),
+  ];
+  for (let i = 0; i < 200 && (await pendingRows()) > 0; i++) await sleep(20);
+  await Promise.all(relays.map((r) => r.stop()));
+  expect(seen).toEqual([1, 2, 3, 4]);
+});

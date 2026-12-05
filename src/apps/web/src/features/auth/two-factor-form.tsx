@@ -27,7 +27,7 @@ export function TwoFactorForm() {
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
   const router = useRouter();
-  const { target } = useNext();
+  const { target, carry } = useNext();
   const [method, setMethod] = useState<Method>('totp');
   const form = useForm<TwoFactorValues>({
     resolver: zodResolver(twoFactorSchema(validation, method)),
@@ -51,7 +51,7 @@ export function TwoFactorForm() {
     <AuthCard
       title={t('title')}
       description={t(`${method}.description`)}
-      footer={<AuthLink href="/sign-in">{common('backToSignIn')}</AuthLink>}
+      footer={<AuthLink href={carry('/sign-in')}>{common('backToSignIn')}</AuthLink>}
     >
       <Form {...form}>
         <form

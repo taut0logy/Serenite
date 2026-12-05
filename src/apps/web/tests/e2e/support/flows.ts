@@ -14,8 +14,8 @@ export const section = (page: Page, title: string): Locator =>
     .getByRole('heading', { name: title, exact: true })
     .locator('xpath=ancestor::*[@data-slot="card"][1]');
 
-export async function fillSignUp(page: Page, email: string, password = PASSWORD) {
-  await page.goto('/sign-up');
+export async function fillSignUp(page: Page, email: string, password = PASSWORD, next?: string) {
+  await page.goto(next ? `/sign-up?next=${encodeURIComponent(next)}` : '/sign-up');
   await page.waitForFunction(() => customElements.get('altcha-widget'));
   await page.locator('input[name=name]').fill('E2E Tester');
   await page.locator('input[name=email]').fill(email);
@@ -27,9 +27,9 @@ export async function fillSignUp(page: Page, email: string, password = PASSWORD)
   }).toPass({ timeout: 40_000 });
 }
 
-export async function signUp(page: Page, email: string) {
+export async function signUp(page: Page, email: string, next?: string) {
   resetRateLimits();
-  await fillSignUp(page, email);
+  await fillSignUp(page, email, PASSWORD, next);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText(`If we can use ${email}`)).toBeVisible();
 }

@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
 import { requestVerification } from './request-verification';
@@ -16,13 +17,14 @@ export function RequestVerificationForm() {
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
+  const requested = useSearchParams().get('next');
   const form = useForm<EmailValues>({
     resolver: zodResolver(emailSchema(validation)),
     defaultValues: { email: '' },
   });
 
   const onSubmit = async ({ email }: EmailValues) => {
-    const { error } = await requestVerification(email);
+    const { error } = await requestVerification(email, requested);
     if (error) form.setError('root', { message: problem(error) });
   };
 

@@ -12,6 +12,7 @@ import { settle } from './problem';
 import { emailSchema, type EmailValues } from './schemas';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
+import { useNext } from './use-next';
 import { useProblemMessage } from './use-problem-message';
 
 export function ForgotPasswordForm() {
@@ -19,15 +20,16 @@ export function ForgotPasswordForm() {
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
+  const { carry } = useNext();
   const form = useForm<EmailValues>({
     resolver: zodResolver(emailSchema(validation)),
     defaultValues: { email: '' },
   });
-  const backToSignIn = <AuthLink href="/sign-in">{common('backToSignIn')}</AuthLink>;
+  const backToSignIn = <AuthLink href={carry('/sign-in')}>{common('backToSignIn')}</AuthLink>;
 
   const onSubmit = async (values: EmailValues) => {
     const { error: failure } = await settle(() =>
-      authClient.requestPasswordReset({ ...values, redirectTo: '/reset-password' }),
+      authClient.requestPasswordReset({ ...values, redirectTo: carry('/reset-password') }),
     );
     if (failure) form.setError('root', { message: problem(failure) });
   };

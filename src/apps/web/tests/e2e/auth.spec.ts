@@ -14,6 +14,9 @@ import {
 import { mailCount, mailedLink, resetLink } from './support/mail';
 import { totp } from './support/totp';
 
+const PRIVATE_PATH = '/account/private-entries';
+const PRIVATE = /\/account\/private-entries$/;
+
 test.describe('A1 A2 A9 A15: guarded URLs and next', () => {
   let email: string;
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -104,7 +107,7 @@ test('A5 A7 sign-up, verify, sign-in; duplicate sign-up shows the same confirmat
   page,
 }) => {
   const email = newEmail('a7');
-  await signUp(page, email);
+  await signUp(page, email, PRIVATE_PATH);
   await expect.poll(() => mailCount(email, /verify/i)).toBe(1);
   await mailedLink(email, /verify/i, /https?:\/\/[^\s"<>]*verify-email[^\s"<>]*/).then((l) =>
     page.goto(l),
@@ -112,7 +115,7 @@ test('A5 A7 sign-up, verify, sign-in; duplicate sign-up shows the same confirmat
   await expect(page.getByRole('heading', { name: 'Email verified' })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
   await submitSignIn(page, email);
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(PRIVATE);
   await signOut(page);
 
   await signUp(page, email);
@@ -137,7 +140,9 @@ test('A6 forgot password: reset once, reused link refused, sign-in with the new 
   baseURL,
 }) => {
   const email = await createUser(browser, baseURL, 'a6');
-  await page.goto('/forgot-password');
+  await page.goto(PRIVATE_PATH);
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await expect(page).toHaveURL(/forgot-password\?next=%2Faccount%2Fprivate-entries/);
   await page.locator('input[name=email]').fill(email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByText('a reset link is on its way')).toBeVisible();
@@ -145,11 +150,14 @@ test('A6 forgot password: reset once, reused link refused, sign-in with the new 
 
   const fresh = 'Another-long-passphrase-7';
   await page.goto(link);
-  await expect(page).toHaveURL(/reset-password$/);
+  await expect(page).toHaveURL(/reset-password\?next=%2Faccount%2Fprivate-entries$/);
   await page.locator('input[name=password]').fill(fresh);
   await page.getByRole('button', { name: 'Change password' }).click();
-  await expect(page).toHaveURL(/sign-in\?reset=1/);
+  await expect(page).toHaveURL(/sign-in\?reset=1&next=%2Faccount%2Fprivate-entries/);
   await expect(page.getByText('Your password was changed')).toBeVisible();
+  await submitSignIn(page, email, fresh);
+  await expect(page).toHaveURL(PRIVATE);
+  await signOut(page);
 
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
@@ -180,6 +188,41 @@ test('A10 a tampered verify link shows the new-link form', async ({ page }) => {
   await page.goto('/verify-email?error=INVALID_TOKEN');
   await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
   await expect(page.locator('input[name=email]')).toBeVisible();
+});
+
+test('A3 a service rejecting the bearer under a valid cookie ends the session without a loop', async ({
+  page,
+}) => {
+  const email = await registerAndSignIn(page, 'a3loop');
+  let navigations = 0;
+  page.on('framenavigated', (frame) => frame === page.mainFrame() && navigations++);
+  await page.route('**/v1/auth/keys*', (route) =>
+    route.fulfill({ status: 401, json: { code: 'auth.invalid_token' } }),
+  );
+  await page.goto(PRIVATE_PATH);
+  await expect(page).toHaveURL(/sign-in\?next=%2Faccount%2Fprivate-entries&expired=1/);
+  await expect(page.getByText('Your session has ended.')).toBeVisible();
+  await expect(page.locator('input[name=email]')).toBeVisible();
+  await page.waitForTimeout(2_000);
+  await expect(page).toHaveURL(/expired=1/);
+  expect(navigations).toBeLessThan(6);
+  await page.unroute('**/v1/auth/keys*');
+  await submitSignIn(page, email);
+  await expect(page).toHaveURL(PRIVATE);
+});
+
+test('A8 provider errors return to sign-in with a message and next intact; no providers, no buttons', async ({
+  page,
+}) => {
+  await page.goto(`/sign-in?error=unable_to_link_account&next=${encodeURIComponent(PRIVATE_PATH)}`);
+  await expect(page.getByText('An account with this email already exists')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    'href',
+    /sign-up\?next=%2Faccount%2Fprivate-entries/,
+  );
+  await expect(page.getByRole('button', { name: /^Continue with/ })).toHaveCount(0);
+  await page.goto('/sign-in?error=access_denied');
+  await expect(page.getByText('Sign-in was cancelled')).toBeVisible();
 });
 
 test('A3 a session that dies mid-use sends the user to sign-in and back', async ({ page }) => {

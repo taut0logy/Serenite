@@ -14,14 +14,16 @@ import { PasswordField } from './password-field';
 import { problemKey, settle } from './problem';
 import { resetPasswordSchema, type ResetPasswordValues } from './schemas';
 import { SubmitButton } from './submit-button';
+import { useNext } from './use-next';
 import { useProblemMessage } from './use-problem-message';
 
 export function ResetPasswordLinkInvalid() {
   const t = useTranslations('auth.resetPassword.invalid');
+  const { carry } = useNext();
   return (
     <AuthCard focusTitle title={t('title')} description={t('description')}>
       <Button asChild>
-        <Link href="/forgot-password">{t('action')}</Link>
+        <Link href={carry('/forgot-password')}>{t('action')}</Link>
       </Button>
     </AuthCard>
   );
@@ -33,6 +35,7 @@ export function ResetPasswordForm({ token: urlToken }: { token: string }) {
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
+  const { carry } = useNext();
   const router = useRouter();
   const [expired, setExpired] = useState(false);
   useEffect(() => {
@@ -54,7 +57,7 @@ export function ResetPasswordForm({ token: urlToken }: { token: string }) {
     const { error } = await settle(() =>
       authClient.resetPassword({ newPassword: password, token }),
     );
-    if (!error) return router.replace('/sign-in?reset=1');
+    if (!error) return router.replace(carry('/sign-in?reset=1'));
     if (problemKey(error) === 'invalid_token') setExpired(true);
     else form.setError('root', { message: problem(error) });
   };

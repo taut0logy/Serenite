@@ -60,7 +60,7 @@ test('only the intended services read profile events', () => {
       .filter(([, p]) => p.consume.some((c) => c.filter === type))
       .map(([name]) => name)
       .sort();
-  expect(readers(AssessmentCompleted.type)).toEqual(['groups', 'matcher']);
+  expect(readers(AssessmentCompleted.type)).toEqual(['matcher']);
   expect(readers(AssessmentSummary.type)).toEqual(['analytics', 'scheduler']);
   expect(readers(RiskEscalated.type)).toEqual(['groups', 'notify']);
 });

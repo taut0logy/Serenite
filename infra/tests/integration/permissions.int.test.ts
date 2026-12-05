@@ -111,7 +111,7 @@ test('analytics receives the summary through its consumer and never the full eve
   await admin.streams.deleteMessage('PROFILE', redacted.seq);
   expect(found).toBe(true);
   expect(new Set(seen)).toEqual(new Set([SUMMARY]));
-  for (const durable of ['matcher-assessments', 'groups-assessments', 'groups-risk']) {
+  for (const durable of ['matcher-assessments', 'groups-risk']) {
     await expect(analytics.consumers.get('PROFILE', durable)).rejects.toThrow(/permission/i);
   }
   const jsm = await jetstreamManager(await connectAs('analytics'));
@@ -124,14 +124,12 @@ test('analytics receives the summary through its consumer and never the full eve
   ).rejects.toThrow(/permission/i);
 });
 
-test('groups, notify, scheduler each read only their own durables', async () => {
+test('notify and scheduler each read only their own PROFILE durables', async () => {
   const reads: Array<[ServiceName, string[]]> = [
-    ['groups', ['groups-assessments', 'groups-risk']],
     ['notify', ['notify-risk']],
     ['scheduler', ['scheduler-summary']],
   ];
   const all = [
-    'groups-assessments',
     'groups-risk',
     'notify-risk',
     'scheduler-summary',
@@ -147,6 +145,66 @@ test('groups, notify, scheduler each read only their own durables', async () => 
       else await expect(read).rejects.toThrow(/permission/i);
     }
   }
+});
+
+test('groups cannot read any PROFILE durable carrying thetas', async () => {
+  const js = jetstream(await connectAs('groups'));
+  await expect(js.consumers.get('PROFILE', 'groups-risk')).resolves.toBeTruthy();
+  await expect(js.consumers.get('PROFILE', 'matcher-assessments')).rejects.toThrow(/permission/i);
+  const jsm = await jetstreamManager(await connectAs('groups'));
+  await expect(
+    jsm.consumers.add('PROFILE', {
+      durable_name: 'groups-assessments',
+      ack_policy: AckPolicy.Explicit,
+      filter_subject: COMPLETED,
+    }),
+  ).rejects.toThrow(/permission/i);
+});
+
+test('groups and matcher each read only their own durables', async () => {
+  const groups: Array<[string, string]> = [
+    ['PROFILE', 'groups-risk'],
+    ['AUTH', 'groups-user-registered'],
+    ['AUTH', 'groups-user-updated'],
+    ['AUTH', 'groups-roles-changed'],
+    ['AUTH', 'groups-user-deleted'],
+    ['SCHEDULER', 'groups-occurrence-tick'],
+    ['MATCHER', 'groups-rematch-proposed'],
+  ];
+  const matcher: Array<[string, string]> = [
+    ['PROFILE', 'matcher-assessments'],
+    ['GROUPS', 'matcher-group-changed'],
+    ['GROUPS', 'matcher-member-joined'],
+    ['GROUPS', 'matcher-member-left'],
+    ['GROUPS', 'matcher-rematch-resolved'],
+    ['SCHEDULER', 'matcher-rematch-tick'],
+    ['AUTH', 'matcher-user-deleted'],
+  ];
+  const readers: Array<[ServiceName, Array<[string, string]>, Array<[string, string]>]> = [
+    ['groups', groups, matcher],
+    ['matcher', matcher, groups],
+    ['notify', [], [matcher[2]!, groups[0]!]],
+  ];
+  for (const [service, own, other] of readers) {
+    const js = jetstream(await connectAs(service));
+    for (const [stream, durable] of own) {
+      await expect(js.consumers.get(stream, durable)).resolves.toBeTruthy();
+    }
+    for (const [stream, durable] of other) {
+      await expect(js.consumers.get(stream, durable)).rejects.toThrow(/permission/i);
+    }
+  }
+});
+
+test('matcher cannot publish groups.> and groups cannot publish matcher.>', async () => {
+  await publishAndDrop(await connectAs('groups'), 'GROUPS', 'groups.membership.joined.v1');
+  await publishAndDrop(await connectAs('matcher'), 'MATCHER', 'matcher.rematch.proposed.v1');
+  await expect(
+    publishAndFlush(await connectAs('matcher'), 'groups.membership.joined.v1'),
+  ).rejects.toThrow(/permission/i);
+  await expect(
+    publishAndFlush(await connectAs('groups'), 'matcher.rematch.proposed.v1'),
+  ).rejects.toThrow(/permission/i);
 });
 
 test('profile reads only its own user-deleted durable on AUTH', async () => {

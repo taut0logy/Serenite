@@ -1,10 +1,25 @@
-import { EmailRequested, SessionRevoked, UserDeleted } from './auth-events.js';
+import {
+  EmailRequested,
+  SessionRevoked,
+  UserDeleted,
+  UserRegistered,
+  UserRolesChanged,
+  UserUpdated,
+} from './auth-events.js';
+import {
+  GroupChanged,
+  MembershipJoined,
+  MembershipLeft,
+  RematchResolved,
+} from './groups-events.js';
+import { RematchProposed } from './matcher-events.js';
 import {
   AssessmentCompleted,
   AssessmentSummary,
   ConsentChanged,
   RiskEscalated,
 } from './profile-events.js';
+import { OccurrencesTick, RematchTick } from './scheduler-events.js';
 
 export const SERVICE_NAMES = [
   'auth',
@@ -49,18 +64,25 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   groups: {
     ...own('groups'),
     consume: [
-      { stream: 'PROFILE', filter: AssessmentCompleted.type, durable: 'groups-assessments' },
       { stream: 'PROFILE', filter: RiskEscalated.type, durable: 'groups-risk' },
+      { stream: 'AUTH', filter: UserRegistered.type, durable: 'groups-user-registered' },
+      { stream: 'AUTH', filter: UserUpdated.type, durable: 'groups-user-updated' },
+      { stream: 'AUTH', filter: UserRolesChanged.type, durable: 'groups-roles-changed' },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'groups-user-deleted' },
+      { stream: 'SCHEDULER', filter: OccurrencesTick.type, durable: 'groups-occurrence-tick' },
+      { stream: 'MATCHER', filter: RematchProposed.type, durable: 'groups-rematch-proposed' },
     ],
   },
   matcher: {
     ...own('matcher'),
     consume: [
-      {
-        stream: 'PROFILE',
-        filter: AssessmentCompleted.type,
-        durable: 'matcher-assessments',
-      },
+      { stream: 'PROFILE', filter: AssessmentCompleted.type, durable: 'matcher-assessments' },
+      { stream: 'GROUPS', filter: GroupChanged.type, durable: 'matcher-group-changed' },
+      { stream: 'GROUPS', filter: MembershipJoined.type, durable: 'matcher-member-joined' },
+      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'matcher-member-left' },
+      { stream: 'GROUPS', filter: RematchResolved.type, durable: 'matcher-rematch-resolved' },
+      { stream: 'SCHEDULER', filter: RematchTick.type, durable: 'matcher-rematch-tick' },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'matcher-user-deleted' },
     ],
   },
   meet: own('meet'),

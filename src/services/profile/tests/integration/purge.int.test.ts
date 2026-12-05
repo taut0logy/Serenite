@@ -34,7 +34,9 @@ const snapshot = async (u: string) => {
 
 async function seed(u: string): Promise<void> {
   expect((await h.submit(u, validBody())).status).toBe(201);
-  await h.call(u, 'PUT', '/v1/profile/calibration/consent', { consented: true });
+  expect(
+    (await h.call(u, 'PUT', '/v1/profile/calibration/consent', { consented: true })).status,
+  ).toBe(200);
   await h.call(u, 'PUT', '/v1/profile/assessment-draft', {
     sittingId: randomUUID(),
     expectedVersion: 0,
@@ -50,7 +52,7 @@ async function seed(u: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  h = await startProfile('profile_int_purge8');
+  h = await startProfile('profile_int_purge');
 });
 afterAll(async () => {
   await h.stop();

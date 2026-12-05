@@ -78,7 +78,7 @@ registerHttp(app.public, {
     contributions: createContributionStore(db),
     clock,
   },
-  classify: { classifier: createClassifier(classifierFromEnv(process.env)) },
+  classify: { classifier: createClassifier(classifierFromEnv(process.env, log), log) },
   sql: db,
 });
 registerInternalRoutes(app.internal, {

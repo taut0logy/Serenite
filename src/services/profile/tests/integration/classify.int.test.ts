@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { SCALES } from '@serenite/assessment-banks';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { ITEMS } from '../../src/domain/items.js';
-import { startProfile, type Harness } from './harness.js';
+import { startProfile, waitFor, type Harness } from './harness.js';
 
 let h: Harness;
 let provider: Server;
@@ -95,6 +95,23 @@ test('provider down, slow, failing or garbage gives optionIndex null and still 2
       body: { optionIndex: null, riskDetected: false },
     });
   }
+});
+
+test('failures are logged by status or error class only; oversized replies are unclear', async () => {
+  const before = h.logs.length;
+  reply = (res) => {
+    res.statusCode = 502;
+    res.end('SECRETBODY');
+    return Promise.resolve();
+  };
+  await classify('PRIVATETEXT');
+  reply = ok('1' + ' '.repeat(5000));
+  expect((await classify('hello')).body).toEqual({ optionIndex: null, riskDetected: false });
+  await waitFor(() => Promise.resolve(h.logs.slice(before).join('').includes('too large')));
+  const logged = h.logs.slice(before).join(' ');
+  expect(logged).toContain('502');
+  for (const secret of ['PRIVATETEXT', 'SECRETBODY', 'k-test'])
+    expect(logged).not.toContain(secret);
 });
 
 test('a disclosure sets riskDetected even when the provider fails; text is not logged', async () => {

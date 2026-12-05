@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { startProfile, waitFor, type Harness } from './harness.js';
+import { startProfile, type Harness } from './harness.js';
 
 let h: Harness;
 const path = '/v1/profile/calibration/consent';
@@ -36,7 +36,6 @@ test('consent change emits one event; same value emits none; unauthenticated is 
     ['profile.consent.changed.v1', 2, false],
   ]);
   expect(await (await h.call(u, 'GET', path)).json()).toMatchObject({ consented: false });
-  await waitFor(async () => (await h.events(u)).length === 2);
   expect((await h.call(u, 'PUT', path, { consented: 'yes' })).status).toBe(400);
   expect((await fetch(`${h.base}${path}`)).status).toBe(401);
 });

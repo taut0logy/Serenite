@@ -114,7 +114,7 @@ export interface Contribution {
 }
 
 export interface ContributionStore {
-  // Rows already stored for a respondent and item are kept; returns the number added.
+  // Stores nothing when the respondent key already has rows; returns the number added.
   add(contribution: Contribution): Promise<number>;
 }
 

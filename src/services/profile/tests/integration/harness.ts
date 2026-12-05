@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -40,6 +40,10 @@ import { createPrisma } from '../../src/infrastructure/prisma.js';
 process.loadEnvFile(
   fileURLToPath(new URL('../../../../../infra/compose/.env.dev', import.meta.url)),
 );
+const worktreeTag = createHash('sha1')
+  .update(fileURLToPath(import.meta.url))
+  .digest('hex')
+  .slice(0, 6);
 const env = (key: string): string => process.env[key] ?? '';
 const server = `postgres://postgres:${env('POSTGRES_PASSWORD')}@${env('PG_HOST')}:5432`;
 
@@ -76,7 +80,8 @@ export const validBody = (over: Record<string, unknown> = {}) => {
   };
 };
 
-export async function startProfile(dbName: string, classifier: ClassifierConfig | null = null) {
+export async function startProfile(name: string, classifier: ClassifierConfig | null = null) {
+  const dbName = `${name}_${worktreeTag}`;
   await asSuperuser(
     'postgres',
     `drop database if exists ${dbName} with (force)`,
@@ -141,7 +146,7 @@ export async function startProfile(dbName: string, classifier: ClassifierConfig 
       contributions: createContributionStore(db),
       clock,
     },
-    classify: { classifier: createClassifier(classifier) },
+    classify: { classifier: createClassifier(classifier, log) },
     sql: db,
   });
   registerInternalRoutes(app.internal, {

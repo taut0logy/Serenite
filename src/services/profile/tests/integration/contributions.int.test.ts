@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { PARAMETER_SET_ID } from '@serenite/assessment-banks';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { ITEMS } from '../../src/domain/items.js';
-import { startProfile, type Harness } from './harness.js';
+import { startProfile, waitFor, type Harness } from './harness.js';
 
 let h: Harness;
 const consent = '/v1/profile/calibration/consent';
@@ -22,6 +22,12 @@ const stored = async (key: string): Promise<number> =>
         'select count(*) as n from calibration_response where respondent_key = $1::uuid',
         key,
       )
+    )[0]!.n,
+  );
+const outboxTotal = async (): Promise<number> =>
+  Number(
+    (
+      await h.db.$queryRawUnsafe<Array<{ n: bigint }>>('select count(*) as n from kit.outbox_event')
     )[0]!.n,
   );
 const contribute = async (u: string, b: unknown): Promise<{ stored: number }> =>
@@ -61,12 +67,15 @@ test('flagged sequence (straight line of 10) stores nothing', async () => {
   expect(await stored(b.respondentKey)).toBe(0);
 });
 
-test('retrying the same respondentKey does not duplicate rows', async () => {
+test('retrying a respondentKey does not duplicate rows and a reused key merges nothing', async () => {
   const u = user();
   await h.call(u, 'PUT', consent, { consented: true });
   const b = body();
-  await contribute(u, b);
-  await contribute(u, b);
+  expect(await contribute(u, b)).toEqual({ stored: 12 });
+  expect(await contribute(u, b)).toEqual({ stored: 0 });
+  expect(await stored(b.respondentKey)).toBe(12);
+  const reused = { ...b, responses: body({}, 20).responses.slice(12) };
+  expect(await contribute(u, reused)).toEqual({ stored: 0 });
   expect(await stored(b.respondentKey)).toBe(12);
 });
 
@@ -90,8 +99,10 @@ test('no calibration row, log line or outbox row contains the user id', async ()
   const u = user();
   await h.call(u, 'PUT', consent, { consented: true });
   const before = h.logs.length;
+  const outboxBefore = await outboxTotal();
   const b = body();
   await contribute(u, b);
+  await waitFor(() => Promise.resolve(h.logs.length > before));
   expect(h.logs.slice(before).join('\n')).not.toContain(u);
   const row = await h.db.$queryRawUnsafe<unknown[]>(
     'select c::text from calibration_response c where respondent_key = $1::uuid',
@@ -103,6 +114,5 @@ test('no calibration row, log line or outbox row contains the user id', async ()
     u,
   );
   expect(keys).toHaveLength(0);
-  const outbox = await h.events(u);
-  expect(JSON.stringify(outbox.filter((e) => e.type !== 'profile.consent.changed.v1'))).toBe('[]');
+  expect(await outboxTotal()).toBe(outboxBefore);
 });

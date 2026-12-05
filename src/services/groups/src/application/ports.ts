@@ -1,5 +1,6 @@
 import type { Band } from '@serenite/assessment-banks';
-import type { EventDef } from '@serenite/contracts';
+import type { EligibilitySnapshot, EventDef } from '@serenite/contracts';
+import type { GroupFacts, Ineligibility } from '@serenite/matching';
 
 export type Clock = () => Date;
 
@@ -18,6 +19,9 @@ export type GroupErrorCode =
   | 'group.capacity_below_members'
   | 'group.not_a_facilitator'
   | 'group.invalid_schedule'
+  | 'group.not_member'
+  | 'eligibility.assessment_required'
+  | 'eligibility.unavailable'
   | 'request.invalid';
 
 export class GroupError extends Error {
@@ -35,6 +39,18 @@ export class VersionConflictError extends GroupError {
 export class CapacityBelowMembersError extends GroupError {
   constructor() {
     super('group.capacity_below_members');
+  }
+}
+
+export class JoinRefusedError extends Error {
+  constructor(readonly reason: Ineligibility) {
+    super(reason);
+  }
+}
+
+export class EligibilityUnavailableError extends GroupError {
+  constructor() {
+    super('eligibility.unavailable');
   }
 }
 
@@ -76,7 +92,8 @@ export interface GroupStore {
     events: PendingEvent[],
   ): Promise<void>;
   // Builds the events from the locked row; false when the group is unknown or already archived.
-  archive(id: string, events: (locked: Group) => PendingEvent[]): Promise<boolean>;
+  // Also ends the group's memberships (reason group_archived) at `now`.
+  archive(id: string, now: Date, events: (locked: Group) => PendingEvent[]): Promise<boolean>;
   get(id: string): Promise<Group | null>;
   // Active groups in (name, id) order, one page of `limit` rows.
   page(limit: number, cursor?: PageCursor, ids?: string[]): Promise<Group[]>;
@@ -97,13 +114,48 @@ export interface UserDirectory {
 }
 
 export interface UserDataPurge {
-  // Deletes everything held for the user and enqueues the events once.
-  purge(userId: string, events: PendingEvent[]): Promise<void>;
+  // Deletes everything held for the user, ends their memberships (reason deleted) and enqueues the events once.
+  purge(userId: string, now: Date, events: PendingEvent[]): Promise<void>;
+}
+
+export interface EligibilitySource {
+  // Null when the user has no completed assessment; throws EligibilityUnavailableError otherwise.
+  get(userId: string): Promise<EligibilitySnapshot | null>;
+}
+
+export interface ActiveMembership {
+  groupId: string;
+  joinedAt: Date;
+}
+
+export interface MembershipStore {
+  // Locks user then group; `decide` sees facts read under both locks and may refuse.
+  join(req: {
+    id: string;
+    userId: string;
+    groupId: string;
+    now: Date;
+    snapshot: EligibilitySnapshot;
+    decide: (facts: {
+      groupCount: number;
+      isMember: boolean;
+      group: GroupFacts;
+    }) => Ineligibility | null;
+  }): Promise<ActiveMembership & { id: string }>;
+  // Throws group.not_member when the user has no active membership.
+  leave(userId: string, groupId: string, now: Date): Promise<void>;
+  mine(userId: string): Promise<ActiveMembership[]>;
+  counts(groupIds: string[]): Promise<Map<string, number>>;
 }
 
 export interface GroupDeps {
   groups: GroupStore;
   directory: UserDirectory;
+  memberships: MembershipStore;
   clock: Clock;
   newId: () => string;
+}
+
+export interface JoinDeps extends GroupDeps {
+  eligibility: EligibilitySource;
 }

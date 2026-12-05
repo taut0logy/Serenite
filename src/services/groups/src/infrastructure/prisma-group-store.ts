@@ -1,5 +1,6 @@
 import { enqueue } from '@serenite/service-kit';
 import {
+  CapacityBelowMembersError,
   GroupError,
   VersionConflictError,
   type Group,
@@ -7,6 +8,7 @@ import {
   type PendingEvent,
 } from '../application/ports.js';
 import type { SupportGroup } from '../generated/prisma/client.js';
+import { endMemberships } from './membership-ending.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
 
@@ -63,16 +65,29 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
       const group = await lockActive(tx, id);
       if (!group) throw new GroupError('group.not_found');
       if (group.version !== expectedVersion) throw new VersionConflictError();
+      if (patch.capacity !== undefined) {
+        const members = await tx.membership.count({ where: { groupId: id, leftAt: null } });
+        if (patch.capacity < members) throw new CapacityBelowMembersError();
+      }
       await tx.supportGroup.update({
         where: { id },
         data: { ...patch, version: expectedVersion + 1 },
       });
       await emit(tx, id, expectedVersion + 1, events);
     }),
-  archive: (id, events) =>
+  archive: (id, now, events) =>
     inTx(db, async (tx) => {
+      // Members' user locks come first (sorted), then the group, as in join.
+      const members = await tx.membership.findMany({
+        where: { groupId: id, leftAt: null },
+        select: { userId: true },
+      });
+      for (const { userId } of members.toSorted((a, b) => a.userId.localeCompare(b.userId))) {
+        await lockUser(tx, userId);
+      }
       const group = await lockActive(tx, id);
       if (!group) return false;
+      await endMemberships(tx, { groupId: id }, 'group_archived', now);
       await tx.supportGroup.update({
         where: { id },
         data: { status: 'archived', version: group.version + 1 },

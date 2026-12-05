@@ -20,5 +20,5 @@ export async function assignFacilitator(
     userId === null
       ? vacancy(group, deps.clock())
       : { facilitatorId: userId, facilitatorMissingSince: null };
-  return (await toViews(deps.directory, [await applyPatch(deps, id, group.version, patch)]))[0]!;
+  return (await toViews(deps, [await applyPatch(deps, id, group.version, patch)]))[0]!;
 }

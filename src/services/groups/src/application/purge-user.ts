@@ -7,5 +7,5 @@ export async function purgeUser(
   userId: string,
 ): Promise<void> {
   await releaseFacilitator(deps, userId);
-  await deps.purge.purge(userId, [pending(GroupsUserPurged, { userId })]);
+  await deps.purge.purge(userId, deps.clock(), [pending(GroupsUserPurged, { userId })]);
 }

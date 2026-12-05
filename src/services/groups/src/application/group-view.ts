@@ -1,5 +1,5 @@
 import { displayName } from '../domain/display-name.js';
-import type { Group, UserDirectory } from './ports.js';
+import type { Group, GroupDeps } from './ports.js';
 
 export interface GroupView {
   id: string;
@@ -18,8 +18,17 @@ export interface GroupView {
   version: number;
 }
 
-export const toViews = (directory: UserDirectory, groups: Group[]): Promise<GroupView[]> =>
-  Promise.all(
+export async function toViews(
+  { directory, memberships }: Pick<GroupDeps, 'directory' | 'memberships'>,
+  groups: Group[],
+  viewerId?: string,
+): Promise<GroupView[]> {
+  const [counts, mine] = await Promise.all([
+    memberships.counts(groups.map((g) => g.id)),
+    viewerId ? memberships.mine(viewerId) : [],
+  ]);
+  const joined = new Set(mine.map((m) => m.groupId));
+  return Promise.all(
     groups.map(async (g) => ({
       id: g.id,
       name: g.name,
@@ -28,13 +37,14 @@ export const toViews = (directory: UserDirectory, groups: Group[]): Promise<Grou
       minBand: g.minBand,
       maxBand: g.maxBand,
       capacity: g.capacity,
-      memberCount: 0,
+      memberCount: counts.get(g.id) ?? 0,
       hasFacilitator: g.facilitatorId !== null,
       facilitatorName:
         g.facilitatorId === null ? null : displayName(await directory.name(g.facilitatorId)),
       schedule: null,
       nextOccurrence: null,
-      isMember: false,
+      isMember: joined.has(g.id),
       version: g.version,
     })),
   );
+}

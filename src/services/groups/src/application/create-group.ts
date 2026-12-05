@@ -26,5 +26,5 @@ export async function createGroup(
     version: 1,
   };
   await deps.groups.create(group, [groupChanged(group)]);
-  return (await toViews(deps.directory, [group]))[0]!;
+  return (await toViews(deps, [group]))[0]!;
 }

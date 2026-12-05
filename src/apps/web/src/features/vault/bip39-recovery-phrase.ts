@@ -11,7 +11,7 @@ export const bip39RecoveryPhrase: RecoveryPhrase = {
       .join(' ');
     try {
       if (phrase.split(' ').length !== PHRASE_LENGTH) throw new UnknownWordError();
-      return mnemonicToEntropy(phrase, wordlist);
+      return Uint8Array.from(mnemonicToEntropy(phrase, wordlist));
     } catch {
       throw new UnknownWordError();
     }

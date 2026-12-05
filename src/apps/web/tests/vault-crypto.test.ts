@@ -31,7 +31,8 @@ describe('wrapping', () => {
   test('tampered blob fails', async () => {
     const wrapped = await wrapDataKey(generateDataKey(), 'pw', recovery);
     const bytes = fromBase64Url(wrapped.passphraseWrapped);
-    bytes[bytes.length - 1] ^= 1;
+    const last = bytes.length - 1;
+    bytes[last] = bytes[last]! ^ 1;
     const tampered = { ...wrapped, passphraseWrapped: toBase64Url(bytes) };
     await expect(unwrapWithPassphrase(tampered, 'pw')).rejects.toBeInstanceOf(UnlockError);
   });

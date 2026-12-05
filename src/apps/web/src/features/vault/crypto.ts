@@ -10,22 +10,24 @@ export interface WrappedKey {
   salt: string;
 }
 
+export type Bytes = Uint8Array<ArrayBuffer>;
+
 export class UnlockError extends Error {}
 
-export const toBase64Url = (bytes: Uint8Array): string =>
+export const toBase64Url = (bytes: Bytes): string =>
   btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replaceAll('=', '');
 
-export const fromBase64Url = (text: string): Uint8Array =>
+export const fromBase64Url = (text: string): Bytes =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
-const concat = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((p) => [...p]));
+const concat = (...parts: Bytes[]) => Uint8Array.from(parts.flatMap((p) => [...p]));
 const text = (value: string) => new TextEncoder().encode(value);
 
-async function derive(secret: Uint8Array, salt: Uint8Array, purpose: string): Promise<CryptoKey> {
+async function derive(secret: Bytes, salt: Bytes, purpose: string): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: concat(salt, text(purpose)) },
@@ -36,7 +38,7 @@ async function derive(secret: Uint8Array, salt: Uint8Array, purpose: string): Pr
   );
 }
 
-async function seal(dataKey: Uint8Array, kek: CryptoKey): Promise<string> {
+async function seal(dataKey: Bytes, kek: CryptoKey): Promise<string> {
   const header = Uint8Array.of(FORMAT);
   const iv = random(IV_BYTES);
   const cipher = await crypto.subtle.encrypt(
@@ -47,7 +49,7 @@ async function seal(dataKey: Uint8Array, kek: CryptoKey): Promise<string> {
   return toBase64Url(concat(header, iv, new Uint8Array(cipher)));
 }
 
-async function open(blob: string, kek: CryptoKey): Promise<Uint8Array> {
+async function open(blob: string, kek: CryptoKey): Promise<Bytes> {
   try {
     const bytes = fromBase64Url(blob);
     const header = bytes.slice(0, 1);
@@ -63,12 +65,12 @@ async function open(blob: string, kek: CryptoKey): Promise<Uint8Array> {
   }
 }
 
-export const generateDataKey = (): Uint8Array => random(KEY_BYTES);
+export const generateDataKey = (): Bytes => random(KEY_BYTES);
 
 export async function wrapDataKey(
-  dataKey: Uint8Array,
+  dataKey: Bytes,
   passphrase: string,
-  recovery: Uint8Array,
+  recovery: Bytes,
 ): Promise<WrappedKey> {
   const salt = random(SALT_BYTES);
   const [byPassphrase, byRecovery] = await Promise.all([
@@ -87,7 +89,7 @@ export async function unwrapWithPassphrase(wrapped: WrappedKey, passphrase: stri
   return open(wrapped.passphraseWrapped, kek);
 }
 
-export async function unwrapWithRecovery(wrapped: WrappedKey, recovery: Uint8Array) {
+export async function unwrapWithRecovery(wrapped: WrappedKey, recovery: Bytes) {
   const kek = await derive(recovery, fromBase64Url(wrapped.salt), 'recovery');
   return open(wrapped.recoveryWrapped, kek);
 }

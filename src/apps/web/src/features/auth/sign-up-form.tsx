@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MailCheckIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { Form, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { AuthLink } from './auth-link';
 import { AltchaField, type AltchaHandle } from './altcha-field';
@@ -44,6 +44,10 @@ export function SignUpForm() {
     } else form.setError('root', { message: problem(failure) });
   };
 
+  const onInvalid = (errors: FieldErrors<SignUpValues>) => {
+    if (Object.keys(errors).join() === 'altcha') altcha.current?.focus();
+  };
+
   if (form.formState.isSubmitSuccessful) {
     return (
       <AuthCard
@@ -74,7 +78,7 @@ export function SignUpForm() {
       <Form {...form}>
         <form
           method="post"
-          onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+          onSubmit={(e) => void form.handleSubmit(onSubmit, onInvalid)(e)}
           noValidate
           className="grid gap-4"
         >
@@ -96,20 +100,21 @@ export function SignUpForm() {
             hint={common('passwordHint')}
           />
           <div aria-hidden className="sr-only">
-            <input type="text" tabIndex={-1} autoComplete="off" {...form.register('website')} />
+            <input
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              data-1p-ignore
+              data-lpignore="true"
+              {...form.register('website')}
+            />
           </div>
           <FormField
             control={form.control}
             name="altcha"
             render={({ field }) => (
               <FormItem>
-                <AltchaField
-                  onChange={field.onChange}
-                  ref={(handle) => {
-                    altcha.current = handle;
-                    field.ref(handle);
-                  }}
-                />
+                <AltchaField onChange={field.onChange} ref={altcha} />
                 <FormMessage />
               </FormItem>
             )}

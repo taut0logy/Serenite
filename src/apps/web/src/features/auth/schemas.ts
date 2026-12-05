@@ -25,7 +25,7 @@ export const signUpSchema = (m: Translate) =>
 export const signInSchema = (m: Translate) =>
   z.object({ email: email(m), password: z.string().min(1, m('password_required')) });
 
-export const forgotPasswordSchema = (m: Translate) => z.object({ email: email(m) });
+export const emailSchema = (m: Translate) => z.object({ email: email(m) });
 
 export const resetPasswordSchema = (m: Translate) => z.object({ password: newPassword(m) });
 
@@ -43,6 +43,6 @@ export const twoFactorSchema = (m: Translate, method: 'totp' | 'backup') =>
 
 export type SignUpValues = z.infer<ReturnType<typeof signUpSchema>>;
 export type SignInValues = z.infer<ReturnType<typeof signInSchema>>;
-export type ForgotPasswordValues = z.infer<ReturnType<typeof forgotPasswordSchema>>;
+export type EmailValues = z.infer<ReturnType<typeof emailSchema>>;
 export type ResetPasswordValues = z.infer<ReturnType<typeof resetPasswordSchema>>;
 export type TwoFactorValues = z.infer<ReturnType<typeof twoFactorSchema>>;

@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
@@ -27,13 +27,20 @@ export function ResetPasswordLinkInvalid() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ token: urlToken }: { token: string }) {
+  const [token] = useState(urlToken);
   const t = useTranslations('auth.resetPassword');
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
   const router = useRouter();
   const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('token')) return;
+    url.searchParams.delete('token');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema(validation)),
     defaultValues: { password: '' },

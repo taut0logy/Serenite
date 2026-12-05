@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  forgotPasswordSchema,
+  emailSchema,
   resetPasswordSchema,
   signInSchema,
   signUpSchema,
@@ -54,7 +54,7 @@ describe('other schemas', () => {
   });
 
   it('validates the forgot and reset forms', () => {
-    expect(forgotPasswordSchema(m).safeParse({ email: 'bad' }).success).toBe(false);
+    expect(emailSchema(m).safeParse({ email: 'bad' }).success).toBe(false);
     expect(resetPasswordSchema(m).safeParse({ password: 'short' }).success).toBe(false);
     expect(resetPasswordSchema(m).safeParse({ password: 'long enough pass' }).success).toBe(true);
   });

@@ -24,7 +24,7 @@ export function AuthCard({
   focusTitle?: boolean;
   children?: ReactNode;
 }) {
-  const heading = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusTitle) heading.current?.focus();
   }, [focusTitle]);
@@ -32,14 +32,10 @@ export function AuthCard({
     <PageContainer className="flex flex-1 items-center justify-center py-8 sm:py-12">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle
-            ref={heading}
-            role="heading"
-            aria-level={1}
-            tabIndex={-1}
-            className="text-2xl tracking-tight outline-none"
-          >
-            {title}
+          <CardTitle asChild>
+            <h1 ref={heading} tabIndex={-1} className="text-2xl tracking-tight outline-none">
+              {title}
+            </h1>
           </CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>

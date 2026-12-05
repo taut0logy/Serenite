@@ -9,7 +9,7 @@ import { AuthCard } from './auth-card';
 import { authClient } from './auth-client';
 import { FormError } from './form-error';
 import { settle } from './problem';
-import { forgotPasswordSchema, type ForgotPasswordValues } from './schemas';
+import { emailSchema, type EmailValues } from './schemas';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
 import { useProblemMessage } from './use-problem-message';
@@ -19,13 +19,13 @@ export function ForgotPasswordForm() {
   const common = useTranslations('auth.common');
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
-  const form = useForm<ForgotPasswordValues>({
-    resolver: zodResolver(forgotPasswordSchema(validation)),
+  const form = useForm<EmailValues>({
+    resolver: zodResolver(emailSchema(validation)),
     defaultValues: { email: '' },
   });
   const backToSignIn = <AuthLink href="/sign-in">{common('backToSignIn')}</AuthLink>;
 
-  const onSubmit = async (values: ForgotPasswordValues) => {
+  const onSubmit = async (values: EmailValues) => {
     const { error: failure } = await settle(() =>
       authClient.requestPasswordReset({ ...values, redirectTo: '/reset-password' }),
     );

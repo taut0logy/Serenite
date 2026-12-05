@@ -27,7 +27,7 @@ function StrengthMeter({ level }: { level: Strength }) {
         {[1, 2, 3].map((step) => (
           <span
             key={step}
-            className={cn('h-1.5 flex-1 rounded-full', step <= level ? 'bg-primary' : 'bg-muted')}
+            className={cn('h-meter flex-1 rounded-full', step <= level ? 'bg-primary' : 'bg-muted')}
           />
         ))}
       </span>

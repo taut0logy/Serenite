@@ -11,7 +11,8 @@ import type { Clock, EventPublisher } from './ports.js';
 
 type EmailRequest = typeof EmailRequested extends EventDef<infer T> ? T : never;
 
-const ACCESS_TOKEN_TTL_MS = 10 * 60 * 1000;
+// Token lifetime plus the verifier's 30 s clock tolerance, so a revoked token cannot revive.
+export const DENYLIST_TTL_MS = (10 * 60 + 30) * 1000;
 
 export const userRegistered = (
   events: EventPublisher,
@@ -24,18 +25,25 @@ export const userRegistered = (
 
 export const userUpdated = (
   events: EventPublisher,
-  user: { id: string; name: string; image?: string | null | undefined },
+  user: { id: string; name: string; image?: string | null | undefined; updatedAt: Date },
 ): Promise<void> =>
   events.publish(UserUpdated, {
     subject: user.id,
     data: { userId: user.id, name: user.name, image: user.image ?? null },
+    aggregateVersion: user.updatedAt.getTime(),
   });
 
 export const rolesChanged = (
   events: EventPublisher,
   userId: string,
   roles: string[],
-): Promise<void> => events.publish(UserRolesChanged, { subject: userId, data: { userId, roles } });
+  updatedAt: Date,
+): Promise<void> =>
+  events.publish(UserRolesChanged, {
+    subject: userId,
+    data: { userId, roles },
+    aggregateVersion: updatedAt.getTime(),
+  });
 
 export const userDeleted = (events: EventPublisher, userId: string): Promise<void> =>
   events.publish(UserDeleted, { subject: userId, data: { userId } });
@@ -56,6 +64,6 @@ export const sessionRevoked = (
     subject: sessionId,
     data: {
       sessionId,
-      expiresAt: new Date(clock().getTime() + ACCESS_TOKEN_TTL_MS).toISOString(),
+      expiresAt: new Date(clock().getTime() + DENYLIST_TTL_MS).toISOString(),
     },
   });

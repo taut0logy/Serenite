@@ -36,6 +36,19 @@ test('role change publishes roles.changed, revokes sessions and shows in the tok
   });
 });
 
+test('successive role changes carry strictly increasing aggregate versions', async () => {
+  const target = await h.verifiedSession('twice@example.com');
+  await setRole(admin.cookie, target.userId, ['user', 'facilitator']);
+  await new Promise((r) => setTimeout(r, 5));
+  await setRole(admin.cookie, target.userId, ['user']);
+  const rows = await h.db.$queryRawUnsafe<Array<{ v: number }>>(
+    `select (envelope->>'aggregateVersion')::float8 as v from kit.outbox_event where type = 'auth.user.roles.changed.v1' and subject = $1 order by created_at, id`,
+    target.userId,
+  );
+  expect(rows).toHaveLength(2);
+  expect(rows[1]!.v).toBeGreaterThan(rows[0]!.v);
+});
+
 test('unknown role is rejected', async () => {
   const target = await h.verifiedSession('odd@example.com');
   const res = await setRole(admin.cookie, target.userId, ['user', 'root']);

@@ -32,6 +32,22 @@ test('profile update publishes user.updated and validates its fields', async () 
   expect(user.dateOfBirth?.toISOString()).toBe('2000-01-31T00:00:00.000Z');
 });
 
+test('successive profile updates carry strictly increasing aggregate versions', async () => {
+  const s = await h.verifiedSession('ver@example.com');
+  for (const name of ['One', 'Two', 'Three']) {
+    await h.call('/update-user', { body: { name }, cookie: s.cookie });
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  const rows = await h.db.$queryRawUnsafe<Array<{ v: number }>>(
+    `select (envelope->>'aggregateVersion')::float8 as v from kit.outbox_event where type = 'auth.user.updated.v1' and subject = $1 order by created_at, id`,
+    s.userId,
+  );
+  const versions = rows.map((r) => r.v);
+  expect(versions).toHaveLength(3);
+  expect(versions[1]).toBeGreaterThan(versions[0]!);
+  expect(versions[2]).toBeGreaterThan(versions[1]!);
+});
+
 test('deleting the account publishes user.deleted', async () => {
   const s = await h.verifiedSession('del@example.com');
   const sessionId = (await h.db.session.findFirstOrThrow({ where: { userId: s.userId } })).id;

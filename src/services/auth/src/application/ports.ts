@@ -3,7 +3,10 @@ import type { Reauth } from '../domain/account.js';
 import type { SealedKey, StoredKey } from '../domain/key-vault.js';
 
 export interface EventPublisher {
-  publish<T>(def: EventDef<T>, args: { subject: string; data: T }): Promise<void>;
+  publish<T>(
+    def: EventDef<T>,
+    args: { subject: string; data: T; aggregateVersion?: number },
+  ): Promise<void>;
 }
 
 export type Clock = () => Date;

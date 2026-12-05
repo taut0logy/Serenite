@@ -22,7 +22,7 @@ export function transactionalOutbox(raw: Db): { db: Db; events: EventPublisher }
   });
   const events: EventPublisher = {
     publish: async (def, args) => {
-      await enqueue(current.getStore() ?? raw, def, { ...args, aggregateVersion: 1 });
+      await enqueue(current.getStore() ?? raw, def, { aggregateVersion: 1, ...args });
     },
   };
   return { db, events };

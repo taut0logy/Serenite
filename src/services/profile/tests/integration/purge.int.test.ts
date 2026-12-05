@@ -81,11 +81,25 @@ test('user deletion removes assessments, draft, consent, idempotency and publish
     purged: 1,
   });
 
+  const purgedId = () =>
+    h.db.$queryRawUnsafe<Array<{ id: string }>>(
+      "select id from kit.outbox_event where subject = $1 and type = 'profile.user.purged.v1'",
+      u,
+    );
+  const [firstPurged] = await purgedId();
+
   // The consumer is sequential: once the marker user is purged the replay has been handled.
   await h.deleted(envelope);
   await seed(marker);
   await h.deleted(h.userDeleted(marker));
   await waitFor(async () => (await snapshot(marker)).purged === 1);
-  expect((await snapshot(u)).purged).toBe(1);
+  await h.deleted(h.userDeleted(u));
+  const another = user();
+  await h.deleted(h.userDeleted(another));
+  await waitFor(async () => (await snapshot(another)).purged === 1);
+  expect(await purgedId()).toEqual([firstPurged]);
+  expect(
+    await n('select count(*) as n from kit.processed_event where event_id = $1::uuid', envelope.id),
+  ).toBe(1);
   expect(await snapshot(keep)).toEqual(keptBefore);
 });

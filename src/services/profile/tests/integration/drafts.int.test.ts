@@ -59,5 +59,33 @@ test('draft blobs never appear in logs', async () => {
   expect((await put(u, randomUUID(), 0, blob)).status).toBe(200);
   await h.call(u, 'GET', path);
   expect((await put(u, randomUUID(), 5, blob)).status).toBe(409);
-  expect(h.logs.join('\n')).not.toContain('DRAFTSECRET');
+  expect(h.logs.join(' ')).not.toContain('DRAFTSECRET');
+});
+
+test('parallel draft PUTs with one expectedVersion: exactly one wins', async () => {
+  const u = user();
+  const sitting = randomUUID();
+  const res = await Promise.all([put(u, sitting, 0, 'aaaa'), put(u, sitting, 0, 'bbbb')]);
+  expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
+  const lost = res.find((r) => r.status === 409)!;
+  expect(await problem(lost)).toBe('assessment.draft_conflict');
+});
+
+test('a draft save racing the submit of its sitting never leaves a draft behind', async () => {
+  for (let i = 0; i < 5; i++) {
+    const u = user();
+    const body = validBody();
+    const [sub, save] = await Promise.all([h.submit(u, body), put(u, body.sittingId, 0)]);
+    expect(sub.status).toBe(201);
+    expect([200, 409]).toContain(save.status);
+    expect((await h.call(u, 'GET', path)).status).toBe(404);
+  }
+});
+
+test('a 65537-char blob is 400 and not echoed', async () => {
+  const blob = 'Q'.repeat(65537);
+  const res = await put(user(), randomUUID(), 0, blob);
+  expect(res.status).toBe(400);
+  expect(await res.text()).not.toContain('QQQQQQQQ');
+  expect(h.logs.join(' ')).not.toContain('QQQQQQQQ');
 });

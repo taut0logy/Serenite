@@ -46,6 +46,13 @@ test('item 9 above zero flags and escalates; combination escalates without a dir
   expect(deriveOutcome(s({ phq9Raw: 14, pcptsd5Raw: 5 }), false).riskEscalated).toBe(false);
 });
 
+test('item 9 may equal phq9Raw; PC-PTSD-5 cut and null trauma do not escalate alone', () => {
+  expect(deriveOutcome(s({ phq9Raw: 1, phq9Item9: 1 }), false).riskFlag).toBe(true);
+  expect(deriveOutcome(s({ phq9Raw: 3, phq9Item9: 3 }), false).riskFlag).toBe(true);
+  expect(deriveOutcome(s({ phq9Raw: 15, pcptsd5Raw: 3 }), false).riskEscalated).toBe(false);
+  expect(deriveOutcome(s({ phq9Raw: 27, pcptsd5Raw: null }), false).riskEscalated).toBe(false);
+});
+
 test('free-text disclosure raises risk and nothing lowers it', () => {
   expect(deriveOutcome(s(), true)).toMatchObject({ riskFlag: true, riskEscalated: true });
   expect(deriveOutcome(s(), false)).toMatchObject({ riskFlag: false, riskReason: null });
@@ -60,6 +67,8 @@ test('out-of-range, non-integer, or item 9 above phq9Raw throws', () => {
     { pcptsd5Raw: 6 },
     { phq9Item9: 4, phq9Raw: 10 },
     { phq9Item9: 2, phq9Raw: 1 },
+    { pcptsd5Raw: Number.NaN },
+    { pcptsd5Raw: -1 },
   ]) {
     expect(() => deriveOutcome(s(bad), false)).toThrow(InvalidAnchorsError);
   }

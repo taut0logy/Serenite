@@ -39,6 +39,30 @@ test('nextStep is pure: same session, same item; undo restores the same item', (
   expect(nextStep(undoLast(s))).toEqual(before);
 });
 
+test('resume: a JSON round trip past the anchors gives the same item; undo restores an adaptive item', () => {
+  let s = createSession(11);
+  const adaptive = (): boolean => {
+    const step = nextStep(s);
+    return step.type === 'item' && !step.item.forced;
+  };
+  while (!adaptive()) {
+    const step = nextStep(s);
+    if (step.type !== 'item') throw new Error('unexpected step');
+    s = recordResponse(s, step.domain, step.item.id, 1);
+  }
+  for (let n = 0; n < 2; n++) {
+    const step = nextStep(s);
+    if (step.type !== 'item') throw new Error('unexpected step');
+    s = recordResponse(s, step.domain, step.item.id, n + 1);
+  }
+  const resumed = JSON.parse(JSON.stringify(s)) as Session;
+  expect(nextStep(resumed)).toEqual(nextStep(s));
+  const step = nextStep(s);
+  if (step.type !== 'item') throw new Error('unexpected step');
+  const next = recordResponse(s, step.domain, step.item.id, 0);
+  expect(nextStep(undoLast(next))).toEqual(step);
+});
+
 test('a scripted all-zero sitting reaches done; trauma is skipped when not exposed', () => {
   const s = run(1, false, () => 0);
   expect(s.responses.trauma).toBeUndefined();
@@ -65,6 +89,11 @@ test('risk latch survives undoLast; recordResponse rejects bad item, duplicate, 
   expect(() => recordPriorities(s, ['mood'])).toThrow(RangeError);
   s = undoLast(s);
   expect(s.responses.depression).toEqual([]);
+});
+
+test('toSubmission throws before done and carries no responses', () => {
+  expect(() => toSubmission(createSession(1))).toThrow();
+  expect(toSubmission(run(6, false, () => 1))).not.toHaveProperty('responses');
 });
 
 test('toSubmission anchor scores equal the summed anchor items and item 9, and carry no item-level answers', () => {

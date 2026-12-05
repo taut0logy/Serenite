@@ -37,6 +37,7 @@ export const depressionRows: readonly BankRow[] = [
     1.2,
     4,
     'PHQ9',
+    true,
   ],
   ['dep_o1', 'Not enjoying activities that used to interest you', 'anhedonia', -1, 4],
   ['dep_o2', 'Losing motivation to start things you normally care about', 'anhedonia', -0.8, 4],

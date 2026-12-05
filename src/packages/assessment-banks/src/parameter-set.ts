@@ -19,6 +19,7 @@ export type BankRow = readonly [
   center: number,
   categories: number,
   provenance?: BankItem['provenance'],
+  safety?: boolean,
 ];
 
 const round2 = (x: number): number => Math.round(x * 100) / 100;
@@ -29,8 +30,7 @@ export function thresholds(center: number, categories: number): number[] {
 }
 
 export function buildBank(domain: Domain, rows: readonly BankRow[]): readonly BankItem[] {
-  return rows.map(([id, text, tag, center, categories, provenance = 'OWN']) => {
-    const safety = id === 'phq9';
+  return rows.map(([id, text, tag, center, categories, provenance = 'OWN', safety = false]) => {
     return {
       id,
       a: 2.0,

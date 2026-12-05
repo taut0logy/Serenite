@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Band {
+  MINIMAL
+  MILD
+  MODERATE
+  SEVERE
+
+  @@map("band")
+}
+
+enum GroupStatus {
+  active
+  archived
+
+  @@map("group_status")
+}
+
+model UserDirectory {
+  userId       String   @id @map("user_id")
+  name         String
+  nameVersion  BigInt   @map("name_version")
+  roles        String[]
+  rolesVersion BigInt   @map("roles_version")
+
+  @@map("user_directory")
+}
+
+model SupportGroup {
+  id                      String      @id @db.Uuid
+  name                    String
+  description             String
+  tags                    String[]
+  seed                    Json
+  minBand                 Band        @map("min_band")
+  maxBand                 Band        @map("max_band")
+  capacity                Int
+  facilitatorId           String?     @map("facilitator_id")
+  facilitatorMissingSince DateTime?   @map("facilitator_missing_since") @db.Timestamptz
+  status                  GroupStatus @default(active)
+  schedule                Json?
+  ruleVersion             Int         @default(0) @map("rule_version")
+  effectiveFrom           DateTime?   @map("effective_from") @db.Timestamptz
+  version                 Int
+  reachedFloor            Boolean     @default(false) @map("reached_floor")
+  createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, name, id])
+  @@index([facilitatorId])
+  @@map("support_group")
+}

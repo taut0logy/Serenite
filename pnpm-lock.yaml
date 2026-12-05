@@ -302,7 +302,7 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
-  src/services/matcher:
+  src/services/groups:
     dependencies:
       '@nats-io/jetstream':
         specifier: ^3.5.0

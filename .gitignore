@@ -13,6 +13,7 @@ generated/
 demo/
 *.md
 !README.md
+!src/packages/crypto/FORMAT.md
 models/
 .opencode/
 

@@ -8,6 +8,7 @@ import {
   unwrapWithRecovery,
   wrapMasterKey,
 } from '../src/index.js';
+import { concat, wrapKey } from '../src/kdf.js';
 
 const recovery = () => crypto.getRandomValues(new Uint8Array(16));
 const rec = recovery();
@@ -77,5 +78,22 @@ describe('wrapping', () => {
       await expect(unwrapWithPassphrase({ ...wrapped, salt }, 'pw')).rejects.toBeInstanceOf(
         UnlockError,
       );
+  });
+
+  test('a blob that opens to a wrong-sized key is rejected', async () => {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const kek = await wrapKey(rec, salt, 'recovery');
+    const header = Uint8Array.of(1);
+    const short = new Uint8Array(
+      await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: header },
+        kek,
+        new Uint8Array(16),
+      ),
+    );
+    const blob = toBase64Url(concat(header, iv, short));
+    const wrapped = { passphraseWrapped: blob, recoveryWrapped: blob, salt: toBase64Url(salt) };
+    await expect(unwrapWithRecovery(wrapped, rec)).rejects.toBeInstanceOf(UnlockError);
   });
 });

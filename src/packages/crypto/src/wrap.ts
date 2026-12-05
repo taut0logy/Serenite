@@ -32,6 +32,7 @@ async function open(blob: string, kek: CryptoKey): Promise<Bytes> {
     kek,
     bytes.slice(1 + IV_BYTES),
   );
+  if (plain.byteLength !== KEY_BYTES) throw new UnlockError();
   return new Uint8Array(plain);
 }
 

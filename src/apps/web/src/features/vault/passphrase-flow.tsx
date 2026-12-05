@@ -13,14 +13,14 @@ type Pending = { words: string[]; wrapped: WrappedKey; remember: boolean };
 
 export function PassphraseFlow({
   userId,
-  dataKey,
+  masterKey,
   version,
   knownRecovery,
   onSaved,
   onStale,
 }: {
   userId: string;
-  dataKey: Bytes;
+  masterKey: Bytes;
   version: number;
   knownRecovery?: Bytes;
   onSaved: (key: Bytes) => void;
@@ -30,8 +30,8 @@ export function PassphraseFlow({
 
   const persist = async (wrapped: WrappedKey, remember: boolean) => {
     await savePassphraseVault(version, wrapped);
-    if (remember) await saveDeviceKey(userId, dataKey, version);
-    onSaved(dataKey);
+    if (remember) await saveDeviceKey(userId, masterKey, version);
+    onSaved(masterKey);
   };
 
   if (!pending) {
@@ -40,10 +40,10 @@ export function PassphraseFlow({
         onStale={onStale}
         onSubmit={async (passphrase, remember) => {
           if (knownRecovery) {
-            return persist(await wrapMasterKey(dataKey, passphrase, knownRecovery), remember);
+            return persist(await wrapMasterKey(masterKey, passphrase, knownRecovery), remember);
           }
           const words = recovery.generate();
-          const wrapped = await wrapMasterKey(dataKey, passphrase, recovery.toBytes(words));
+          const wrapped = await wrapMasterKey(masterKey, passphrase, recovery.toBytes(words));
           setPending({ words, wrapped, remember });
         }}
       />

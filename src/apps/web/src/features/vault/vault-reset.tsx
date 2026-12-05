@@ -27,17 +27,17 @@ export function VaultReset({
   const t = useTranslations('vault.reset');
   const account = useTranslations('account');
   const validation = useTranslations('auth.validation');
-  const [dataKey, setDataKey] = useState<Bytes | null>(null);
+  const [masterKey, setMasterKey] = useState<Bytes | null>(null);
   const form = useForm({
     resolver: zodResolver(phraseSavedSchema(validation)),
     defaultValues: { saved: false },
   });
 
-  if (dataKey) {
+  if (masterKey) {
     return (
       <PassphraseFlow
         userId={userId}
-        dataKey={dataKey}
+        masterKey={masterKey}
         version={version + 1}
         onSaved={onSaved}
         onStale={onStale}
@@ -48,7 +48,7 @@ export function VaultReset({
     <Form {...form}>
       <form
         method="post"
-        onSubmit={(e) => void form.handleSubmit(() => setDataKey(generateMasterKey()))(e)}
+        onSubmit={(e) => void form.handleSubmit(() => setMasterKey(generateMasterKey()))(e)}
         noValidate
         className="grid gap-4"
       >

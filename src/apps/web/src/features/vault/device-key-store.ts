@@ -44,7 +44,7 @@ async function run<T>(
 
 export async function saveDeviceKey(
   userId: string,
-  dataKey: Bytes,
+  masterKey: Bytes,
   version: number,
 ): Promise<void> {
   try {
@@ -53,7 +53,9 @@ export async function saveDeviceKey(
       'decrypt',
     ]);
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const blob = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, dataKey));
+    const blob = new Uint8Array(
+      await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, masterKey),
+    );
     await run('readwrite', (s) => s.put({ key, iv, blob, version } satisfies Entry, userId));
   } catch {
     // remembering the key is a convenience; the saved vault must not fail because of it

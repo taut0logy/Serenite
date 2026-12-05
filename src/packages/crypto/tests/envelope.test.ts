@@ -6,6 +6,8 @@ import {
   encrypt,
   encryptJson,
   fromBase64Url,
+  makeContext,
+  ContextError,
   generateMasterKey,
   toBase64Url,
 } from '../src/index.js';
@@ -43,6 +45,7 @@ describe('data envelope', () => {
     const cases = [
       bad((b) => b.fill(b[0]! ^ 1, 0, 1)),
       bad((b) => b.fill(b[1]! ^ 1, 1, 2)),
+      bad((b) => b.fill(b[13]! ^ 1, 13, 14)),
       bad((b) => b.fill(b[b.length - 1]! ^ 1, b.length - 1)),
       bad((b) => b.slice(0, b.length - 1)),
       bad((b) => b.slice(0, 20)),
@@ -76,5 +79,16 @@ describe('data envelope', () => {
         env.slice(13),
       ),
     ).rejects.toThrow();
+  });
+
+  test('context parts are joined and may not contain a colon or be empty', () => {
+    expect(makeContext('diary', 'u1', 'e1')).toBe('diary:u1:e1');
+    expect(makeContext('assessment', 'u1')).toBe('assessment:u1');
+    for (const args of [
+      ['a:b', 'u'],
+      ['p', ''],
+      ['p', 'u', 'r:x'],
+    ] as [string, string, string?][])
+      expect(() => makeContext(...args)).toThrow(ContextError);
   });
 });

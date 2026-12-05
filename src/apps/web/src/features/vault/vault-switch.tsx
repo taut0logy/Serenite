@@ -37,10 +37,10 @@ export function VaultSwitch({
   const toManaged = vault.mode === 'passphrase';
   const key = vault.mode === 'managed' ? null : deviceKey;
 
-  const saveManaged = async (dataKey: Bytes) => {
+  const saveManaged = async (masterKey: Bytes) => {
     setBusy(true);
     try {
-      await saveManagedVault(vault.version + 1, toBase64Url(dataKey));
+      await saveManagedVault(vault.version + 1, toBase64Url(masterKey));
       await clearDeviceKey(userId);
       toast.success(t('managedSaved'));
       onDone();
@@ -75,7 +75,7 @@ export function VaultSwitch({
     return (
       <PassphraseFlow
         userId={userId}
-        dataKey={fromBase64Url(vault.masterKey)}
+        masterKey={fromBase64Url(vault.masterKey)}
         version={vault.version + 1}
         onStale={onDone}
         onSaved={() => {

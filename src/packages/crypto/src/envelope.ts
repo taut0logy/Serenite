@@ -1,5 +1,5 @@
 import { fromBase64Url, toBase64Url, type Bytes } from './base64url.js';
-import { DecryptError } from './errors.js';
+import { ContextError, DecryptError } from './errors.js';
 import { concat, dataKey, IV_BYTES, random, text, VERSION } from './kdf.js';
 
 const MIN_ENVELOPE = 1 + IV_BYTES + 16;
@@ -8,6 +8,12 @@ const aad = (context: string) => concat(Uint8Array.of(VERSION), text(context));
 
 function requireContext(context: string) {
   if (context.length === 0) throw new RangeError('context required');
+}
+
+export function makeContext(purpose: string, userId: string, recordId?: string): string {
+  const parts = recordId === undefined ? [purpose, userId] : [purpose, userId, recordId];
+  if (parts.some((part) => part === '' || part.includes(':'))) throw new ContextError();
+  return parts.join(':');
 }
 
 export async function encrypt(master: Bytes, plaintext: Bytes, context: string): Promise<string> {

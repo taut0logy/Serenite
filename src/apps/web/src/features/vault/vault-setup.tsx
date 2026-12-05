@@ -21,7 +21,7 @@ export function VaultSetup({
 }) {
   const t = useTranslations('vault');
   const failure = useVaultFailure(onStale);
-  const [dataKey] = useState(generateMasterKey);
+  const [masterKey] = useState(generateMasterKey);
   const [mode, setMode] = useState<VaultMode | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<VaultFailure>(null);
@@ -31,8 +31,8 @@ export function VaultSetup({
     if (choice === 'passphrase') return setMode(choice);
     setPending(true);
     try {
-      await saveManagedVault(1, toBase64Url(dataKey));
-      onDone(dataKey);
+      await saveManagedVault(1, toBase64Url(masterKey));
+      onDone(masterKey);
     } catch (e) {
       setProblem(failure(e));
       setPending(false);
@@ -51,7 +51,7 @@ export function VaultSetup({
       {mode === 'passphrase' ? (
         <PassphraseFlow
           userId={userId}
-          dataKey={dataKey}
+          masterKey={masterKey}
           version={1}
           onSaved={onDone}
           onStale={onStale}

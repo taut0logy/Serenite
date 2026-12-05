@@ -80,7 +80,7 @@ export function VaultUnlock({
     return (
       <PassphraseFlow
         userId={userId}
-        dataKey={recovered.key}
+        masterKey={recovered.key}
         version={vault.version + 1}
         knownRecovery={recovered.phrase}
         onSaved={(key) => {

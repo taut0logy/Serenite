@@ -1,0 +1,103 @@
+import { expect, test } from 'vitest';
+import {
+  EVENT_TYPE_RE,
+  GroupChanged,
+  GroupsUserPurged,
+  JoinTokenClaims,
+  MatcherUserPurged,
+  MembershipJoined,
+  MembershipLeft,
+  OccurrenceCancelled,
+  OccurrenceRescheduled,
+  OccurrenceScheduled,
+  OccurrencesTick,
+  RematchProposed,
+  RematchResolved,
+  RematchTick,
+  STREAMS,
+  SupportClaimed,
+  SupportMessage,
+  SupportOpened,
+} from '../src/index.js';
+
+const at = '2026-12-06T10:00:00.000Z';
+
+test('support events reject a text or body field', () => {
+  const cases = [
+    [SupportOpened, { threadId: 't', memberId: 'm', openedAt: at }],
+    [SupportClaimed, { threadId: 't', memberId: 'm', responderId: 'r', claimedAt: at }],
+    [SupportMessage, { threadId: 't', memberId: 'm', messageId: 'x', senderId: 'm', sentAt: at }],
+  ] as const;
+  for (const [def, data] of cases) {
+    expect(def.data.safeParse(data).success).toBe(true);
+    for (const extra of [{ text: 'hi' }, { body: 'hi' }]) {
+      expect(def.data.safeParse({ ...data, ...extra }).success).toBe(false);
+    }
+  }
+});
+
+test('rematch proposed needs one to three alternatives with integer scores', () => {
+  const alt = (score: number) => ({ groupId: 'g', score });
+  const proposed = (alternatives: unknown[]) => ({
+    proposalId: 'p',
+    userId: 'u',
+    currentGroupId: 'g0',
+    trigger: 'assessment',
+    alternatives,
+    domains: ['mood'],
+    proposedAt: at,
+  });
+  const ok = (alternatives: unknown[]) =>
+    RematchProposed.data.safeParse(proposed(alternatives)).success;
+  expect(ok([alt(80)])).toBe(true);
+  expect(ok([alt(1), alt(2), alt(3)])).toBe(true);
+  expect(ok([])).toBe(false);
+  expect(ok([alt(1), alt(2), alt(3), alt(4)])).toBe(false);
+  expect(ok([alt(50.5)])).toBe(false);
+  expect(ok([alt(101)])).toBe(false);
+});
+
+test('join token claims reject a waiting room other than everyone and a 4th role', () => {
+  const claims = {
+    iss: 'groups',
+    aud: 'meet',
+    sub: 'u',
+    jti: '0190f3c2-7d5a-7b3e-8f4a-1234567890ab',
+    iat: 1,
+    exp: 121,
+    occ: 'o',
+    grp: 'g',
+    name: 'Sam',
+    role: 'participant',
+    waitingRoom: 'everyone',
+    capacity: 8,
+  };
+  expect(JoinTokenClaims.safeParse(claims).success).toBe(true);
+  expect(JoinTokenClaims.safeParse({ ...claims, waitingRoom: 'none' }).success).toBe(false);
+  expect(JoinTokenClaims.safeParse({ ...claims, role: 'observer' }).success).toBe(false);
+});
+
+test('every new event type matches EVENT_TYPE_RE and its stream subjects', () => {
+  const defs = [
+    GroupChanged,
+    MembershipJoined,
+    MembershipLeft,
+    OccurrenceScheduled,
+    OccurrenceRescheduled,
+    OccurrenceCancelled,
+    SupportOpened,
+    SupportClaimed,
+    SupportMessage,
+    RematchResolved,
+    GroupsUserPurged,
+    MatcherUserPurged,
+    RematchProposed,
+    OccurrencesTick,
+    RematchTick,
+  ];
+  for (const { type, service } of defs) {
+    expect(type).toMatch(EVENT_TYPE_RE);
+    const stream = STREAMS.find((s) => s.name === service.toUpperCase());
+    expect(stream?.subjects).toEqual([`${service}.>`]);
+  }
+});

@@ -237,3 +237,13 @@ describe('review fixes', () => {
     expect(w.consumed.size).toBe(1);
   });
 });
+
+describe('review fixes round 2', () => {
+  test('M3: a later token cannot move the end time or capacity of a live room', async () => {
+    const w = makeWorld();
+    await w.join({ ...fac, capacity: 3 });
+    await w.join({ userId: 'a', capacity: 12, ends: minutes(500) });
+    expect(w.room().state.capacity).toBe(3);
+    expect(w.room().ends).toEqual(minutes(60));
+  });
+});

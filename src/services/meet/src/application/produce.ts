@@ -5,15 +5,17 @@ import { MeetError, type MediaSource, type SfuParams } from './ports.js';
 const FLAG = { mic: 'mic', cam: 'cam', screen: 'sharing' } as const;
 const KIND = { mic: 'audio', cam: 'video', screen: 'video' } as const;
 
-export async function produce(
-  conn: Conn,
-  data: {
-    transportId: string;
-    kind: 'audio' | 'video';
-    rtpParameters: SfuParams;
-    source: MediaSource;
-  },
-): Promise<{ producerId: string }> {
+type ProduceData = {
+  transportId: string;
+  kind: 'audio' | 'video';
+  rtpParameters: SfuParams;
+  source: MediaSource;
+};
+
+export const produce = (conn: Conn, data: ProduceData): Promise<{ producerId: string }> =>
+  requireAdmitted(conn).room.serial(() => produceNow(conn, data));
+
+async function produceNow(conn: Conn, data: ProduceData): Promise<{ producerId: string }> {
   const { room, peerId } = requireAdmitted(conn);
   const peer = room.state.peers.get(peerId);
   const x = room.extras.get(peerId);

@@ -29,6 +29,8 @@ interface Socket {
 
 export interface GatewayOptions {
   helloTimeoutMs?: number;
+  authDeadlineMs?: number;
+  maxPreAuth?: number;
   pingMs?: number;
   silentMs?: number;
 }
@@ -66,7 +68,8 @@ const BUCKET: Partial<Record<ClientRequest['method'], Bucket>> = {
 };
 
 const WAITING_MAY = new Set<ClientRequest['method']>(['ready', 'leave', 'room.sync']);
-const MAX_BAD_FRAMES = 10;
+const AUTH_DEADLINE_MS = 10_000;
+const MAX_PRE_AUTH = 200;
 const MAX_BUFFERED = 1 << 20;
 
 type Handler = (deps: MeetDeps, conn: Conn, data: never, now: Date) => unknown;
@@ -100,11 +103,12 @@ export async function registerSignaling(
   deps: MeetDeps,
   opts: GatewayOptions = {},
 ): Promise<void> {
+  const pre = { n: 0 };
   await app.register(websocket, { options: { maxPayload: MEET_LIMITS.frameBytes } });
   app.get('/v1/meet/ws', { websocket: true }, (socket, req) => {
     // @types/ws is not installed, so the socket arrives untyped.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    handleSocket(socket, deps, opts, (fields, msg) => req.log.info(fields, msg));
+    handleSocket(socket, deps, opts, pre, (fields, msg) => req.log.info(fields, msg));
   });
 }
 
@@ -112,12 +116,14 @@ function handleSocket(
   socket: Socket,
   deps: MeetDeps,
   opts: GatewayOptions,
+  pre: { n: number },
   log: (fields: Record<string, unknown>, msg: string) => void,
 ): void {
   const limiter = createLimiter(MEET_BUCKETS);
   const conn: Conn = {
     ref: null,
     channel: {
+      isOpen: () => socket.readyState === socket.OPEN,
       send(message) {
         if (socket.readyState !== socket.OPEN) return;
         if (socket.bufferedAmount > MAX_BUFFERED) return socket.terminate();
@@ -129,7 +135,6 @@ function handleSocket(
   let seenAt = Date.now();
   let helloSeen = false;
   let over = 0;
-  let bad = 0;
   let queue: Promise<void> = Promise.resolve();
 
   const reject = (id: number, code: MeetErrorCode) =>
@@ -138,6 +143,19 @@ function handleSocket(
     if (socket.readyState === socket.OPEN) socket.close(code, reason);
   };
 
+  let counted = true;
+  const authed = () => {
+    if (counted) pre.n--;
+    counted = false;
+    clearTimeout(authTimer);
+  };
+  const authTimer = setTimeout(
+    () => closeWith(MEET_CLOSE.unauthorized, 'meet.unavailable'),
+    opts.authDeadlineMs ?? AUTH_DEADLINE_MS,
+  );
+  authTimer.unref();
+  if (++pre.n > (opts.maxPreAuth ?? MAX_PRE_AUTH))
+    closeWith(MEET_CLOSE.rateLimited, 'meet.rate_limited');
   const helloTimer = setTimeout(() => {
     if (!helloSeen) closeWith(MEET_CLOSE.protocol, 'meet.validation');
   }, opts.helloTimeoutMs ?? MEET_LIMITS.helloTimeoutMs);
@@ -154,6 +172,7 @@ function handleSocket(
         helloSeen = true;
         clearTimeout(helloTimer);
         const data = await connect(deps, conn, req.data, now);
+        authed();
         conn.channel.send({ id: req.id, ok: true, data });
         if (socket.readyState !== socket.OPEN) await disconnect(deps, conn, deps.clock());
         return;
@@ -185,6 +204,11 @@ function handleSocket(
   socket.on('pong', () => void (seenAt = Date.now()));
   socket.on('message', (data, isBinary) => {
     seenAt = Date.now();
+    if (!limiter.allow('frame', Date.now())) {
+      reject(0, 'meet.rate_limited');
+      if (++over >= 3) closeWith(MEET_CLOSE.rateLimited, 'meet.rate_limited');
+      return;
+    }
     if (isBinary) return closeWith(MEET_CLOSE.protocol, 'meet.validation');
     let raw: unknown;
     try {
@@ -195,13 +219,13 @@ function handleSocket(
     const parsed = ClientRequest.safeParse(raw);
     if (!parsed.success) {
       reject(idOf(raw), 'meet.validation');
-      if (++bad >= MAX_BAD_FRAMES) closeWith(MEET_CLOSE.protocol, 'meet.validation');
+      if (++over >= 3) closeWith(MEET_CLOSE.rateLimited, 'meet.rate_limited');
       return;
     }
     const req = parsed.data;
     const bucket = BUCKET[req.method];
     const t = Date.now();
-    if (!limiter.allow('frame', t) || (bucket && !limiter.allow(bucket, t))) {
+    if (bucket && !limiter.allow(bucket, t)) {
       reject(req.id, 'meet.rate_limited');
       if (++over >= 3) closeWith(MEET_CLOSE.rateLimited, 'meet.rate_limited');
       return;
@@ -210,6 +234,7 @@ function handleSocket(
     queue = queue.then(() => run(req));
   });
   socket.on('close', (code: number) => {
+    authed();
     clearTimeout(helloTimer);
     clearInterval(pingTimer);
     log({ close: code }, 'signaling socket closed');

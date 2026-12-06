@@ -42,6 +42,10 @@ interface Row {
 export class FakeChannel implements PeerChannel {
   readonly sent: Array<ServerReply | ServerNotice> = [];
   closed: { code: number; reason: string } | null = null;
+  dead = false;
+  isOpen(): boolean {
+    return !this.dead;
+  }
   send(m: ServerReply | ServerNotice): void {
     this.sent.push(m);
   }
@@ -65,7 +69,7 @@ export function makeWorld(now: () => Date = () => T0) {
   const passes = new Map<string, Admission>();
   const timers: Array<{ ms: number; fn: () => void; live: boolean }> = [];
   let seq = 0;
-  const faults = { closeFails: false, ensureFails: false };
+  const faults = { closeFails: false, ensureFails: false, passFails: false };
 
   const ledger: JtiLedger = {
     consume: (jti) => Promise.resolve(!consumed.has(jti) && !!consumed.add(jti)),
@@ -131,6 +135,7 @@ export function makeWorld(now: () => Date = () => T0) {
   };
   const sessionPasses: SessionPasses = {
     issue(a) {
+      if (faults.passFails) return Promise.reject(new Error('sign failed'));
       const p = `pass-${++seq}`;
       passes.set(p, a);
       return Promise.resolve(p);

@@ -5,6 +5,7 @@ import { ready } from '../src/application/ready.js';
 import { produce, closeProducer, setProducerPaused } from '../src/application/produce.js';
 import { setViewport } from '../src/application/set-viewport.js';
 import { connectTransport, createTransport } from '../src/application/transport.js';
+import { depart } from '../src/application/depart.js';
 import { makeWorld, T0, type FakeChannel } from './support/world.js';
 import type { Conn } from '../src/application/deps.js';
 
@@ -136,5 +137,34 @@ describe('media', () => {
     );
     expect(revs.length).toBeGreaterThan(2);
     expect([...revs].sort((a, b) => a - b)).toEqual(revs);
+  });
+
+  test('M6: two facilitators sharing at once give exactly one screen share', async () => {
+    const { w, f, prep } = await setup();
+    const f2 = await w.join({ ...fac, userId: 'f2' });
+    const a = await prep(f.conn);
+    const b = await prep(f2.conn);
+    const share = (transportId: string) =>
+      ({ transportId, kind: 'video', source: 'screen', ...rtp }) as const;
+    const out = await Promise.allSettled([
+      produce(f.conn, share(a.send)),
+      produce(f2.conn, share(b.send)),
+    ]);
+    expect(out.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect([...w.room().producers.values()].filter((p) => p.source === 'screen')).toHaveLength(1);
+  });
+
+  test('M6: a transport create queued behind a peer removal is refused, leaving no transport', async () => {
+    const { w, f, k } = await setup();
+    ready(k.conn, { rtpCapabilities: {} });
+    const room = w.room();
+    const gate = room.serial(() => new Promise<void>((r) => setTimeout(r, 30)));
+    const pending = createTransport(k.conn, { direction: 'send' });
+    const removal = depart(w.deps, room, k.reply.peerId, 'left', T0);
+    await gate;
+    await expect(pending).resolves.toBeDefined();
+    await removal;
+    expect(w.sfu.rooms.get('occ-1')?.transports.size).toBe(0);
+    void f;
   });
 });

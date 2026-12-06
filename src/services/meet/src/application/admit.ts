@@ -26,7 +26,8 @@ async function seat(
   const first = admitPeer(room.state, actor, target, now);
   if ('error' in first) throw new MeetError(first.error);
   const x = room.extras.get(target);
-  if (!x) throw new MeetError('meet.not_found');
+  if (!x || !room.channels.get(target)?.isOpen()) throw new MeetError('meet.not_found');
+  const sessionPass = await deps.passes.issue(x.admission, now);
   if (!room.started) {
     await deps.meetings.markStarted(room.state.occurrenceId, now, []);
     room.started = true;
@@ -41,7 +42,6 @@ async function seat(
   room.denied.delete(x.admission.userId);
   x.attendanceId = attendanceId;
   const peer = room.snapshotFor(target);
-  const sessionPass = await deps.passes.issue(x.admission, now);
   room.channels.get(target)?.send({
     notice: 'admitted',
     data: { sessionPass, snapshot: peer, iceServers: iceFor(deps, now) },
@@ -71,7 +71,9 @@ export async function admitAll(
   await room.serial(async () => {
     if (!canModerate(room.state, peerId, 'admit')) throw new MeetError('meet.forbidden');
     for (const target of admitEveryone(room.state, peerId, now).admitted) {
-      await seat(deps, room, peerId, target, now);
+      await seat(deps, room, peerId, target, now).catch((err: unknown) => {
+        if (!(err instanceof MeetError && err.code === 'meet.not_found')) throw err;
+      });
     }
   });
   return {};

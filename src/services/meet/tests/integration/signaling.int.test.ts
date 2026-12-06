@@ -27,7 +27,11 @@ const apps: ServiceApp[] = [];
 const clients: WsClient[] = [];
 const clock = () => NOW;
 
-async function gateway(sfu: Sfu, gatewayOpts: GatewayOptions = {}) {
+async function gateway(
+  sfu: Sfu,
+  gatewayOpts: GatewayOptions = {},
+  override: Partial<MeetDeps> = {},
+) {
   const app = await createService({ name: 'meet-test', publicPort: 0, internalPort: 0 });
   const deps: MeetDeps = {
     verifier: createJwksJoinTokenVerifier({ jwksUrl: stub.url(), clock, cooldownMs: 0 }),
@@ -48,6 +52,7 @@ async function gateway(sfu: Sfu, gatewayOpts: GatewayOptions = {}) {
     newId: randomUUID,
     iceServers: () => [{ urls: ['stun:127.0.0.1:3478'] }],
     graceMs: 30_000,
+    ...override,
   };
   await registerSignaling(app.public, deps, { helloTimeoutMs: 400, ...gatewayOpts });
   await app.start();
@@ -226,6 +231,34 @@ describe('signaling gateway', () => {
     await expect
       .poll(() => h.db.attendance.count({ where: { userId: 'la', leftReason: 'left' } }))
       .toBe(1);
+  });
+});
+
+describe('pre-auth limits', () => {
+  test('a hello that never finishes authenticating is closed 4401 at the deadline', async () => {
+    const slow = await gateway(
+      new FakeSfu(),
+      { helloTimeoutMs: 10_000, authDeadlineMs: 150 },
+      { verifier: { verify: () => new Promise(() => undefined) } },
+    );
+    const c = await slow.connect();
+    void c.request('hello', { joinToken: 'x' });
+    const t0 = Date.now();
+    expect(await c.closed).toMatchObject({ code: 4401 });
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  test('a burst of frames is throttled before parsing and then closes the socket 4429', async () => {
+    const c = await gw.connect();
+    for (let i = 0; i < 200; i++) c.sendRaw('{"id":1,"method":"room.sync","data":{}}');
+    expect(await c.closed).toMatchObject({ code: 4429 });
+  });
+
+  test('sockets beyond the pre-auth cap are refused', async () => {
+    const tiny = await gateway(new FakeSfu(), { helloTimeoutMs: 10_000, maxPreAuth: 1 });
+    await tiny.connect();
+    const second = await tiny.connect();
+    expect(await second.closed).toMatchObject({ code: 4429 });
   });
 });
 

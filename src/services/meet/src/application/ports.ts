@@ -139,6 +139,7 @@ export interface Sfu {
 }
 
 export interface PeerChannel {
+  isOpen(): boolean;
   send(message: ServerReply | ServerNotice): void;
   close(code: number, reason: TerminalReason | MeetErrorCode): void;
 }

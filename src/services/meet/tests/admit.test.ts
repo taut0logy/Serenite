@@ -78,4 +78,22 @@ describe('admit and deny', () => {
     expect(w.room().state.waiting.size).toBe(0);
     expect(f.conn.channel.last('waiting.list')?.data).toEqual({ waiting: [] });
   });
+
+  test('M7: a knocker whose socket is already closed is not admitted; a failing pass leaves nothing seated', async () => {
+    const w = makeWorld();
+    const f = await w.join(fac);
+    const gone = await w.join();
+    gone.conn.channel.dead = true;
+    await code(admit(w.deps, f.conn, { peerId: gone.reply.peerId }, T0), 'meet.not_found');
+    expect(w.rows).toHaveLength(1);
+    expect(w.room().state.waiting.size).toBe(1);
+    gone.conn.channel.dead = false;
+    w.faults.passFails = true;
+    await expect(admit(w.deps, f.conn, { peerId: gone.reply.peerId }, T0)).rejects.toThrow();
+    expect(w.rows).toHaveLength(1);
+    expect(w.room().state.waiting.size).toBe(1);
+    w.faults.passFails = false;
+    await admit(w.deps, f.conn, { peerId: gone.reply.peerId }, T0);
+    expect(w.room().state.peers.has(gone.reply.peerId)).toBe(true);
+  });
 });

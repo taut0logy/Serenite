@@ -6,7 +6,6 @@ import {
   removePeer,
   seatOf,
   takeover,
-  MAX_PARTICIPANTS,
 } from '../domain/room-state.js';
 import { isOver } from '../domain/meeting-clock.js';
 import { canResume } from '../domain/seat.js';
@@ -104,7 +103,6 @@ function attach(room: LiveRoom, conn: Conn, peerId: string, a: Admission): void 
   room.channels.set(peerId, conn.channel);
   if (!room.extras.has(peerId)) room.extras.set(peerId, newExtra(a));
   conn.ref = { room, peerId };
-  room.ends = a.ends;
 }
 
 function precheckFull(deps: MeetDeps, a: Admission, now: Date): void {
@@ -117,7 +115,7 @@ function precheckFull(deps: MeetDeps, a: Admission, now: Date): void {
     userId: a.userId,
     name: a.name,
     role: a.role,
-    capacity: a.capacity,
+    capacity: room.state.capacity,
   };
   if ('error' in arrive(state, arrival, now)) throw new MeetError('meet.room_full');
 }
@@ -137,10 +135,13 @@ export async function connect(
       if (via === 'token') precheckFull(deps, a, now);
     },
     async (a, via) => {
-      if (via === 'token') await deps.meetings.ensure(a);
-      return withRoom(deps, a, (room) =>
-        via === 'token' ? seatToken(deps, room, conn, a, now) : seatPass(deps, room, conn, a, now),
-      );
+      const meeting = via === 'token' ? await deps.meetings.ensure(a) : null;
+      return withRoom(deps, a, (room) => {
+        if (meeting) room.ends = meeting.endsAt;
+        return via === 'token'
+          ? seatToken(deps, room, conn, a, now)
+          : seatPass(deps, room, conn, a, now);
+      });
     },
     () => conn.ref !== null,
   );
@@ -156,7 +157,8 @@ async function seatToken(
   const old = takeover(room.state, a.userId);
   if (old) await replaceNow(deps, room, old, now);
   const peerId = deps.newId();
-  const arrival = { peerId, userId: a.userId, name: a.name, role: a.role, capacity: a.capacity };
+  const { capacity } = room.state;
+  const arrival = { peerId, userId: a.userId, name: a.name, role: a.role, capacity };
   const first = arrive(room.state, arrival, now);
   if ('error' in first) throw new MeetError(first.error);
   if (first.outcome === 'waiting') {
@@ -227,7 +229,6 @@ async function seatPass(
   const attendanceId = await openAttendance(deps, a, now);
   const peerId = deps.newId();
   room.state = next(room.state, {
-    capacity: Math.min(a.capacity, MAX_PARTICIPANTS),
     peers: new Map(room.state.peers).set(peerId, seatOf({ peerId, ...a }, a.role, now)),
     facilitatorAbsentSince: a.role === 'facilitator' ? null : room.state.facilitatorAbsentSince,
   });

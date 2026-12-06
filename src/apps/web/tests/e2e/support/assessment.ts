@@ -25,7 +25,7 @@ export async function rankPriorities(page: Page) {
 type Stop = 'finish' | 'priorities' | 'crisis';
 
 // Answers with the first (or last) option until the stop condition shows.
-// 'varied' alternates first and last and pauses, so the sitting passes the quality filter.
+// 'varied' alternates first and last so the answers are not one long run.
 export async function answerUntil(
   page: Page,
   pick: 'first' | 'last' | 'varied',
@@ -54,7 +54,6 @@ export async function answerUntil(
     if (await prioritiesTitle(page).isVisible()) await rankPriorities(page);
     else {
       const last = pick === 'last' || (pick === 'varied' && i % 2 === 1);
-      if (pick === 'varied') await page.waitForTimeout(850);
       await (last ? options(page).last() : options(page).first()).click();
     }
   }

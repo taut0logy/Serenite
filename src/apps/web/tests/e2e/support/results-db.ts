@@ -32,6 +32,3 @@ export const ageAssessments = (email: string, days: number) =>
     `update assessment set completed_at = completed_at - make_interval(days => ${days})
      where user_id = ${profileUser(email)}`,
   );
-
-export const contributorCount = () =>
-  Number(query('profile', 'select count(distinct respondent_key) from calibration_response'));

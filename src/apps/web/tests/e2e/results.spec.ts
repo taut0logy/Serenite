@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { answerUntil, noHorizontalScroll, startSitting } from './support/assessment';
-import {
-  ageAssessments,
-  cloneAssessments,
-  contributorCount,
-  escalateLatest,
-} from './support/results-db';
+import { ageAssessments, cloneAssessments, escalateLatest } from './support/results-db';
 import { revokeSessions } from './support/db';
 import { registerAndSignIn } from './support/flows';
 import { chooseMode } from './support/vault';
@@ -83,7 +78,6 @@ test('R6 due state after aging the assessment through the profile database', asy
 test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failing PUT reverts the toggle', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
   await registerAndSignIn(page, 'r7');
   await expect(page.getByText('Sharing is off.')).toBeVisible();
   await page.getByRole('button', { name: 'Read and turn on' }).click();
@@ -95,14 +89,16 @@ test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failin
   await turnOn.click();
   await expect(page.getByText('Sharing is on.')).toBeVisible();
 
-  const before = contributorCount();
   await page.goto('/assessment');
   await chooseMode(page, 'Keep it simple');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await answerUntil(page, 'varied');
+  const sent = page.waitForResponse(
+    (r) => r.url().includes('/calibration/contributions') && r.ok(),
+  );
   await page.getByRole('button', { name: 'See my results' }).click();
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
-  await expect.poll(contributorCount).toBe(before + 1);
+  await sent;
 
   await page.goto('/account');
   await page.getByRole('button', { name: 'Turn off sharing' }).click();

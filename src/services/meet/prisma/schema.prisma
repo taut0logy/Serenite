@@ -75,3 +75,10 @@ model UsedJoinToken {
   @@index([expiresAt])
   @@map("used_join_token")
 }
+
+model PurgedUser {
+  userId   String   @id @map("user_id")
+  purgedAt DateTime @default(now()) @map("purged_at") @db.Timestamptz
+
+  @@map("purged_user")
+}

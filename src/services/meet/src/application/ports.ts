@@ -90,6 +90,7 @@ export interface AttendanceStore {
   lastReason(userId: string, occurrenceId: string): Promise<LeftReason | null | 'none'>;
   closeAllOpen(at: Date, reason: LeftReason, events: MeetEvent[]): Promise<number>;
   closeOpenOf(userId: string, at: Date, reason: LeftReason): Promise<number>;
+  blockResume(userId: string, groupId: string | null, reason: LeftReason): Promise<number>;
   purge(userId: string, events: MeetEvent[]): Promise<void>;
 }
 

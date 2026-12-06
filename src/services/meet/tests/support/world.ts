@@ -130,6 +130,13 @@ export function makeWorld(now: () => Date = () => T0) {
       for (const r of open) r.reason = reason;
       return Promise.resolve(open.length);
     },
+    blockResume(userId, _group, reason) {
+      const hit = rows.filter(
+        (r) => r.userId === userId && ['disconnected', 'replaced'].includes(r.reason ?? ''),
+      );
+      for (const r of hit) r.reason = reason;
+      return Promise.resolve(hit.length);
+    },
     closeAllOpen: () => Promise.resolve(0),
     purge: () => Promise.resolve(),
   };

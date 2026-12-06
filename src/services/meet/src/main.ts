@@ -23,6 +23,9 @@ import { createJtiLedger } from './infrastructure/jti-ledger.js';
 import { createMeetingStore } from './infrastructure/prisma-meeting-store.js';
 import { createSessionPasses } from './infrastructure/session-pass.js';
 import { iceServers } from './infrastructure/turn.js';
+import { reconcileOnBoot } from './application/reconcile-on-boot.js';
+import { startMeetConsumers } from './infrastructure/consumers.js';
+import { startSweeper } from './infrastructure/sweeper.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
 const cfg = parseConfig(process.env);
@@ -55,8 +58,6 @@ await ensureKitSchema(db);
 const clock = () => new Date();
 const ledger = createJtiLedger(db);
 const attendance = createAttendanceStore(db);
-// Rows a dead process left open close here, before any socket is accepted.
-await attendance.closeAllOpen(clock(), 'restart', []);
 const registry = createRoomRegistry(sfu, cfg.subscribe);
 const deps: MeetDeps = {
   verifier: createJwksJoinTokenVerifier({ jwksUrl: cfg.groupsJwksUrl, clock }),
@@ -81,15 +82,19 @@ const deps: MeetDeps = {
   facilitatorAbsenceMs: cfg.facilitatorAbsenceMs,
   log: (fields, msg) => log.warn(fields, msg),
 };
+// Rows a dead process left open close here, before any socket is accepted.
+await reconcileOnBoot(deps, clock());
 watchRoomLoss(deps, sfu);
 await registerSignaling(app.public, deps);
 await app.start();
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
-const pruning = setInterval(() => void ledger.prune(new Date()).catch(() => undefined), 600_000);
+const consumers = await startMeetConsumers({ js: jetstream(nc), db, deps, log });
+const stopSweeper = startSweeper(deps);
 
 const shutdown = async (): Promise<void> => {
-  clearInterval(pruning);
+  stopSweeper();
+  await consumers.stop();
   await relay.stop();
   await app.stop();
   await sfu.close();

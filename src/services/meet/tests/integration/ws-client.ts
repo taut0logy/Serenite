@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-interface Frame {
+export interface Frame {
   id?: number;
   ok?: boolean;
   data?: any;

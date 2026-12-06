@@ -1,5 +1,5 @@
 import { enqueue } from '@serenite/service-kit';
-import { GroupsUserPurged } from '@serenite/contracts';
+import { GroupsUserPurged, MembershipLeft } from '@serenite/contracts';
 import type { UserDataPurge } from '../application/ports.js';
 import { endMemberships } from './membership-ending.js';
 import type { Tx } from './prisma.js';
@@ -11,11 +11,13 @@ export const createUserPurge = (tx: Tx): UserDataPurge => ({
     await lockUser(tx, userId);
     await tx.userDirectory.deleteMany({ where: { userId } });
     await tx.$executeRawUnsafe('delete from kit.idempotency_key where user_id = $1', userId);
-    // The purged event itself stays (R18).
+    // The purged event and an earlier purge's deleted-left events stay (R18).
     await tx.$executeRawUnsafe(
-      'delete from kit.outbox_event where subject = $1 and type <> $2',
+      `delete from kit.outbox_event where subject = $1 and type <> $2
+         and not (type = $3 and envelope->'data'->>'reason' = 'deleted')`,
       userId,
       GroupsUserPurged.type,
+      MembershipLeft.type,
     );
     await endMemberships(tx, { userId }, 'deleted', now);
     const first = await tx.purgedUser.createMany({ data: [{ userId }], skipDuplicates: true });

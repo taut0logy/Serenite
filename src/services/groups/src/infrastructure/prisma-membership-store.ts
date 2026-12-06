@@ -6,6 +6,7 @@ import {
   pending,
   type MembershipStore,
 } from '../application/ports.js';
+import { VIABILITY_FLOOR } from '../domain/viability.js';
 import { endMemberships, pairVersion } from './membership-ending.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -23,6 +24,10 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
   join: ({ id, userId, groupId, now, snapshot, decide }) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
+      // A deleted user has no assessment; same refusal as profile's 404.
+      if (await tx.purgedUser.findUnique({ where: { userId } })) {
+        throw new GroupError('eligibility.assessment_required');
+      }
       if (!(await lockGroup(tx, groupId))) throw new GroupError('group.not_found');
       const group = await tx.supportGroup.findUniqueOrThrow({ where: { id: groupId } });
       const [memberCount, groupCount, isMember] = await Promise.all([
@@ -43,7 +48,7 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       });
       if (reason) throw new JoinRefusedError(reason);
       await tx.membership.create({ data: { id, groupId, userId, joinedAt: now } });
-      if (memberCount + 1 >= 3) {
+      if (memberCount + 1 >= VIABILITY_FLOOR) {
         await tx.supportGroup.update({ where: { id: groupId }, data: { reachedFloor: true } });
       }
       const event = pending(MembershipJoined, {

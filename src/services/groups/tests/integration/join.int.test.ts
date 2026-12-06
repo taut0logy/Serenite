@@ -42,6 +42,18 @@ const join = (u: string, groupId: string, headers?: Record<string, string>) =>
   h.call(['user'], 'POST', `/v1/groups/${groupId}/members`, undefined, u, headers);
 const leave = (u: string, groupId: string) =>
   h.call(['user'], 'DELETE', `/v1/groups/${groupId}/members/me`, undefined, u);
+const purge = (u: string) =>
+  h.db.$transaction((tx) =>
+    purgeUser(
+      {
+        directory: createUserDirectory(tx),
+        groups: createGroupStore(tx),
+        clock: () => new Date(),
+        purge: createUserPurge(tx),
+      },
+      u,
+    ),
+  );
 const active = (groupId: string) =>
   h.count(
     'select count(*) as n from membership where group_id = $1::uuid and left_at is null',
@@ -135,6 +147,13 @@ test('join racing archive never leaves an active membership in an archived group
       h.admin$('DELETE', `/v1/groups/${g.id}`),
     ]);
     expect(await active(g.id)).toBe(0);
+    const ended = await h.count(
+      "select count(*) as n from kit.outbox_event where type = 'groups.membership.left.v1' and envelope->'data'->>'groupId' = $1 and envelope->'data'->>'reason' = 'group_archived'",
+      g.id,
+    );
+    expect(ended).toBe(
+      await h.count('select count(*) as n from membership where group_id = $1::uuid', g.id),
+    );
   }
 });
 
@@ -196,19 +215,31 @@ test('archive ends memberships with reason group_archived; purge ends the user m
   const kept = await create();
   const u = eligible();
   await join(u, kept.id);
-  await h.db.$transaction((tx) =>
-    purgeUser(
-      {
-        directory: createUserDirectory(tx),
-        groups: createGroupStore(tx),
-        clock: () => new Date(),
-        purge: createUserPurge(tx),
-      },
-      u,
-    ),
-  );
+  await purge(u);
   expect(await active(kept.id)).toBe(0);
   const events = await h.events(u);
   expect(events.map((e) => e.type)).toContain('groups.membership.left.v1');
   expect(events.find((e) => e.type.includes('left'))!.data).toMatchObject({ reason: 'deleted' });
+});
+
+test('join after purge is refused and stores nothing', async () => {
+  const g = await create();
+  const u = eligible();
+  await purge(u);
+  const res = await join(u, g.id);
+  expect([res.status, await code(res)]).toEqual([403, 'eligibility.assessment_required']);
+  expect(await active(g.id)).toBe(0);
+});
+
+test('purge replay: no new events, nothing recreated, first purge left event kept', async () => {
+  const g = await create();
+  const u = eligible();
+  await join(u, g.id);
+  await purge(u);
+  const before = (await h.events(u)).map((e) => e.type).sort();
+  expect(before).toEqual(['groups.membership.left.v1', 'groups.user.purged.v1']);
+  await purge(u);
+  expect((await h.events(u)).map((e) => e.type).sort()).toEqual(before);
+  expect(await h.count('select count(*) as n from membership where user_id = $1', u)).toBe(1);
+  expect(await h.count('select count(*) as n from user_directory where user_id = $1', u)).toBe(0);
 });

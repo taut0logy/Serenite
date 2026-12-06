@@ -77,12 +77,15 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
     }),
   archive: (id, now, events) =>
     inTx(db, async (tx) => {
+      // Deliberately read before any lock: users must be locked before the group.
       // Members' user locks come first (sorted), then the group, as in join.
       const members = await tx.membership.findMany({
         where: { groupId: id, leftAt: null },
         select: { userId: true },
       });
-      for (const { userId } of members.toSorted((a, b) => a.userId.localeCompare(b.userId))) {
+      for (const { userId } of members.toSorted((a, b) =>
+        a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0,
+      )) {
         await lockUser(tx, userId);
       }
       const group = await lockActive(tx, id);

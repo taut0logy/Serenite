@@ -3,7 +3,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { AckPolicy, jetstream, jetstreamManager, type JetStreamClient } from '@nats-io/jetstream';
+import {
+  AckPolicy,
+  DeliverPolicy,
+  jetstream,
+  jetstreamManager,
+  type JetStreamClient,
+} from '@nats-io/jetstream';
 import { connect } from '@nats-io/transport-node';
 import {
   buildEnvelope,
@@ -170,6 +176,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     await jsm.consumers.add(c.stream, {
       durable_name: durable(c.durable),
       ack_policy: AckPolicy.Explicit,
+      deliver_policy: DeliverPolicy.New,
       filter_subject: c.filter,
     });
     made.push([c.stream, durable(c.durable)]);

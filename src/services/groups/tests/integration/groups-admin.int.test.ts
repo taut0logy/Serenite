@@ -24,7 +24,13 @@ const code = async (res: Response) => ((await res.json()) as { code: string }).c
 
 test('admin creates, edits, archives a group; each change enqueues group.changed with version+1', async () => {
   const g = await create({ tags: ['a', 'b'] });
-  expect(g).toMatchObject({ version: 1, memberCount: 0, hasFacilitator: false, isMember: false });
+  expect(g).toMatchObject({
+    version: 1,
+    memberCount: 0,
+    hasFacilitator: false,
+    isMember: false,
+    isFacilitator: false,
+  });
 
   const patched = await h.admin$('PATCH', `/v1/groups/${g.id}`, {
     expectedVersion: 1,

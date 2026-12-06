@@ -63,6 +63,7 @@ export const groupView = z.object({
     .object({ id: z.string(), startsAt: z.iso.datetime(), endsAt: z.iso.datetime() })
     .nullable(),
   isMember: z.boolean(),
+  isFacilitator: z.boolean(),
   version: z.number().int(),
 });
 

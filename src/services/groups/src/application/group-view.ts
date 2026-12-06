@@ -16,6 +16,7 @@ export interface GroupView {
   schedule: Schedule | null;
   nextOccurrence: { id: string; startsAt: string; endsAt: string } | null;
   isMember: boolean;
+  isFacilitator: boolean;
   version: number;
 }
 
@@ -53,6 +54,7 @@ export async function toViews(
           ? { id: o.id, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString() }
           : null,
         isMember: joined.has(g.id),
+        isFacilitator: viewerId !== undefined && g.facilitatorId === viewerId,
         version: g.version,
       };
     }),

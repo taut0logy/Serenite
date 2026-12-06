@@ -64,6 +64,7 @@ export interface paths {
                                     endsAt: string;
                                 } | null;
                                 isMember: boolean;
+                                isFacilitator: boolean;
                                 version: number;
                             }[];
                             nextCursor: string | null;
@@ -182,6 +183,7 @@ export interface paths {
                                 endsAt: string;
                             } | null;
                             isMember: boolean;
+                            isFacilitator: boolean;
                             version: number;
                         };
                     };
@@ -331,6 +333,7 @@ export interface paths {
                                 endsAt: string;
                             } | null;
                             isMember: boolean;
+                            isFacilitator: boolean;
                             version: number;
                         };
                     };
@@ -540,6 +543,7 @@ export interface paths {
                                 endsAt: string;
                             } | null;
                             isMember: boolean;
+                            isFacilitator: boolean;
                             version: number;
                         };
                     };
@@ -692,6 +696,7 @@ export interface paths {
                                 endsAt: string;
                             } | null;
                             isMember: boolean;
+                            isFacilitator: boolean;
                             version: number;
                         };
                     };
@@ -1153,6 +1158,7 @@ export interface paths {
                                         endsAt: string;
                                     } | null;
                                     isMember: boolean;
+                                    isFacilitator: boolean;
                                     version: number;
                                 };
                                 /** Format: date-time */
@@ -1192,6 +1198,7 @@ export interface paths {
                                     endsAt: string;
                                 } | null;
                                 isMember: boolean;
+                                isFacilitator: boolean;
                                 version: number;
                             }[];
                         };
@@ -1284,6 +1291,7 @@ export interface paths {
                                         endsAt: string;
                                     } | null;
                                     isMember: boolean;
+                                    isFacilitator: boolean;
                                     version: number;
                                 };
                                 alternatives: {
@@ -1320,6 +1328,7 @@ export interface paths {
                                             endsAt: string;
                                         } | null;
                                         isMember: boolean;
+                                        isFacilitator: boolean;
                                         version: number;
                                     };
                                     reasons: string[];
@@ -1672,6 +1681,7 @@ export interface paths {
                                 endsAt: string;
                             } | null;
                             isMember: boolean;
+                            isFacilitator: boolean;
                             version: number;
                         };
                     };

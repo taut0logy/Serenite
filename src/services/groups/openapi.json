@@ -210,6 +210,9 @@
                           "isMember": {
                             "type": "boolean"
                           },
+                          "isFacilitator": {
+                            "type": "boolean"
+                          },
                           "version": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -230,6 +233,7 @@
                           "schedule",
                           "nextOccurrence",
                           "isMember",
+                          "isFacilitator",
                           "version"
                         ],
                         "additionalProperties": false
@@ -635,6 +639,9 @@
                     "isMember": {
                       "type": "boolean"
                     },
+                    "isFacilitator": {
+                      "type": "boolean"
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -655,6 +662,7 @@
                     "schedule",
                     "nextOccurrence",
                     "isMember",
+                    "isFacilitator",
                     "version"
                   ],
                   "additionalProperties": false
@@ -1032,6 +1040,9 @@
                     "isMember": {
                       "type": "boolean"
                     },
+                    "isFacilitator": {
+                      "type": "boolean"
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1052,6 +1063,7 @@
                     "schedule",
                     "nextOccurrence",
                     "isMember",
+                    "isFacilitator",
                     "version"
                   ],
                   "additionalProperties": false
@@ -1437,6 +1449,9 @@
                     "isMember": {
                       "type": "boolean"
                     },
+                    "isFacilitator": {
+                      "type": "boolean"
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -1457,6 +1472,7 @@
                     "schedule",
                     "nextOccurrence",
                     "isMember",
+                    "isFacilitator",
                     "version"
                   ],
                   "additionalProperties": false
@@ -2041,6 +2057,9 @@
                     "isMember": {
                       "type": "boolean"
                     },
+                    "isFacilitator": {
+                      "type": "boolean"
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -2061,6 +2080,7 @@
                     "schedule",
                     "nextOccurrence",
                     "isMember",
+                    "isFacilitator",
                     "version"
                   ],
                   "additionalProperties": false
@@ -3030,6 +3050,9 @@
                               "isMember": {
                                 "type": "boolean"
                               },
+                              "isFacilitator": {
+                                "type": "boolean"
+                              },
                               "version": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
@@ -3050,6 +3073,7 @@
                               "schedule",
                               "nextOccurrence",
                               "isMember",
+                              "isFacilitator",
                               "version"
                             ],
                             "additionalProperties": false
@@ -3226,6 +3250,9 @@
                           "isMember": {
                             "type": "boolean"
                           },
+                          "isFacilitator": {
+                            "type": "boolean"
+                          },
                           "version": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -3246,6 +3273,7 @@
                           "schedule",
                           "nextOccurrence",
                           "isMember",
+                          "isFacilitator",
                           "version"
                         ],
                         "additionalProperties": false
@@ -3484,6 +3512,9 @@
                                 "isMember": {
                                   "type": "boolean"
                                 },
+                                "isFacilitator": {
+                                  "type": "boolean"
+                                },
                                 "version": {
                                   "type": "integer",
                                   "minimum": -9007199254740991,
@@ -3504,6 +3535,7 @@
                                 "schedule",
                                 "nextOccurrence",
                                 "isMember",
+                                "isFacilitator",
                                 "version"
                               ],
                               "additionalProperties": false
@@ -3661,6 +3693,9 @@
                                       "isMember": {
                                         "type": "boolean"
                                       },
+                                      "isFacilitator": {
+                                        "type": "boolean"
+                                      },
                                       "version": {
                                         "type": "integer",
                                         "minimum": -9007199254740991,
@@ -3681,6 +3716,7 @@
                                       "schedule",
                                       "nextOccurrence",
                                       "isMember",
+                                      "isFacilitator",
                                       "version"
                                     ],
                                     "additionalProperties": false
@@ -4506,6 +4542,9 @@
                     "isMember": {
                       "type": "boolean"
                     },
+                    "isFacilitator": {
+                      "type": "boolean"
+                    },
                     "version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -4526,6 +4565,7 @@
                     "schedule",
                     "nextOccurrence",
                     "isMember",
+                    "isFacilitator",
                     "version"
                   ],
                   "additionalProperties": false

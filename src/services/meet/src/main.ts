@@ -10,6 +10,8 @@ import {
 } from '@serenite/service-kit';
 import { parseConfig } from './config.js';
 import { createAttendanceStore } from './infrastructure/prisma-attendance-store.js';
+import { registerInternalRoutes } from './http/internal-routes.js';
+import { createMediasoupSfu } from './infrastructure/mediasoup-sfu.js';
 import { createJtiLedger } from './infrastructure/jti-ledger.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
@@ -23,13 +25,21 @@ const nats = connectNats({
   service: 'meet',
 });
 
+const sfu = await createMediasoupSfu({
+  workers: cfg.workers,
+  rtcPortBase: cfg.rtcPortBase,
+  announcedAddress: cfg.announcedAddress,
+  logLevel: 'warn',
+});
+
 const app = await createService({
   name: 'meet',
   publicPort: 4060,
   internalPort: 4061,
   logger: log,
-  readiness: [dbReady(db), natsReady(nats)],
+  readiness: [dbReady(db), natsReady(nats), () => Promise.resolve(sfu.ready())],
 });
+registerInternalRoutes(app.internal, sfu);
 await app.start();
 await ensureKitSchema(db);
 
@@ -44,6 +54,7 @@ const shutdown = async (): Promise<void> => {
   clearInterval(pruning);
   await relay.stop();
   await app.stop();
+  await sfu.close();
   await nc.drain();
   await db.$disconnect();
 };

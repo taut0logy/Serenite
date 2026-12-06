@@ -84,3 +84,48 @@ export interface AttendanceStore {
   closeAllOpen(at: Date, reason: LeftReason, events: MeetEvent[]): Promise<number>;
   purge(userId: string, events: MeetEvent[]): Promise<void>;
 }
+
+export type SfuParams = Record<string, unknown>;
+export type MediaSource = 'mic' | 'cam' | 'screen';
+
+export interface SfuRoom {
+  readonly rtpCapabilities: SfuParams;
+  createTransport(peerId: string, direction: 'send' | 'recv'): Promise<{ id: string } & SfuParams>;
+  connectTransport(peerId: string, transportId: string, dtls: SfuParams): Promise<void>;
+  restartIce(peerId: string, transportId: string): Promise<SfuParams>;
+  produce(
+    peerId: string,
+    transportId: string,
+    kind: 'audio' | 'video',
+    rtp: SfuParams,
+    source: MediaSource,
+  ): Promise<string>;
+  setProducerPaused(producerId: string, paused: boolean): Promise<void>;
+  closeProducer(producerId: string): Promise<void>;
+  consume(
+    peerId: string,
+    producerId: string,
+    caps: SfuParams,
+  ): Promise<({ id: string; producerId: string; kind: 'audio' | 'video' } & SfuParams) | null>;
+  setConsumerPaused(consumerId: string, paused: boolean): Promise<void>;
+  setConsumerLayer(consumerId: string, layer: 0 | 1 | 2): Promise<void>;
+  closePeer(peerId: string): Promise<void>;
+  onDominantSpeaker(cb: (peerId: string | null) => void): void;
+  onConsumerClosed(cb: (peerId: string, consumerId: string) => void): void;
+  close(): Promise<void>;
+}
+
+export interface SfuStats {
+  workers: number;
+  rooms: number;
+  egressBytes: number;
+  cpuMicros: number;
+}
+
+export interface Sfu {
+  openRoom(roomId: string): Promise<SfuRoom>;
+  onRoomLost(cb: (roomId: string) => void): void;
+  stats(): Promise<SfuStats>;
+  ready(): boolean;
+  close(): Promise<void>;
+}

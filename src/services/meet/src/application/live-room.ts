@@ -62,6 +62,7 @@ export interface PeerExtra {
   consumers: Map<string, ConsumerRec>;
   producers: Set<string>;
   cancelGrace: (() => void) | null;
+  graceGen: object | null;
 }
 
 export const newExtra = (admission: Admission): PeerExtra => ({
@@ -73,6 +74,7 @@ export const newExtra = (admission: Admission): PeerExtra => ({
   consumers: new Map(),
   producers: new Set(),
   cancelGrace: null,
+  graceGen: null,
 });
 
 export const peerView = (p: PeerState): PeerView => ({
@@ -94,6 +96,7 @@ export class LiveRoom {
   notice: { kind: 'time_warning' | 'facilitator_absent'; until: Date } | null = null;
   chat: ChatMessage[] = [];
   poll: Poll | null = null;
+  readonly denied = new Set<string>();
   readonly channels = new Map<string, PeerChannel>();
   readonly extras = new Map<string, PeerExtra>();
   readonly producers = new Map<string, ProducerRec>();

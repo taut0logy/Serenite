@@ -6,6 +6,7 @@ import {
 } from '../domain/admission.js';
 import { iceFor, type Conn, type MeetDeps } from './deps.js';
 import type { LiveRoom } from './live-room.js';
+import { openAttendance } from './open-attendance.js';
 import { MeetError } from './ports.js';
 
 const moderated = (conn: Conn): { room: LiveRoom; peerId: string } => {
@@ -30,13 +31,14 @@ async function seat(
     await deps.meetings.markStarted(room.state.occurrenceId, now, []);
     room.started = true;
   }
-  const attendanceId = await deps.attendance.open(x.admission, now, []);
+  const attendanceId = await openAttendance(deps, x.admission, now);
   const second = admitPeer(room.state, actor, target, now);
   if ('error' in second) {
     await deps.attendance.close(attendanceId, now, 'left', []);
     throw new MeetError(second.error);
   }
   room.state = second.room;
+  room.denied.delete(x.admission.userId);
   x.attendanceId = attendanceId;
   const peer = room.snapshotFor(target);
   const sessionPass = await deps.passes.issue(x.admission, now);
@@ -80,6 +82,8 @@ export async function deny(conn: Conn, data: { peerId: string }): Promise<Record
   await room.serial(() => {
     const r = denyPeer(room.state, peerId, data.peerId);
     if ('error' in r) throw new MeetError(r.error);
+    const userId = room.extras.get(data.peerId)?.admission.userId;
+    if (userId) room.denied.add(userId);
     room.state = r.room;
     room.terminate(data.peerId, 'denied');
     room.extras.delete(data.peerId);

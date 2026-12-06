@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { admit, deny } from '../src/application/admit.js';
 import { depart, disconnect, leave } from '../src/application/depart.js';
 import { admission, makeWorld, minutes, T0 } from './support/world.js';
 
@@ -166,5 +167,73 @@ describe('authorize order (carry 1)', () => {
     const w = makeWorld();
     const p = await w.join();
     await code(w.hello(p.conn, { joinToken: w.token({ userId: 'x' }) }), 'meet.validation');
+  });
+});
+
+describe('review fixes', () => {
+  const pass = (r: { sessionPass?: string | undefined }) => r.sessionPass ?? '';
+
+  test('I1: a denied user cannot walk back in with an old pass; a waiting duplicate cannot either', async () => {
+    const w = makeWorld();
+    const f = await w.join(fac);
+    const k = await w.join();
+    await admit(w.deps, f.conn, { peerId: k.reply.peerId }, T0);
+    const old = pass(k.conn.channel.last('admitted')?.data as { sessionPass: string });
+    await disconnect(w.deps, k.conn, T0);
+    w.timers.at(-1)?.fn();
+    await w.flush();
+    const again = await w.join();
+    await code(w.hello(w.newConn(), { sessionPass: old }), 'meet.session_invalid');
+    await deny(f.conn, { peerId: again.reply.peerId });
+    await code(w.hello(w.newConn(), { sessionPass: old }), 'meet.session_invalid');
+    expect(w.room().state.peers.has(again.reply.peerId)).toBe(false);
+  });
+
+  test('I2: a grace expiry queued behind a resume does not evict the resumed peer', async () => {
+    const w = makeWorld();
+    const f = await w.join(fac);
+    await disconnect(w.deps, f.conn, T0);
+    const room = w.room();
+    const gate = room.serial(() => new Promise<void>((r) => setTimeout(r, 40)));
+    const back = w.newConn();
+    const resumed = w.hello(back, { sessionPass: pass(f.reply) });
+    await new Promise((r) => setImmediate(r));
+    w.timers.at(-1)?.fn();
+    await Promise.all([gate, resumed]);
+    await room.serial(() => Promise.resolve());
+    expect(room.state.peers.get(f.reply.peerId)?.connected).toBe(true);
+    expect(room.channels.get(f.reply.peerId)).toBe(back.channel);
+    expect(w.rows[0]?.reason).toBeNull();
+  });
+
+  test('I3: a close that fails twice is retried; a stale open row never locks the user out', async () => {
+    const w = makeWorld();
+    const f = await w.join(fac);
+    w.faults.closeFails = true;
+    await expect(leave(w.deps, f.conn, T0)).rejects.toThrow('db down');
+    expect(w.rows[0]?.reason).toBeNull();
+    w.faults.closeFails = false;
+    const fresh = await w.join(fac);
+    expect(fresh.reply.state).toBe('admitted');
+    expect(w.rows.map((r) => r.reason)).toEqual(['disconnected', null]);
+  });
+
+  test('I4: a failing close rejects with its own error after cleanup, without an unhandled rejection', async () => {
+    const w = makeWorld();
+    const f = await w.join(fac);
+    w.faults.closeFails = true;
+    await expect(leave(w.deps, f.conn, T0)).rejects.toThrow('db down');
+    expect(w.registry.get('occ-1')).toBeUndefined();
+  });
+
+  test('I5: a failure after consume releases the jti so the same token can retry', async () => {
+    const w = makeWorld();
+    const t = w.token(fac);
+    w.faults.ensureFails = true;
+    await expect(w.hello(w.newConn(), { joinToken: t })).rejects.toThrow('db down');
+    expect(w.consumed.size).toBe(0);
+    w.faults.ensureFails = false;
+    expect((await w.hello(w.newConn(), { joinToken: t })).state).toBe('admitted');
+    expect(w.consumed.size).toBe(1);
   });
 });

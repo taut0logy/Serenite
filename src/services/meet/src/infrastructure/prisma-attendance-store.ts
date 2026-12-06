@@ -1,6 +1,11 @@
 import { newEventId, AttendanceRecorded, MeetUserPurged } from '@serenite/contracts';
 import { enqueue } from '@serenite/service-kit';
-import type { AttendanceStore, LeftReason, Role } from '../application/ports.js';
+import {
+  MeetError,
+  type AttendanceStore,
+  type LeftReason,
+  type Role,
+} from '../application/ports.js';
 import { enqueueAll } from './prisma-meeting-store.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 
@@ -38,19 +43,31 @@ const record = async (tx: Tx, c: Closed, at: Date) =>
   });
 
 // The guard on left_at makes a second close a no-op, so each row closes once.
-async function closeRows(tx: Tx, at: Date, reason: LeftReason, id: string | null): Promise<number> {
+async function closeRows(
+  tx: Tx,
+  at: Date,
+  reason: LeftReason,
+  id: string | null,
+  userId: string | null = null,
+): Promise<number> {
   const rows = await tx.$queryRawUnsafe<Closed[]>(
     `update attendance a set left_at = $1, left_reason = $2::left_reason
      from meeting m where m.occurrence_id = a.occurrence_id and a.left_at is null
-       and ($3::uuid is null or a.id = $3::uuid)
+       and ($3::uuid is null or a.id = $3::uuid) and ($4::text is null or a.user_id = $4)
      returning a.id, a.occurrence_id, m.group_id, a.user_id, a.role::text as role, a.joined_at`,
     at,
     reason,
     id,
+    userId,
   );
   for (const row of rows) await record(tx, row, at);
   return rows.length;
 }
+
+const uniqueToMeetError = (err: unknown): never => {
+  const code = (err as { code?: unknown } | null)?.code;
+  throw code === 'P2002' ? new MeetError('meet.already_in_meeting') : err;
+};
 
 export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
   open: (a, at, events) =>
@@ -80,7 +97,7 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
       });
       await enqueueAll(tx, events);
       return id;
-    }),
+    }).catch(uniqueToMeetError),
   close: (id, at, reason, events) =>
     inTx(db, async (tx) => {
       const closed = (await closeRows(tx, at, reason, id)) === 1;
@@ -94,6 +111,7 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
     });
     return last ? last.leftReason : 'none';
   },
+  closeOpenOf: (userId, at, reason) => inTx(db, (tx) => closeRows(tx, at, reason, null, userId)),
   closeAllOpen: (at, reason, events) =>
     inTx(db, async (tx) => {
       const n = await closeRows(tx, at, reason, null);

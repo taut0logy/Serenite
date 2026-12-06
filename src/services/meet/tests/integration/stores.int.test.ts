@@ -154,5 +154,18 @@ describe('one open attendance per user', () => {
     const open = await h.db.attendance.count({ where: { userId: 'u-race', leftAt: null } });
     expect(open).toBe(1);
     expect(await h.events('u-race')).toHaveLength(1);
+    const lost = results.find((r) => r.status === 'rejected');
+    expect(lost).toMatchObject({ reason: { code: 'meet.already_in_meeting' } });
+  });
+
+  test('closeOpenOf closes only that users open row, once, and publishes the close', async () => {
+    const store = createAttendanceStore(h.db);
+    await createMeetingStore(h.db).ensure(admission({ occurrenceId: 'occ-stale' }));
+    await store.open(admission({ occurrenceId: 'occ-stale', userId: 'u-stale' }), T0, []);
+    await store.open(admission({ occurrenceId: 'occ-stale', userId: 'u-other' }), T0, []);
+    expect(await store.closeOpenOf('u-stale', at(1), 'disconnected')).toBe(1);
+    expect(await store.closeOpenOf('u-stale', at(2), 'disconnected')).toBe(0);
+    expect(await h.db.attendance.count({ where: { userId: 'u-other', leftAt: null } })).toBe(1);
+    expect(await h.events('u-stale')).toHaveLength(2);
   });
 });

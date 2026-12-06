@@ -10,7 +10,7 @@ export const MEET_BUCKETS: Record<Bucket, BucketSpec> = {
   moderate: { capacity: 30, refillMs: 10_000 / 30 },
   viewport: { capacity: 10, refillMs: 100 },
   poll: { capacity: 10, refillMs: 6000 },
-  frame: { capacity: 60, refillMs: 100 },
+  frame: { capacity: 60, refillMs: 33 },
 };
 
 export function createLimiter(buckets: Record<Bucket, BucketSpec>) {

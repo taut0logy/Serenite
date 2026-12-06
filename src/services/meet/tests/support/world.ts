@@ -65,13 +65,16 @@ export function makeWorld(now: () => Date = () => T0) {
   const passes = new Map<string, Admission>();
   const timers: Array<{ ms: number; fn: () => void; live: boolean }> = [];
   let seq = 0;
+  const faults = { closeFails: false, ensureFails: false };
 
   const ledger: JtiLedger = {
     consume: (jti) => Promise.resolve(!consumed.has(jti) && !!consumed.add(jti)),
+    release: (jti) => Promise.resolve(void consumed.delete(jti)),
     prune: () => Promise.resolve(0),
   };
   const meetingStore: MeetingStore = {
     ensure(a) {
+      if (faults.ensureFails) return Promise.reject(new Error('db down'));
       const m: Meeting = meetings.get(a.occurrenceId) ?? {
         occurrenceId: a.occurrenceId,
         groupId: a.groupId,
@@ -102,13 +105,14 @@ export function makeWorld(now: () => Date = () => T0) {
   const attendance: AttendanceStore = {
     open(a) {
       if (rows.some((r) => r.userId === a.userId && r.reason === null)) {
-        return Promise.reject(Object.assign(new Error('unique'), { code: 'P2002' }));
+        return Promise.reject(new MeetError('meet.already_in_meeting'));
       }
       const id = `att-${++seq}`;
       rows.push({ id, userId: a.userId, occurrenceId: a.occurrenceId, reason: null });
       return Promise.resolve(id);
     },
     close(id, _at, reason) {
+      if (faults.closeFails) return Promise.reject(new Error('db down'));
       const r = rows.find((x) => x.id === id && x.reason === null);
       if (r) r.reason = reason;
       return Promise.resolve(!!r);
@@ -116,6 +120,11 @@ export function makeWorld(now: () => Date = () => T0) {
     lastReason(userId, occ) {
       const r = rows.filter((x) => x.userId === userId && x.occurrenceId === occ).at(-1);
       return Promise.resolve(r ? r.reason : 'none');
+    },
+    closeOpenOf(userId, _at, reason) {
+      const open = rows.filter((r) => r.userId === userId && r.reason === null);
+      for (const r of open) r.reason = reason;
+      return Promise.resolve(open.length);
     },
     closeAllOpen: () => Promise.resolve(0),
     purge: () => Promise.resolve(),
@@ -184,6 +193,7 @@ export function makeWorld(now: () => Date = () => T0) {
     rows,
     meetings,
     consumed,
+    faults,
     timers,
     registry,
     token,

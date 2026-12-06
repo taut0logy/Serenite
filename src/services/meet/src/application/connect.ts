@@ -13,14 +13,12 @@ import { canResume } from '../domain/seat.js';
 import { iceFor, type Conn, type MeetDeps } from './deps.js';
 import { depart, replaceNow } from './depart.js';
 import { newExtra, type LiveRoom } from './live-room.js';
+import { openAttendance } from './open-attendance.js';
 import { MeetError, type Admission } from './ports.js';
 
 export type HelloData = { joinToken: string } | { sessionPass: string };
 type Via = 'token' | 'pass';
 const RETRY = Symbol('retry');
-
-const isUniqueViolation = (err: unknown): boolean =>
-  typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'P2002';
 
 // The only place that verifies credentials: cheap refusals come first, the jti is burned last.
 export async function authorize<R>(
@@ -29,6 +27,7 @@ export async function authorize<R>(
   now: Date,
   cheap: (a: Admission, via: Via) => void,
   act: (a: Admission, via: Via) => Promise<R>,
+  seated: () => boolean = () => false,
 ): Promise<R> {
   const token = 'joinToken' in hello;
   const verified = token
@@ -49,8 +48,13 @@ export async function authorize<R>(
     if (token && !(await deps.ledger.consume(verified.jti, verified.expiresAt))) {
       throw new MeetError('meet.token_used');
     }
-    if (elsewhere) await depart(deps, other.room, other.peerId, 'disconnected', now);
-    return act(verified, via);
+    try {
+      if (elsewhere) await depart(deps, other.room, other.peerId, 'disconnected', now);
+      return await act(verified, via);
+    } catch (err) {
+      if (token && !seated()) await deps.ledger.release(verified.jti).catch(() => undefined);
+      throw err;
+    }
   });
 }
 
@@ -73,14 +77,6 @@ async function ensureStarted(deps: MeetDeps, room: LiveRoom, now: Date): Promise
   if (room.started) return;
   await deps.meetings.markStarted(room.state.occurrenceId, now, []);
   room.started = true;
-}
-
-async function openAttendance(deps: MeetDeps, a: Admission, now: Date): Promise<string> {
-  try {
-    return await deps.attendance.open(a, now, []);
-  } catch (err) {
-    throw isUniqueViolation(err) ? new MeetError('meet.already_in_meeting') : err;
-  }
 }
 
 async function reply(
@@ -146,6 +142,7 @@ export async function connect(
         via === 'token' ? seatToken(deps, room, conn, a, now) : seatPass(deps, room, conn, a, now),
       );
     },
+    () => conn.ref !== null,
   );
 }
 
@@ -200,10 +197,14 @@ async function seatPass(
 ): Promise<HelloReply> {
   const existing = takeover(room.state, a.userId);
   const held = existing ? room.state.peers.get(existing) : undefined;
+  if (room.denied.has(a.userId) || (existing && !held)) throw new MeetError('meet.session_invalid');
   if (existing && held && !held.connected) {
     room.extras.get(existing)?.cancelGrace?.();
     const x = room.extras.get(existing);
-    if (x) x.cancelGrace = null;
+    if (x) {
+      x.cancelGrace = null;
+      x.graceGen = null;
+    }
     room.state = next(room.state, {
       peers: new Map(room.state.peers).set(existing, { ...held, connected: true }),
       facilitatorAbsentSince:

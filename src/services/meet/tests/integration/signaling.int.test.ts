@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment */
 import { randomUUID } from 'node:crypto';
+import { connect as tcpConnect } from 'node:net';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { createService, type ServiceApp } from '@serenite/service-kit';
@@ -8,7 +9,7 @@ import { createKeyedLock } from '../../src/application/keyed-lock.js';
 import { createRoomRegistry } from '../../src/application/room-registry.js';
 import type { MeetDeps } from '../../src/application/deps.js';
 import type { Sfu } from '../../src/application/ports.js';
-import { registerSignaling } from '../../src/http/ws-gateway.js';
+import { registerSignaling, type GatewayOptions } from '../../src/http/ws-gateway.js';
 import { createJtiLedger } from '../../src/infrastructure/jti-ledger.js';
 import { createJwksJoinTokenVerifier } from '../../src/infrastructure/jwks-join-token-verifier.js';
 import { createAttendanceStore } from '../../src/infrastructure/prisma-attendance-store.js';
@@ -26,7 +27,7 @@ const apps: ServiceApp[] = [];
 const clients: WsClient[] = [];
 const clock = () => NOW;
 
-async function gateway(sfu: Sfu) {
+async function gateway(sfu: Sfu, gatewayOpts: GatewayOptions = {}) {
   const app = await createService({ name: 'meet-test', publicPort: 0, internalPort: 0 });
   const deps: MeetDeps = {
     verifier: createJwksJoinTokenVerifier({ jwksUrl: stub.url(), clock, cooldownMs: 0 }),
@@ -48,16 +49,17 @@ async function gateway(sfu: Sfu) {
     iceServers: () => [{ urls: ['stun:127.0.0.1:3478'] }],
     graceMs: 30_000,
   };
-  await registerSignaling(app.public, deps, { helloTimeoutMs: 400 });
+  await registerSignaling(app.public, deps, { helloTimeoutMs: 400, ...gatewayOpts });
   await app.start();
   apps.push(app);
   const port = (app.public.server.address() as AddressInfo).port;
+  const port2 = port;
   const connect = async () => {
     const c = await openClient(`ws://127.0.0.1:${port}/v1/meet/ws`);
     clients.push(c);
     return c;
   };
-  return { connect, deps };
+  return { connect, deps, port: port2 };
 }
 
 let gw: Awaited<ReturnType<typeof gateway>>;
@@ -224,6 +226,34 @@ describe('signaling gateway', () => {
     await expect
       .poll(() => h.db.attendance.count({ where: { userId: 'la', leftReason: 'left' } }))
       .toBe(1);
+  });
+});
+
+describe('keep-alive', () => {
+  test('pings go out and a socket that never answers is dropped after the silence limit', async () => {
+    const quiet = await gateway(new FakeSfu(), {
+      helloTimeoutMs: 10_000,
+      pingMs: 50,
+      silentMs: 200,
+    });
+    const sock = tcpConnect(quiet.port, '127.0.0.1');
+    const chunks: Buffer[] = [];
+    sock.on('data', (d: Buffer) => chunks.push(d));
+    const lines = [
+      'GET /v1/meet/ws HTTP/1.1',
+      'Host: x',
+      'Upgrade: websocket',
+      'Connection: Upgrade',
+      'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+      'Sec-WebSocket-Version: 13',
+      '',
+      '',
+    ];
+    sock.write(lines.join(String.fromCharCode(13, 10)));
+    const t0 = Date.now();
+    await new Promise<void>((resolve) => sock.on('close', () => resolve()));
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(Buffer.concat(chunks).includes(Buffer.from([0x89, 0x00]))).toBe(true);
   });
 });
 

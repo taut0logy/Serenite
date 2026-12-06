@@ -169,7 +169,14 @@ function handleSocket(
       if (req.method === 'leave') closeWith(1000, 'ended');
     } catch (err) {
       const code = err instanceof MeetError ? err.code : 'meet.unavailable';
-      log({ method: req.method, code }, 'signaling request failed');
+      log(
+        {
+          method: req.method,
+          code,
+          ...(err instanceof MeetError ? {} : { cause: (err as Error).name }),
+        },
+        'signaling request failed',
+      );
       reject(req.id, code);
       if (req.method === 'hello') closeWith(CLOSE_FOR[code] ?? MEET_CLOSE.protocol, code);
     }

@@ -11,6 +11,9 @@ export const createJtiLedger = (db: Db | Tx): JtiLedger => ({
     });
     return count === 1;
   },
+  async release(jti) {
+    await db.usedJoinToken.deleteMany({ where: { jti } });
+  },
   async prune(now) {
     const { count } = await db.usedJoinToken.deleteMany({
       where: { expiresAt: { lt: new Date(now.getTime() - KEEP_PAST_EXPIRY_MS) } },

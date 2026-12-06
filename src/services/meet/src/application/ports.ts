@@ -67,6 +67,7 @@ export interface JoinTokenVerifier {
 
 export interface JtiLedger {
   consume(jti: string, expiresAt: Date): Promise<boolean>;
+  release(jti: string): Promise<void>;
   prune(now: Date): Promise<number>;
 }
 
@@ -88,6 +89,7 @@ export interface AttendanceStore {
   close(id: string, at: Date, reason: LeftReason, events: MeetEvent[]): Promise<boolean>;
   lastReason(userId: string, occurrenceId: string): Promise<LeftReason | null | 'none'>;
   closeAllOpen(at: Date, reason: LeftReason, events: MeetEvent[]): Promise<number>;
+  closeOpenOf(userId: string, at: Date, reason: LeftReason): Promise<number>;
   purge(userId: string, events: MeetEvent[]): Promise<void>;
 }
 

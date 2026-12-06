@@ -4,6 +4,20 @@ import type { Conn, MeetDeps } from './deps.js';
 import { peerView, type LiveRoom } from './live-room.js';
 import { MeetError, type LeftReason } from './ports.js';
 
+const RETRIES = 3;
+
+async function closeWithRetry(fn: () => Promise<boolean>): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await fn();
+      return;
+    } catch (err) {
+      if (attempt >= RETRIES) throw err;
+      await new Promise((r) => setTimeout(r, 50 * attempt));
+    }
+  }
+}
+
 export async function removeNow(
   deps: MeetDeps,
   room: LiveRoom,
@@ -16,8 +30,7 @@ export async function removeNow(
   const x = room.extras.get(peerId);
   x?.cancelGrace?.();
   const attendanceId = x?.attendanceId;
-  let closing: Promise<boolean> | undefined;
-  if (attendanceId) closing = deps.attendance.close(attendanceId, now, reason, []);
+  let failure: unknown;
   try {
     const closed = await room.closeMedia(peerId);
     room.state = removePeer(room.state, peerId, now);
@@ -30,9 +43,17 @@ export async function removeNow(
     if (room.state.peers.size === 0 && room.state.waiting.size === 0) {
       await deps.registry.close(room.state.occurrenceId, 'ended');
     }
-  } finally {
-    await closing;
+  } catch (err) {
+    failure = err;
   }
+  try {
+    if (attendanceId) {
+      await closeWithRetry(() => deps.attendance.close(attendanceId, now, reason, []));
+    }
+  } catch (err) {
+    failure ??= err;
+  }
+  if (failure) throw failure instanceof Error ? failure : new Error('removal failed');
 }
 
 export const replaceNow = async (
@@ -85,8 +106,16 @@ export function disconnect(deps: MeetDeps, conn: Conn, now: Date): Promise<void>
     if (dropped) room.notify({ notice: 'peer.updated', data: peerView(dropped) });
     const x = room.extras.get(peerId);
     if (x) {
+      const gen = {};
+      x.graceGen = gen;
       x.cancelGrace = deps.timers.after(deps.graceMs, () => {
-        void depart(deps, room, peerId, 'disconnected', deps.clock()).catch(() => undefined);
+        void room
+          .serial(async () => {
+            const stale = room.extras.get(peerId)?.graceGen !== gen;
+            if (stale || room.state.peers.get(peerId)?.connected !== false) return;
+            await removeNow(deps, room, peerId, 'disconnected', deps.clock());
+          })
+          .catch(() => undefined);
       });
     }
   });
@@ -100,10 +129,13 @@ export async function endRoom(
   now: Date,
 ): Promise<void> {
   await room.serial(async () => {
-    for (const x of room.extras.values()) {
-      x.cancelGrace?.();
-      if (x.attendanceId) await deps.attendance.close(x.attendanceId, now, left, []);
+    try {
+      for (const x of room.extras.values()) {
+        x.cancelGrace?.();
+        if (x.attendanceId) await deps.attendance.close(x.attendanceId, now, left, []);
+      }
+    } finally {
+      await deps.registry.close(room.state.occurrenceId, terminal);
     }
-    await deps.registry.close(room.state.occurrenceId, terminal);
   });
 }

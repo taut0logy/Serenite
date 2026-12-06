@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "gen:nats": "pnpm --filter @serenite/contracts build && node --experimental-strip-types nats/gen-config.ts",
+    "tick": "node --experimental-strip-types nats/tick.ts",
     "nats:provision": "pnpm --filter @serenite/service-kit build && node --experimental-strip-types nats/provision.ts",
     "test": "vitest run --dir tests --exclude \"**/integration/**\" --passWithNoTests",
     "test:int": "vitest run tests/integration"

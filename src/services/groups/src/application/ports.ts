@@ -31,14 +31,8 @@ export type GroupErrorCode =
   | 'eligibility.risk_escalated'
   | 'eligibility.assessment_required'
   | 'eligibility.unavailable'
-  | 'support.not_found'
-  | 'support.already_claimed'
-  | 'support.not_holder'
-  | 'support.closed'
-  | 'support.not_claimed'
-  | 'support.own_thread'
-  | 'support.rate_limited'
-  | 'auth.forbidden'
+  | 'suggestion.not_found'
+  | 'suggestion.not_pending'
   | 'request.invalid';
 
 export class GroupError extends Error {
@@ -240,7 +234,7 @@ export interface MembershipStore {
     }) => Ineligibility | null;
   }): Promise<ActiveMembership & { id: string }>;
   // Throws group.not_member when the user has no active membership.
-  leave(userId: string, groupId: string, now: Date): Promise<void>;
+  leave(userId: string, groupId: string, now: Date, reason?: 'left' | 'rematched'): Promise<void>;
   mine(userId: string): Promise<ActiveMembership[]>;
   counts(groupIds: string[]): Promise<Map<string, number>>;
   isActive(userId: string, groupId: string): Promise<boolean>;
@@ -259,106 +253,32 @@ export interface JoinDeps extends GroupDeps {
   eligibility: EligibilitySource;
 }
 
-export interface JoinTokenDeps extends JoinDeps {
-  signer: TokenSigner;
-  // Runs `fn` under the user's lock, so the overlap check and the log write cannot race.
-  issuing<T>(
-    userId: string,
-    fn: (log: JoinTokenLog & ParticipationSource) => Promise<T>,
-  ): Promise<T>;
-}
-
-export interface SupportThread {
+export interface Suggestion {
   id: string;
-  memberId: string;
-  status: 'open' | 'claimed' | 'closed';
-  claimedBy: string | null;
-  assessmentId: string;
-  openedAt: Date;
-  lastEscalatedAt: Date;
-  claimedAt: Date | null;
-  closedAt: Date | null;
+  userId: string;
+  currentGroupId: string;
+  trigger: 'assessment' | 'group_small' | 'facilitator_missing';
+  alternatives: Array<{ groupId: string; score: number }>;
+  domains: string[];
 }
 
-export interface SupportMessageRow {
-  id: string;
-  senderId: string | null;
-  text: string;
-  createdAt: Date;
-}
-
-export interface QueuedThread extends SupportThread {
-  messageCount: number;
-  lastMessageAt: Date | null;
-}
-
-// Writes lock the acting user, then the thread row, and enqueue the events built from the locked row.
-export interface SupportStore {
-  // Creates the thread, or reopens a closed one for a newer escalation; a purged user gets nothing.
-  // An escalation on an open or claimed thread is remembered, without events.
-  open(
-    req: { id: string; memberId: string; assessmentId: string; at: Date },
-    events: (thread: SupportThread) => PendingEvent[],
-  ): Promise<void>;
-  get(id: string): Promise<SupportThread | null>;
-  byMember(memberId: string): Promise<SupportThread | null>;
-  // Open threads first, then claimed, oldest first, after the cursor.
-  queue(limit: number, after?: QueueCursor): Promise<QueuedThread[]>;
-  // The latest 200 oldest first, or those after the given message when it is in the thread.
-  messages(threadId: string, after?: string): Promise<SupportMessageRow[]>;
-  lastResponderMessageAt(thread: SupportThread): Promise<Date | null>;
-  // Only an open thread can be claimed: support.already_claimed otherwise.
-  claim(
+export interface SuggestionStore {
+  // Stores it pending, or withdrawn (and says so) when the user holds another or has left the current group.
+  store(s: Suggestion, createdAt: Date, now: Date): Promise<void>;
+  pending(userId: string): Promise<Suggestion | null>;
+  // Null when unknown or not the user's; status says whether it can still be acted on.
+  get(id: string, userId: string): Promise<(Suggestion & { status: string }) | null>;
+  // False when it was no longer pending.
+  resolve(
     id: string,
-    responderId: string,
+    outcome: 'accepted' | 'dismissed',
+    groupId: string | null,
     now: Date,
-    events: (thread: SupportThread) => PendingEvent[],
-  ): Promise<SupportThread>;
-  // Reopens at once when an escalation came in after the claim.
-  close(
-    id: string,
-    holderId: string,
-    now: Date,
-    events: (thread: SupportThread) => PendingEvent[],
-  ): Promise<SupportThread>;
-  // The holder, or an admin for any claimed thread, puts it back in the queue.
-  release(
-    id: string,
-    actorId: string,
-    admin: boolean,
-    now: Date,
-    events: (thread: SupportThread) => PendingEvent[],
-  ): Promise<SupportThread>;
-  // Puts every thread the user holds back in the queue.
-  releaseHeldBy(
-    userId: string,
-    now: Date,
-    events: (thread: SupportThread) => PendingEvent[],
-  ): Promise<void>;
-  // `decide` sees the locked thread and may refuse; the clock is read under the lock and the stamp rises
-  // per thread, so a cursor on (createdAt, id) never skips a message. Throws support.rate_limited past the cap.
-  post(
-    req: {
-      id: string;
-      threadId: string;
-      senderId: string;
-      text: string;
-      clock: Clock;
-      decide: (thread: SupportThread) => void;
-    },
-    events: (thread: SupportThread, message: SupportMessageRow) => PendingEvent[],
-  ): Promise<SupportMessageRow>;
+  ): Promise<boolean>;
+  // Withdraws the user's pending suggestion, only one for `currentGroupId` when given.
+  withdraw(userId: string, now: Date, currentGroupId?: string): Promise<void>;
 }
 
-export interface QueueCursor {
-  status: 'open' | 'claimed';
-  openedAt: Date;
-  id: string;
-}
-
-export interface SupportDeps {
-  support: SupportStore;
-  directory: UserDirectory;
-  clock: Clock;
-  newId: () => string;
+export interface SuggestionDeps extends JoinDeps {
+  suggestions: SuggestionStore;
 }

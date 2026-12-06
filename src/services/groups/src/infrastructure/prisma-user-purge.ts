@@ -22,10 +22,7 @@ export const createUserPurge = (tx: Tx): UserDataPurge => ({
       GroupsUserPurged.type,
       MembershipLeft.type,
     );
-    await tx.supportThread.deleteMany({ where: { memberId: userId } });
-    await tx.supportMessage.updateMany({ where: { senderId: userId }, data: { senderId: null } });
-    await releaseHeld(tx, userId, now, (t) => [supportOpened(t)]);
-    await tx.supportThread.updateMany({ where: { claimedBy: userId }, data: { claimedBy: null } });
+    await tx.rematchSuggestion.deleteMany({ where: { userId } });
     await endMemberships(tx, { userId }, 'deleted', now);
     const first = await tx.purgedUser.createMany({ data: [{ userId }], skipDuplicates: true });
     if (first.count === 0) return;

@@ -65,11 +65,11 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       });
       return { id, groupId, joinedAt: now };
     }),
-  leave: (userId, groupId, now) =>
+  leave: (userId, groupId, now, reason = 'left') =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
       await lockGroup(tx, groupId);
-      if ((await endMemberships(tx, { groupId, userId }, 'left', now)) === 0) {
+      if ((await endMemberships(tx, { groupId, userId }, reason, now)) === 0) {
         throw new GroupError('group.not_member');
       }
     }),

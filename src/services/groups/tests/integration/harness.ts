@@ -15,7 +15,7 @@ import {
   buildEnvelope,
   OccurrencesTick,
   newEventId,
-  RiskEscalated,
+  RematchProposed,
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
@@ -34,9 +34,10 @@ import {
 } from '@serenite/service-kit';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pg from 'pg';
-import type { JoinTokenDeps, SupportDeps } from '../../src/application/ports.js';
+import type { z } from 'zod';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
+import { startProposalConsumer } from '../../src/infrastructure/proposal-consumer.js';
 import { startAuthConsumers } from '../../src/infrastructure/auth-consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
@@ -44,10 +45,7 @@ import { createTokenSigner } from '../../src/infrastructure/jose-token-signer.js
 import { createMembershipStore } from '../../src/infrastructure/prisma-membership-store.js';
 import { createOccurrenceStore } from '../../src/infrastructure/prisma-occurrence-store.js';
 import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
-import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
-import { startRiskConsumer } from '../../src/infrastructure/risk-consumer.js';
-import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
-import { createTokenIssuing } from '../../src/infrastructure/token-log-participation.js';
+import { createSuggestionStore } from '../../src/infrastructure/prisma-suggestion-store.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { startProfileStub } from './profile-stub.js';
 import { DEV_SIGNING_KEY, loadSigningKey } from '../../src/infrastructure/signing-key.js';
@@ -173,7 +171,22 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     sensitiveRoutes: ['/v1/groups/support'],
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
-  registerHttp(app.public, { groups: deps, tokens: deps, support: supportDeps, sql: db });
+  registerHttp(app.public, {
+    groups: {
+      groups: createGroupStore(db),
+      directory: createUserDirectory(db),
+      memberships: createMembershipStore(db),
+      suggestions: createSuggestionStore(db),
+      eligibility: createEligibilityClient({
+        baseUrl: profile.url,
+        privateKey: signing.privateKey,
+        kid: signing.kid,
+      }),
+      clock: () => new Date(),
+      newId: newEventId,
+    },
+    sql: db,
+  });
   registerInternalRoutes(app.internal, signing.publicJwk);
   await app.start();
   const port = (s: typeof app.public) => (s.server.address() as AddressInfo).port;
@@ -192,7 +205,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   for (const c of SERVICE_POLICY.groups.consume.filter(
     (c) =>
       withConsumers &&
-      [UserRegistered, UserUpdated, UserRolesChanged, UserDeleted].some(
+      [UserRegistered, UserUpdated, UserRolesChanged, UserDeleted, RematchProposed].some(
         (def) => def.type === c.filter,
       ),
   )) {
@@ -208,6 +221,8 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   }
   const consumers =
     withConsumers && (await startAuthConsumers({ js: jetstream(admin), db, log, durable }));
+  const proposals =
+    withConsumers && (await startProposalConsumer({ js: jetstream(admin), db, log, durable }));
 
   const tickDurable = durable('groups-occurrence-tick');
   const tickPolicy = SERVICE_POLICY.groups.consume.find((c) => c.filter === OccurrencesTick.type)!;
@@ -246,8 +261,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   });
 
   const authSeqs: number[] = [];
-  const riskSeqs: number[] = [];
-  const tickSeqs: number[] = [];
+  const matcherSeqs: number[] = [];
   const publish = async <T>(
     def: EventDef<T>,
     userId: string,
@@ -261,28 +275,18 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     authSeqs.push(ack.seq);
     return envelope;
   };
-  const escalate = async (userId: string, escalatedAt = new Date().toISOString()) => {
-    const envelope = buildEnvelope(RiskEscalated, {
-      subject: userId,
-      aggregateVersion: Date.now(),
-      data: { userId, assessmentId: randomUUID(), reason: 'direct', escalatedAt },
+  // Stands in for matcher's proposal.
+  const propose = async (data: z.infer<typeof RematchProposed.data>) => {
+    const envelope = buildEnvelope(RematchProposed, {
+      subject: data.userId,
+      aggregateVersion: 1,
+      data,
     });
-    const ack = await jetstream(admin).publish(RiskEscalated.type, JSON.stringify(envelope), {
+    const ack = await jetstream(admin).publish(RematchProposed.type, JSON.stringify(envelope), {
       msgID: randomUUID(),
     });
-    riskSeqs.push(ack.seq);
+    matcherSeqs.push(ack.seq);
     return envelope;
-  };
-  const tick = async (): Promise<void> => {
-    const envelope = buildEnvelope(OccurrencesTick, {
-      subject: 'tick',
-      aggregateVersion: Date.now(),
-      data: { at: new Date().toISOString() },
-    });
-    const ack = await jetstream(admin).publish(OccurrencesTick.type, JSON.stringify(envelope), {
-      msgID: randomUUID(),
-    });
-    tickSeqs.push(ack.seq);
   };
   const register = (userId: string, fullName: string, version = 1) =>
     publish(UserRegistered, userId, version, {
@@ -343,6 +347,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     await risks.stop();
     await ticks.stop();
     if (consumers) await consumers.stop();
+    if (proposals) await proposals.stop();
     await relay.stop();
     await app.stop();
     await profile.stop();
@@ -350,9 +355,8 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     await db.$disconnect();
     for (const [stream, d] of made) await jsm.consumers.delete(stream, d);
     for (const seq of authSeqs) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
-    for (const seq of riskSeqs) await jsm.streams.deleteMessage('PROFILE', seq).catch(() => false);
-    for (const seq of tickSeqs)
-      await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
+    for (const seq of matcherSeqs)
+      await jsm.streams.deleteMessage('MATCHER', seq).catch(() => false);
     for (const [stream, seq] of published) {
       await jsm.streams.deleteMessage(stream, seq).catch(() => false);
     }
@@ -376,6 +380,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     rename,
     setRoles,
     remove,
+    propose,
     events,
     count,
     stop,

@@ -124,40 +124,25 @@ model Membership {
   @@map("membership")
 }
 
-enum ThreadStatus {
-  open
-  claimed
-  closed
+enum SuggestionStatus {
+  pending
+  accepted
+  dismissed
+  withdrawn
 
-  @@map("thread_status")
+  @@map("suggestion_status")
 }
 
-model SupportThread {
-  id           String         @id @db.Uuid
-  memberId     String         @unique @map("member_id")
-  status       ThreadStatus   @default(open)
-  claimedBy    String?        @map("claimed_by")
-  assessmentId String         @map("assessment_id")
-  openedAt     DateTime       @map("opened_at") @db.Timestamptz
-  lastEscalatedAt DateTime    @map("last_escalated_at") @db.Timestamptz
-  claimedAt    DateTime?      @map("claimed_at") @db.Timestamptz
-  closedAt     DateTime?      @map("closed_at") @db.Timestamptz
-  messages     SupportMessage[]
+model RematchSuggestion {
+  id             String           @id @db.Uuid
+  userId         String           @map("user_id")
+  currentGroupId String           @map("current_group_id") @db.Uuid
+  trigger        String
+  alternatives   Json
+  domains        Json
+  status         SuggestionStatus @default(pending)
+  createdAt      DateTime         @map("created_at") @db.Timestamptz
+  resolvedAt     DateTime?        @map("resolved_at") @db.Timestamptz
 
-  @@index([status, openedAt])
-  @@index([claimedBy])
-  @@map("support_thread")
-}
-
-model SupportMessage {
-  id        String        @id @db.Uuid
-  threadId  String        @map("thread_id") @db.Uuid
-  senderId  String?       @map("sender_id")
-  text      String        @db.VarChar(2000)
-  createdAt DateTime      @map("created_at") @db.Timestamptz
-  thread    SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-
-  @@index([threadId, createdAt])
-  @@index([senderId])
-  @@map("support_message")
+  @@map("rematch_suggestion")
 }

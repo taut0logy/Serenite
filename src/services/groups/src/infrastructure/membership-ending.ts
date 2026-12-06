@@ -3,6 +3,7 @@ import { enqueue } from '@serenite/service-kit';
 import { pending } from '../application/ports.js';
 import type { LeftReason } from '../generated/prisma/client.js';
 import type { Tx } from './prisma.js';
+import { withdrawPending } from './prisma-suggestion-store.js';
 
 // Version is per (group, user): a join is 2n-1 and the matching leave 2n for the n-th row of the pair.
 export const pairVersion = async (tx: Tx, groupId: string, userId: string): Promise<number> =>
@@ -30,6 +31,9 @@ export async function endMemberships(
       aggregateVersion: 2 * (await pairVersion(tx, groupId, userId)),
       data: data.data,
     });
+    if (reason === 'left' || reason === 'group_archived') {
+      await withdrawPending(tx, userId, now, groupId);
+    }
   }
   return active.length;
 }

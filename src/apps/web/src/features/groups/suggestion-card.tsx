@@ -11,6 +11,7 @@ import { ActionDialog } from './action-dialog';
 import { BandRange } from './band-range';
 import { domainLabelKeys } from './domain-labels';
 import { dismissSuggestion, type Suggestion } from './groups-api';
+import { isSuggestionGone } from './problem-message';
 import { ScheduleSummary } from './schedule-summary';
 
 export function SuggestionCard({
@@ -36,6 +37,10 @@ export function SuggestionCard({
       onChanged();
     } catch (error) {
       redirectIfUnauthorized(error);
+      if (isSuggestionGone(error)) {
+        onChanged();
+        return;
+      }
       setHidden(false);
       setDismissFailed(true);
     }

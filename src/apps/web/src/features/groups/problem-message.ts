@@ -37,3 +37,8 @@ export const problemCode = (error: unknown): string | undefined => {
 // A response with a status was cached by the server (4xx), so the next try needs a new key.
 export const hasResponse = (error: unknown): boolean =>
   typeof (error as { status?: unknown } | null)?.status === 'number';
+
+export const isSuggestionGone = (error: unknown): boolean => {
+  const code = problemCode(error);
+  return code === 'suggestion.not_found' || code === 'suggestion.not_pending';
+};

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ActionDialog } from './action-dialog';
 import { acceptSuggestion } from './groups-api';
+import { isSuggestionGone } from './problem-message';
 import { ProblemNotice } from './problem-notice';
 import { useJoin } from './use-join';
 
@@ -33,7 +34,7 @@ export function AcceptDialog({
     onDone: onAccepted,
     onRefused: (error) => {
       setRefusal(error);
-      if ((error as { status?: unknown }).status === 404) onGone();
+      if (isSuggestionGone(error)) onGone();
     },
   });
   const { reset } = join;

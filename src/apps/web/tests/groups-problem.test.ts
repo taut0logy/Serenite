@@ -5,6 +5,7 @@ import {
   groupProblemKey,
   groupProblemNext,
   hasResponse,
+  isSuggestionGone,
 } from '../src/features/groups/problem-message';
 
 const CODES = [
@@ -50,4 +51,11 @@ test('refusals point to the next action the journeys name', () => {
 test('only an answered request counts as a response for key renewal', () => {
   expect(hasResponse({ status: 409 })).toBe(true);
   expect(hasResponse(new TypeError('network'))).toBe(false);
+});
+
+test('a withdrawn or missing suggestion counts as gone', () => {
+  expect(isSuggestionGone({ status: 404, code: 'suggestion.not_found' })).toBe(true);
+  expect(isSuggestionGone({ status: 409, code: 'suggestion.not_pending' })).toBe(true);
+  expect(isSuggestionGone({ status: 409, code: 'group.full' })).toBe(false);
+  expect(isSuggestionGone(new TypeError('network'))).toBe(false);
 });

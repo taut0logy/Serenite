@@ -12,6 +12,7 @@ import {
 import {
   archiveGroup,
   createGroup,
+  escalateInMatcher,
   groupsDb,
   insertSuggestion,
   makeAdmin,
@@ -323,6 +324,7 @@ test.describe('member journeys', () => {
 
   test('G3 exit: an escalated latest assessment refuses the join with the paused notice', async () => {
     setLatestEligibility(email, { band: 'MILD', escalated: true });
+    escalateInMatcher(email);
     await page.goto(detail(groups.b));
     await page.getByRole('button', { name: 'Join this group' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Join group' }).click();

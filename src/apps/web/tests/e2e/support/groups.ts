@@ -74,6 +74,13 @@ export const setLatestEligibility = (
        and seq = (select max(seq) from assessment where user_id = '${userId(email)}')`,
   );
 
+// The matcher learns of escalation from an event; mirror it for the SQL-edited assessment.
+export const escalateInMatcher = (email: string) =>
+  sql(
+    'matcher',
+    `update user_profile set risk_escalated = true where user_id = '${userId(email)}'`,
+  );
+
 export const insertSuggestion = (
   email: string,
   currentGroupId: string,

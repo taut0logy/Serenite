@@ -92,7 +92,7 @@ test('a member token carries the contract claims, verifies with the JWKS, expire
 });
 
 test('the facilitator token has role facilitator and skips membership and eligibility', async () => {
-  const { g, occ, open } = await setup();
+  const { g, occ, user, open } = await setup();
   const lead = randomUUID();
   await addUser(h, lead, 'Lena Lead', ['user', 'facilitator']);
   await h.admin$('PUT', `/v1/groups/${g.id}/facilitator`, { userId: lead });
@@ -105,6 +105,16 @@ test('the facilitator token has role facilitator and skips membership and eligib
     (await jwtVerify(token, jwks, { currentDate: open })).payload,
   );
   expect([role, claims.role, claims.name]).toEqual(['facilitator', 'facilitator', 'Lena']);
+  expect(claims.hosted).toBe(true);
+  const member = await mint(user, occ.id);
+  const memberClaims = JoinTokenClaims.parse(
+    (
+      await jwtVerify(((await member.json()) as { token: string }).token, jwks, {
+        currentDate: open,
+      })
+    ).payload,
+  );
+  expect(memberClaims.hosted).toBe(true);
   h.setNow(null);
 });
 

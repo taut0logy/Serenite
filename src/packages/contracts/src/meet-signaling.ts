@@ -61,6 +61,10 @@ const kind = z.enum(['audio', 'video']);
 const source = z.enum(['mic', 'cam', 'screen']);
 const role = z.enum(['facilitator', 'participant']);
 const empty = z.strictObject({});
+const name = z.string().max(40);
+const rev = z.number().int().nonnegative();
+export const ReactionEmoji = z.enum(['heart', 'clap', 'thumbsup', 'smile', 'wave']);
+export type ReactionEmoji = z.infer<typeof ReactionEmoji>;
 const transportId = z.strictObject({ transportId: id });
 const producerId = z.strictObject({ producerId: id });
 const peerId = z.strictObject({ peerId: id });
@@ -96,10 +100,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   ),
   request('room.sync', empty),
   request('chat.send', z.strictObject({ text: z.string().trim().min(1).max(MEET_LIMITS.chatMax) })),
-  request(
-    'reaction.send',
-    z.strictObject({ emoji: z.enum(['heart', 'clap', 'thumbsup', 'smile', 'wave']) }),
-  ),
+  request('reaction.send', z.strictObject({ emoji: ReactionEmoji })),
   request('hand.set', z.strictObject({ raised: z.boolean() })),
   request(
     'poll.create',
@@ -127,7 +128,7 @@ export type ClientRequest = z.infer<typeof ClientRequest>;
 
 export const PeerView = z.strictObject({
   id,
-  name: z.string(),
+  name,
   role,
   mic: z.boolean(),
   cam: z.boolean(),
@@ -148,20 +149,26 @@ const ProducerView = z.strictObject({
 const ChatMessage = z.strictObject({
   id,
   peerId: id,
-  name: z.string(),
-  text: z.string(),
+  name,
+  text: z.string().max(MEET_LIMITS.chatMax),
   at: z.iso.datetime(),
 });
 export type ChatMessage = z.infer<typeof ChatMessage>;
 
 const PollView = z.strictObject({
   id,
-  question: z.string(),
-  options: z.array(z.strictObject({ text: z.string(), votes: z.number().int().nonnegative() })),
-  open: z.boolean(),
-  voted: z.number().int().nonnegative().nullable(),
+  question: z.string().max(MEET_LIMITS.pollQuestionMax),
+  options: z
+    .array(z.string().max(MEET_LIMITS.pollOptionMax))
+    .min(MEET_LIMITS.pollOptions[0])
+    .max(MEET_LIMITS.pollOptions[1]),
+  closed: z.boolean(),
+  mine: z.number().int().nonnegative().nullable(),
+  counts: z.array(z.number().int().nonnegative()).nullable(),
 });
 export type PollView = z.infer<typeof PollView>;
+
+const WaitingView = z.strictObject({ id, name });
 
 const RoomNotice = z.strictObject({
   kind: z.enum(['time_warning', 'facilitator_absent']),
@@ -169,12 +176,13 @@ const RoomNotice = z.strictObject({
 });
 
 export const RoomSnapshot = z.strictObject({
-  rev: z.number().int().nonnegative(),
+  rev,
   self: PeerView,
   peers: z.array(PeerView),
   producers: z.array(ProducerView),
   chat: z.array(ChatMessage).max(MEET_LIMITS.chatHistory),
   poll: PollView.nullable(),
+  waiting: z.array(WaitingView),
   flags: z.strictObject({ chat: z.boolean() }),
   hosted: z.boolean(),
   endsAt: z.iso.datetime(),
@@ -202,22 +210,21 @@ export const ServerReply = z.union([
 ]);
 export type ServerReply = z.infer<typeof ServerReply>;
 
-const notice = <N extends string, D extends z.ZodType>(name: N, data: D) =>
-  z.strictObject({ notice: z.literal(name), rev: z.number().int().nonnegative().optional(), data });
+const notice = <N extends string, D extends z.ZodType>(n: N, data: D) =>
+  z.strictObject({ notice: z.literal(n), rev: rev.optional(), data });
+const stateNotice = <N extends string, D extends z.ZodType>(n: N, data: D) =>
+  z.strictObject({ notice: z.literal(n), rev, data });
 
 export const ServerNotice = z.discriminatedUnion('notice', [
-  notice(
-    'waiting.list',
-    z.strictObject({ waiting: z.array(z.strictObject({ id, name: z.string() })) }),
-  ),
+  stateNotice('waiting.list', z.strictObject({ waiting: z.array(WaitingView) })),
   notice('admitted', z.strictObject({ sessionPass: z.string().min(1), snapshot: RoomSnapshot })),
-  notice('peer.joined', PeerView),
-  notice('peer.left', peerId),
-  notice('peer.updated', PeerView),
-  notice('producer.new', ProducerView),
-  notice('producer.closed', producerId),
-  notice('producer.paused', producerId),
-  notice('producer.resumed', producerId),
+  stateNotice('peer.joined', PeerView),
+  stateNotice('peer.left', peerId),
+  stateNotice('peer.updated', PeerView),
+  stateNotice('producer.new', ProducerView),
+  stateNotice('producer.closed', producerId),
+  stateNotice('producer.paused', producerId),
+  stateNotice('producer.resumed', producerId),
   notice(
     'consumer.new',
     z.strictObject({
@@ -234,13 +241,51 @@ export const ServerNotice = z.discriminatedUnion('notice', [
   notice('consumer.paused', z.strictObject({ consumerId: id })),
   notice('consumer.resumed', z.strictObject({ consumerId: id })),
   notice('chat.message', ChatMessage),
-  notice('chat.state', z.strictObject({ enabled: z.boolean() })),
-  notice('reaction', z.strictObject({ peerId: id, emoji: z.string() })),
-  notice('poll.state', PollView.nullable()),
+  stateNotice('chat.state', z.strictObject({ enabled: z.boolean() })),
+  notice('reaction', z.strictObject({ peerId: id, emoji: ReactionEmoji })),
+  stateNotice('poll.state', PollView.nullable()),
   notice('speaker', z.strictObject({ peerId: id.nullable() })),
-  notice('room.notice', RoomNotice),
+  stateNotice('room.notice', RoomNotice),
   notice('muted', z.strictObject({ kind: z.enum(['mic', 'cam']) })),
   notice('unmute.asked', empty),
   notice('terminal', z.strictObject({ reason: TerminalReason })),
 ]);
 export type ServerNotice = z.infer<typeof ServerNotice>;
+
+const none = z.strictObject({});
+
+export const ReplyData = {
+  hello: HelloReply,
+  ready: none,
+  'transport.create': z.strictObject({
+    transportId: id,
+    iceParameters: sfu,
+    iceCandidates: z.array(sfu),
+    dtlsParameters: sfu,
+  }),
+  'transport.connect': none,
+  'transport.restartIce': z.strictObject({ iceParameters: sfu }),
+  produce: z.strictObject({ producerId: id }),
+  'producer.pause': none,
+  'producer.resume': none,
+  'producer.close': none,
+  'consumer.resume': none,
+  viewport: none,
+  'room.sync': RoomSnapshot,
+  'chat.send': none,
+  'reaction.send': none,
+  'hand.set': none,
+  'poll.create': z.strictObject({ pollId: id }),
+  'poll.vote': none,
+  'poll.close': none,
+  admit: none,
+  deny: none,
+  admitAll: none,
+  mute: none,
+  askUnmute: none,
+  remove: none,
+  'chat.toggle': none,
+  end: none,
+  leave: none,
+} satisfies Record<ClientRequest['method'], z.ZodType>;
+export type ReplyData = { [M in keyof typeof ReplyData]: z.infer<(typeof ReplyData)[M]> };

@@ -37,3 +37,8 @@ test('unknown methods and extra fields are rejected; empty-data methods parse', 
     req('produce', { transportId: 't', kind: 'audio', rtpParameters: {}, source: 'mic' }).success,
   ).toBe(true);
 });
+
+test('mute takes mic or cam only', () => {
+  expect(req('mute', { peerId: 'p', kind: 'cam' }).success).toBe(true);
+  expect(req('mute', { peerId: 'p', kind: 'screen' }).success).toBe(false);
+});

@@ -14,7 +14,7 @@ import { createLogger } from '@serenite/service-kit';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { startMeetConsumers } from '../../src/infrastructure/consumers.js';
 import { startGateway } from './gateway.js';
-import { startGroupsKeyStub, type GroupsKeyStub } from './groups-key-stub.js';
+import { NOW, startGroupsKeyStub, type GroupsKeyStub } from './groups-key-stub.js';
 import { startMeetDb } from './harness.js';
 import type { WsClient } from './ws-client.js';
 
@@ -132,6 +132,23 @@ test('support.opened removes the member from the room with terminal paused, neve
   });
   expect(await terminal(x)).toEqual({ reason: 'paused', code: 4403 });
   await until(async () => (await reasonOf('m-pause'))[0] === 'paused');
+});
+
+test('a join token issued before a pause is refused; a later one is accepted and clears it', async () => {
+  const { x } = await seated('o-stale', 'm-stale');
+  const stale = await stub.mintJoinToken(member('m-stale', 'o-stale'));
+  await publish('GROUPS', SupportOpened, 'm-stale', {
+    threadId: randomUUID(),
+    memberId: 'm-stale',
+    openedAt: at(),
+  });
+  expect(await terminal(x)).toEqual({ reason: 'paused', code: 4403 });
+  const old = await gw.open({}, stale);
+  expect(old.reply).toMatchObject({ ok: false, error: { code: 'meet.token_invalid' } });
+  const later = Math.floor(NOW.getTime() / 1000) + 3;
+  const fresh = await gw.open({ ...member('m-stale', 'o-stale'), iat: later, exp: later + 120 });
+  expect(fresh.reply.ok).toBe(true);
+  expect(await h.db.revocation.count({ where: { userId: 'm-stale' } })).toBe(0);
 });
 
 test('user.deleted ends the peer, purges attendance and emits meet.user.purged.v1 once on replay', async () => {

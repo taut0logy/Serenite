@@ -11,8 +11,10 @@ import {
   MembershipJoined,
   MembershipLeft,
   RematchResolved,
+  SupportOpened,
 } from './groups-events.js';
 import { RematchProposed } from './matcher-events.js';
+import { AttendanceRecorded, MeetingEnded, MeetingStarted } from './meet-events.js';
 import {
   AssessmentCompleted,
   AssessmentSummary,
@@ -71,6 +73,9 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'AUTH', filter: UserDeleted.type, durable: 'groups-user-deleted' },
       { stream: 'SCHEDULER', filter: OccurrencesTick.type, durable: 'groups-occurrence-tick' },
       { stream: 'MATCHER', filter: RematchProposed.type, durable: 'groups-rematch-proposed' },
+      { stream: 'MEET', filter: MeetingStarted.type, durable: 'groups-meeting-started' },
+      { stream: 'MEET', filter: MeetingEnded.type, durable: 'groups-meeting-ended' },
+      { stream: 'MEET', filter: AttendanceRecorded.type, durable: 'groups-attendance' },
     ],
   },
   matcher: {
@@ -85,7 +90,14 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'AUTH', filter: UserDeleted.type, durable: 'matcher-user-deleted' },
     ],
   },
-  meet: own('meet'),
+  meet: {
+    ...own('meet'),
+    consume: [
+      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'meet-member-left' },
+      { stream: 'GROUPS', filter: SupportOpened.type, durable: 'meet-support-opened' },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'meet-user-deleted' },
+    ],
+  },
   scheduler: {
     ...own('scheduler'),
     consume: [{ stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'scheduler-summary' }],

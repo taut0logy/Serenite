@@ -170,6 +170,9 @@ test('groups and matcher each read only their own durables', async () => {
     ['AUTH', 'groups-user-deleted'],
     ['SCHEDULER', 'groups-occurrence-tick'],
     ['MATCHER', 'groups-rematch-proposed'],
+    ['MEET', 'groups-meeting-started'],
+    ['MEET', 'groups-meeting-ended'],
+    ['MEET', 'groups-attendance'],
   ];
   const matcher: Array<[string, string]> = [
     ['PROFILE', 'matcher-assessments'],
@@ -180,9 +183,15 @@ test('groups and matcher each read only their own durables', async () => {
     ['SCHEDULER', 'matcher-rematch-tick'],
     ['AUTH', 'matcher-user-deleted'],
   ];
+  const meet: Array<[string, string]> = [
+    ['GROUPS', 'meet-member-left'],
+    ['GROUPS', 'meet-support-opened'],
+    ['AUTH', 'meet-user-deleted'],
+  ];
   const readers: Array<[ServiceName, Array<[string, string]>, Array<[string, string]>]> = [
-    ['groups', groups, matcher],
-    ['matcher', matcher, groups],
+    ['groups', groups, [...matcher, ...meet]],
+    ['matcher', matcher, [...groups, ...meet]],
+    ['meet', meet, [...groups, ...matcher]],
     ['notify', [], [matcher[2]!, groups[0]!]],
   ];
   for (const [service, own, other] of readers) {
@@ -194,6 +203,12 @@ test('groups and matcher each read only their own durables', async () => {
       await expect(js.consumers.get(stream, durable)).rejects.toThrow(/permission/i);
     }
   }
+});
+
+test('meet cannot publish groups.>', async () => {
+  await expect(
+    publishAndFlush(await connectAs('meet'), 'groups.membership.joined.v1'),
+  ).rejects.toThrow(/permission/i);
 });
 
 test('matcher cannot publish groups.> and groups cannot publish matcher.>', async () => {

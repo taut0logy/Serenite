@@ -58,6 +58,30 @@ test('rematch proposed needs one to three alternatives with integer scores', () 
   expect(ok([alt(101)])).toBe(false);
 });
 
+test('join token claims need starts < ends and a hosted flag', () => {
+  const claims = {
+    iss: 'groups',
+    aud: 'meet',
+    sub: 'u',
+    jti: '0190f3c2-7d5a-7b3e-8f4a-1234567890ab',
+    iat: 1,
+    exp: 121,
+    occ: 'o',
+    grp: 'g',
+    name: 'Sam',
+    role: 'participant',
+    waitingRoom: 'everyone',
+    capacity: 8,
+    starts: 1000,
+    ends: 4600,
+    hosted: true,
+  };
+  expect(JoinTokenClaims.safeParse(claims).success).toBe(true);
+  expect(JoinTokenClaims.safeParse({ ...claims, ends: 1000 }).success).toBe(false);
+  expect(JoinTokenClaims.safeParse({ ...claims, hosted: undefined }).success).toBe(false);
+  expect(JoinTokenClaims.safeParse({ ...claims, starts: undefined }).success).toBe(false);
+});
+
 test('join token claims reject a waiting room other than everyone and a 4th role', () => {
   const claims = {
     iss: 'groups',
@@ -72,6 +96,9 @@ test('join token claims reject a waiting room other than everyone and a 4th role
     role: 'participant',
     waitingRoom: 'everyone',
     capacity: 8,
+    starts: 1000,
+    ends: 4600,
+    hosted: false,
   };
   expect(JoinTokenClaims.safeParse(claims).success).toBe(true);
   expect(JoinTokenClaims.safeParse({ ...claims, waitingRoom: 'none' }).success).toBe(false);

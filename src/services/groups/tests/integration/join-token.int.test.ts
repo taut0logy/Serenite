@@ -62,6 +62,9 @@ test('a member token carries the contract claims, verifies with the JWKS, expire
     role: 'participant',
     waitingRoom: 'everyone',
     capacity: 8,
+    starts: Math.floor(Date.parse(occ.startsAt) / 1000),
+    ends: Math.floor(Date.parse(occ.endsAt) / 1000),
+    hosted: false,
   });
   expect(JOIN_TOKEN_TTL_SECONDS).toBe(120);
   expect(claims.exp).toBe(claims.iat + 120);

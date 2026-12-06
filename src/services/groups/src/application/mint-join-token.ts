@@ -58,6 +58,9 @@ export async function mintJoinToken(
     role,
     waitingRoom: 'everyone',
     capacity: group.capacity,
+    starts: Math.floor(o.startsAt.getTime() / 1000),
+    ends: Math.floor(o.endsAt.getTime() / 1000),
+    hosted: group.facilitatorId !== null,
   });
   await deps.issuing(actor.userId, async (log) => {
     if (await log.activeElsewhere(actor.userId, o, now)) throw new GroupError('occurrence.overlap');

@@ -15,7 +15,7 @@ import { createMediasoupSfu } from './infrastructure/mediasoup-sfu.js';
 import { randomUUID } from 'node:crypto';
 import { createKeyedLock } from './application/keyed-lock.js';
 import { createRoomRegistry } from './application/room-registry.js';
-import { endRoom } from './application/depart.js';
+import { watchRoomLoss } from './application/end-meeting.js';
 import type { MeetDeps } from './application/deps.js';
 import { registerSignaling } from './http/ws-gateway.js';
 import { createJwksJoinTokenVerifier } from './infrastructure/jwks-join-token-verifier.js';
@@ -77,12 +77,11 @@ const deps: MeetDeps = {
   newId: randomUUID,
   iceServers: (now) => iceServers({ urls: cfg.turnUrls, secret: cfg.turnSecret }, now),
   graceMs: cfg.reconnectGraceMs,
+  endWarningMs: cfg.endWarningMs,
+  facilitatorAbsenceMs: cfg.facilitatorAbsenceMs,
+  log: (fields, msg) => log.warn(fields, msg),
 };
-sfu.onRoomLost((occurrenceId) => {
-  const room = registry.get(occurrenceId);
-  if (room)
-    void endRoom(deps, room, 'media_failed', 'media_failed', clock()).catch(() => undefined);
-});
+watchRoomLoss(deps, sfu);
 await registerSignaling(app.public, deps);
 await app.start();
 const nc = await nats;

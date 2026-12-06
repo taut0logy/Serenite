@@ -26,6 +26,9 @@ export interface MeetDeps {
   newId: () => string;
   iceServers: (now: Date) => IceServer[];
   graceMs: number;
+  endWarningMs: number;
+  facilitatorAbsenceMs: number;
+  log: (fields: Record<string, unknown>, msg: string) => void;
 }
 
 export interface Conn {

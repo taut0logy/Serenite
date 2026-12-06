@@ -14,6 +14,7 @@ import { depart, replaceNow } from './depart.js';
 import { newExtra, type LiveRoom } from './live-room.js';
 import { openAttendance } from './open-attendance.js';
 import { MeetError, type Admission } from './ports.js';
+import { scheduleRoomTimers, watchFacilitator } from './room-timers.js';
 
 export type HelloData = { joinToken: string } | { sessionPass: string };
 type Via = 'token' | 'pass';
@@ -99,10 +100,11 @@ async function reply(
   };
 }
 
-function attach(room: LiveRoom, conn: Conn, peerId: string, a: Admission): void {
+function attach(deps: MeetDeps, room: LiveRoom, conn: Conn, peerId: string, a: Admission): void {
   room.channels.set(peerId, conn.channel);
   if (!room.extras.has(peerId)) room.extras.set(peerId, newExtra(a));
   conn.ref = { room, peerId };
+  watchFacilitator(deps, room);
 }
 
 function precheckFull(deps: MeetDeps, a: Admission, now: Date): void {
@@ -138,6 +140,7 @@ export async function connect(
       const meeting = via === 'token' ? await deps.meetings.ensure(a) : null;
       return withRoom(deps, a, (room) => {
         if (meeting) room.ends = meeting.endsAt;
+        scheduleRoomTimers(deps, room);
         return via === 'token'
           ? seatToken(deps, room, conn, a, now)
           : seatPass(deps, room, conn, a, now);
@@ -163,7 +166,7 @@ async function seatToken(
   if ('error' in first) throw new MeetError(first.error);
   if (first.outcome === 'waiting') {
     room.state = first.room;
-    attach(room, conn, peerId, a);
+    attach(deps, room, conn, peerId, a);
     room.broadcastWaiting();
     return reply(deps, room, peerId, a, 'waiting', now);
   }
@@ -175,7 +178,7 @@ async function seatToken(
     throw new MeetError(second.error);
   }
   room.state = second.room;
-  attach(room, conn, peerId, a);
+  attach(deps, room, conn, peerId, a);
   const x = room.extras.get(peerId);
   if (x) x.attendanceId = attendanceId;
   announce(room, peerId);
@@ -212,7 +215,7 @@ async function seatPass(
       facilitatorAbsentSince:
         held.role === 'facilitator' ? null : room.state.facilitatorAbsentSince,
     });
-    attach(room, conn, existing, a);
+    attach(deps, room, conn, existing, a);
     room.notify(
       { notice: 'peer.updated', data: room.selfView(existing) },
       room.admittedIds().filter((id) => id !== existing),
@@ -232,7 +235,7 @@ async function seatPass(
     peers: new Map(room.state.peers).set(peerId, seatOf({ peerId, ...a }, a.role, now)),
     facilitatorAbsentSince: a.role === 'facilitator' ? null : room.state.facilitatorAbsentSince,
   });
-  attach(room, conn, peerId, a);
+  attach(deps, room, conn, peerId, a);
   const x = room.extras.get(peerId);
   if (x) x.attendanceId = attendanceId;
   announce(room, peerId);

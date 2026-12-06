@@ -170,6 +170,9 @@ export function makeWorld(now: () => Date = () => T0) {
     newId: () => `peer-${++seq}`,
     iceServers: () => [{ urls: ['stun:example.test'] }],
     graceMs: 30_000,
+    endWarningMs: 300_000,
+    facilitatorAbsenceMs: 120_000,
+    log: () => undefined,
   };
 
   const token = (over: Partial<Admission> = {}, jti = `jti-${++seq}`): string => {

@@ -96,7 +96,10 @@ export class LiveRoom {
   notice: { kind: 'time_warning' | 'facilitator_absent'; until: Date } | null = null;
   chat: ChatMessage[] = [];
   poll: Poll | null = null;
-  readonly denied = new Set<string>();
+  warned = false;
+  timed = false;
+  absence: { cancel: () => void } | null = null;
+  readonly cancels: Array<() => void> = [];
   readonly channels = new Map<string, PeerChannel>();
   readonly extras = new Map<string, PeerExtra>();
   readonly producers = new Map<string, ProducerRec>();
@@ -106,6 +109,7 @@ export class LiveRoom {
     readonly sfu: SfuRoom,
     a: Admission,
     private readonly mode: 'viewport' | 'all',
+    readonly denied: Set<string> = new Set(),
   ) {
     this.state = newRoom(a);
     this.ends = a.ends;
@@ -118,6 +122,12 @@ export class LiveRoom {
       this.notify({ notice: 'speaker', data: { peerId } });
       this.refreshSoon();
     });
+  }
+
+  dispose(): void {
+    for (const cancel of this.cancels.splice(0)) cancel();
+    this.absence?.cancel();
+    this.absence = null;
   }
 
   serial<T>(fn: () => Promise<T>): Promise<T> {

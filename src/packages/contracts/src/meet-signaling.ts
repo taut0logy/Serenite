@@ -17,6 +17,7 @@ export const MEET_CLOSE = {
   conflict: 4409,
   gone: 4410,
   rateLimited: 4429,
+  unavailable: 4503,
   mediaFailed: 1011,
 } as const;
 

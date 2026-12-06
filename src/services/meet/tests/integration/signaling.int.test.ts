@@ -52,6 +52,9 @@ async function gateway(
     newId: randomUUID,
     iceServers: () => [{ urls: ['stun:127.0.0.1:3478'] }],
     graceMs: 30_000,
+    endWarningMs: 300_000,
+    facilitatorAbsenceMs: 120_000,
+    log: () => undefined,
     ...override,
   };
   await registerSignaling(app.public, deps, { helloTimeoutMs: 400, ...gatewayOpts });

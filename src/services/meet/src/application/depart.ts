@@ -1,22 +1,9 @@
-import type { TerminalReason } from '@serenite/contracts';
 import { dropPeer, removePeer } from '../domain/room-state.js';
 import type { Conn, MeetDeps } from './deps.js';
 import { peerView, type LiveRoom } from './live-room.js';
 import { MeetError, type LeftReason } from './ports.js';
-
-const RETRIES = 3;
-
-async function closeWithRetry(fn: () => Promise<boolean>): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await fn();
-      return;
-    } catch (err) {
-      if (attempt >= RETRIES) throw err;
-      await new Promise((r) => setTimeout(r, 50 * attempt));
-    }
-  }
-}
+import { closeWithRetry } from './retry.js';
+import { watchFacilitator } from './room-timers.js';
 
 export async function removeNow(
   deps: MeetDeps,
@@ -42,7 +29,7 @@ export async function removeNow(
     else room.broadcastWaiting();
     if (room.state.peers.size === 0 && room.state.waiting.size === 0) {
       await deps.registry.close(room.state.occurrenceId, 'ended');
-    }
+    } else watchFacilitator(deps, room);
   } catch (err) {
     failure = err;
   }
@@ -104,6 +91,7 @@ export function disconnect(deps: MeetDeps, conn: Conn, now: Date): Promise<void>
       room.notify({ notice: 'producer.closed', data: { producerId } });
     const dropped = room.state.peers.get(peerId);
     if (dropped) room.notify({ notice: 'peer.updated', data: peerView(dropped) });
+    watchFacilitator(deps, room);
     const x = room.extras.get(peerId);
     if (x) {
       const gen = {};
@@ -117,25 +105,6 @@ export function disconnect(deps: MeetDeps, conn: Conn, now: Date): Promise<void>
           })
           .catch(() => undefined);
       });
-    }
-  });
-}
-
-export async function endRoom(
-  deps: MeetDeps,
-  room: LiveRoom,
-  terminal: TerminalReason,
-  left: LeftReason,
-  now: Date,
-): Promise<void> {
-  await room.serial(async () => {
-    try {
-      for (const x of room.extras.values()) {
-        x.cancelGrace?.();
-        if (x.attendanceId) await deps.attendance.close(x.attendanceId, now, left, []);
-      }
-    } finally {
-      await deps.registry.close(room.state.occurrenceId, terminal);
     }
   });
 }

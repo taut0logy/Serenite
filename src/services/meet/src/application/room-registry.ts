@@ -6,12 +6,14 @@ export interface RoomRegistry {
   get(occurrenceId: string): LiveRoom | undefined;
   open(admission: Admission): Promise<LiveRoom>;
   close(occurrenceId: string, reason: TerminalReason): Promise<void>;
+  forget(occurrenceId: string): void;
   peerOfUser(userId: string): { room: LiveRoom; peerId: string } | undefined;
 }
 
 export function createRoomRegistry(sfu: Sfu, mode: 'viewport' | 'all'): RoomRegistry {
   const rooms = new Map<string, LiveRoom>();
   const opening = new Map<string, Promise<LiveRoom>>();
+  const denied = new Map<string, Set<string>>();
   return {
     get: (occurrenceId) => rooms.get(occurrenceId),
     open(a) {
@@ -22,7 +24,9 @@ export function createRoomRegistry(sfu: Sfu, mode: 'viewport' | 'all'): RoomRegi
         sfu
           .openRoom(a.occurrenceId)
           .then((r) => {
-            const room = new LiveRoom(r, a, mode);
+            const set = denied.get(a.occurrenceId) ?? new Set<string>();
+            denied.set(a.occurrenceId, set);
+            const room = new LiveRoom(r, a, mode, set);
             rooms.set(a.occurrenceId, room);
             return room;
           })
@@ -34,9 +38,11 @@ export function createRoomRegistry(sfu: Sfu, mode: 'viewport' | 'all'): RoomRegi
       const room = rooms.get(occurrenceId);
       if (!room) return;
       rooms.delete(occurrenceId);
+      room.dispose();
       for (const id of [...room.channels.keys()]) room.terminate(id, reason);
       await room.sfu.close().catch(() => undefined);
     },
+    forget: (occurrenceId) => void denied.delete(occurrenceId),
     peerOfUser(userId) {
       for (const room of rooms.values()) {
         const peer = [...room.state.peers.values()].find((p) => p.userId === userId);

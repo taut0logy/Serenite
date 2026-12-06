@@ -2,10 +2,14 @@ import websocket from '@fastify/websocket';
 import { ClientRequest, MEET_CLOSE, MEET_LIMITS, type MeetErrorCode } from '@serenite/contracts';
 import type { ZodApp } from '@serenite/service-kit';
 import { admit, admitAll, deny } from '../application/admit.js';
+import { sendChat, sendReaction, setHand, toggleChat } from '../application/chat.js';
 import { connect } from '../application/connect.js';
 import { resumeConsumer } from '../application/consume.js';
 import type { Conn, MeetDeps } from '../application/deps.js';
 import { disconnect, leave } from '../application/depart.js';
+import { endMeeting } from '../application/end-meeting.js';
+import { askUnmute, mute, remove } from '../application/moderate.js';
+import { closePollAction, createPollAction, votePoll } from '../application/poll-actions.js';
 import { MeetError } from '../application/ports.js';
 import { closeProducer, produce, setProducerPaused } from '../application/produce.js';
 import { ready, requireRef } from '../application/ready.js';
@@ -39,7 +43,7 @@ const CLOSE_FOR: Partial<Record<MeetErrorCode, number>> = {
   'meet.token_invalid': MEET_CLOSE.unauthorized,
   'meet.token_expired': MEET_CLOSE.unauthorized,
   'meet.session_invalid': MEET_CLOSE.unauthorized,
-  'meet.unavailable': MEET_CLOSE.unauthorized,
+  'meet.unavailable': MEET_CLOSE.unavailable,
   'meet.token_used': MEET_CLOSE.conflict,
   'meet.already_in_meeting': MEET_CLOSE.conflict,
   'meet.meeting_ended': MEET_CLOSE.gone,
@@ -91,6 +95,18 @@ const handlers: Partial<Record<ClientRequest['method'], Handler>> = {
   deny: (_d, c, data: { peerId: string }) => deny(c, data),
   admitAll: (d, c, _data, now) => admitAll(d, c, now),
   leave: (d, c, _data, now) => leave(d, c, now),
+  'chat.send': (d, c, data: { text: string }, now) => sendChat(d, c, data, now),
+  'chat.toggle': (_d, c, data: { enabled: boolean }) => toggleChat(c, data),
+  'reaction.send': (_d, c, data: Parameters<typeof sendReaction>[1]) => sendReaction(c, data),
+  'hand.set': (_d, c, data: { raised: boolean }) => setHand(c, data),
+  'poll.create': (d, c, data: Parameters<typeof createPollAction>[2]) =>
+    createPollAction(d, c, data),
+  'poll.vote': (_d, c, data: Parameters<typeof votePoll>[1]) => votePoll(c, data),
+  'poll.close': (_d, c, data: { pollId: string }) => closePollAction(c, data),
+  mute: (_d, c, data: Parameters<typeof mute>[1]) => mute(c, data),
+  askUnmute: (_d, c, data: { peerId: string }) => askUnmute(c, data),
+  remove: (d, c, data: { peerId: string }, now) => remove(d, c, data, now),
+  end: (d, c, _data, now) => endMeeting(d, c, now),
 };
 
 const idOf = (raw: unknown): number => {

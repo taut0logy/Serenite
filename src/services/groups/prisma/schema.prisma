@@ -123,3 +123,40 @@ model Membership {
 
   @@map("membership")
 }
+
+enum ThreadStatus {
+  open
+  claimed
+  closed
+
+  @@map("thread_status")
+}
+
+model SupportThread {
+  id           String         @id @db.Uuid
+  memberId     String         @unique @map("member_id")
+  status       ThreadStatus   @default(open)
+  claimedBy    String?        @map("claimed_by")
+  assessmentId String         @map("assessment_id")
+  openedAt     DateTime       @map("opened_at") @db.Timestamptz
+  claimedAt    DateTime?      @map("claimed_at") @db.Timestamptz
+  closedAt     DateTime?      @map("closed_at") @db.Timestamptz
+  messages     SupportMessage[]
+
+  @@index([status, openedAt])
+  @@index([claimedBy])
+  @@map("support_thread")
+}
+
+model SupportMessage {
+  id        String        @id @db.Uuid
+  threadId  String        @map("thread_id") @db.Uuid
+  senderId  String?       @map("sender_id")
+  text      String        @db.VarChar(2000)
+  createdAt DateTime      @map("created_at") @db.Timestamptz
+  thread    SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@index([senderId])
+  @@map("support_message")
+}

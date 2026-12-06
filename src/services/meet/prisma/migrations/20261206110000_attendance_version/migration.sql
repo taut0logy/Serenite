@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "attendance" ADD COLUMN "event_version" BIGINT NOT NULL DEFAULT 0;

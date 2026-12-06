@@ -13,20 +13,19 @@ interface Closed {
   joined_at: Date;
 }
 
-// Strictly above the user's previous attendance event, so ties and clock steps cannot reorder.
-const nextVersion = async (tx: Tx, userId: string, at: Date): Promise<number> => {
-  const [row] = await tx.$queryRawUnsafe<Array<{ v: number | null }>>(
-    "select max((envelope->>'aggregateVersion')::float8) as v from kit.outbox_event where subject = $1 and type = $2",
-    userId,
-    AttendanceRecorded.type,
-  );
-  return Math.max((row?.v ?? 0) + 1, at.getTime());
+// Per-user counter kept on the attendance rows, so it never depends on outbox retention.
+const nextVersion = async (tx: Tx, userId: string, at: Date, rowId: string): Promise<number> => {
+  await tx.$executeRawUnsafe('select pg_advisory_xact_lock(hashtext($1))', `attendance:${userId}`);
+  const top = await tx.attendance.aggregate({ where: { userId }, _max: { eventVersion: true } });
+  const next = Math.max(Number(top._max.eventVersion ?? 0) + 1, at.getTime());
+  await tx.attendance.update({ where: { id: rowId }, data: { eventVersion: next } });
+  return next;
 };
 
 const record = async (tx: Tx, c: Closed, at: Date) =>
   enqueue(tx, AttendanceRecorded, {
     subject: c.user_id,
-    aggregateVersion: await nextVersion(tx, c.user_id, at),
+    aggregateVersion: await nextVersion(tx, c.user_id, at, c.id),
     data: {
       attendanceId: c.id,
       occurrenceId: c.occurrence_id,
@@ -68,7 +67,7 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
       });
       await enqueue(tx, AttendanceRecorded, {
         subject: a.userId,
-        aggregateVersion: await nextVersion(tx, a.userId, at),
+        aggregateVersion: await nextVersion(tx, a.userId, at, id),
         data: {
           attendanceId: id,
           occurrenceId: a.occurrenceId,

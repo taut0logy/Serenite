@@ -61,6 +61,7 @@ model Attendance {
   joinedAt     DateTime       @map("joined_at") @db.Timestamptz
   leftAt       DateTime?      @map("left_at") @db.Timestamptz
   leftReason   LeftReason?    @map("left_reason")
+  eventVersion BigInt         @default(0) @map("event_version")
   meeting      Meeting        @relation(fields: [occurrenceId], references: [occurrenceId])
 
   @@index([occurrenceId, userId, joinedAt])

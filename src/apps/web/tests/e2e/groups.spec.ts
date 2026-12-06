@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { answerUntil, noHorizontalScroll, startSitting } from './support/assessment';
 import { query, revokeSessions } from './support/db';
 import {
@@ -90,18 +90,6 @@ async function joinFromDetail(page: Page, g: Seeded) {
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('You can leave any time.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Join group' }).click();
-}
-
-async function rewriteMine(
-  page: Page,
-  edit: (json: { memberships: { group: { id: string }; conflictsWith: string[] }[] }) => void,
-) {
-  await page.route('**/v1/groups/me', async (route: Route) => {
-    const response = await route.fetch();
-    const json = (await response.json()) as Parameters<typeof edit>[0];
-    edit(json);
-    await route.fulfill({ response, json });
-  });
 }
 
 test('G1 shared group link signed out returns to the detail after sign-in', async ({ page }) => {
@@ -204,14 +192,9 @@ test.describe('member journeys', () => {
   test('G10 overlap warning names the other group', async () => {
     await joinFromDetail(page, groups.b);
     await expect(page.getByText('You are a member of this group.')).toBeVisible();
-    await rewriteMine(page, (json) => {
-      for (const m of json.memberships)
-        m.conflictsWith = m.group.id === groups.a.id ? [groups.b.id] : [groups.a.id];
-    });
     await page.goto('/groups/mine');
     await expect(page.getByRole('note').filter({ hasText: groups.b.name })).toBeVisible();
     await noHorizontalScroll(page);
-    await page.unroute('**/v1/groups/me');
   });
 
   test('G9 leave with confirm, a failed leave keeps the membership, then success', async () => {

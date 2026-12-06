@@ -124,7 +124,7 @@ A message in `dlq.groups-*` or `dlq.matcher-*` means that service gave up on an 
 
 ## Meet and TURN
 
-Meet carries video through mediasoup. Media does not go through Traefik: the host publishes UDP and TCP 40000-40003 (meet's RTC ports) and coturn publishes 3478 (UDP and TCP) and UDP 49160-49200. Open exactly those in the firewall, and set `MEET_ANNOUNCED_ADDRESS` in `.env.meet` and the host in `MEET_TURN_URLS` to the public IP. `gen-env.sh` writes the same `MEET_TURN_SECRET` into `.env.meet` and `.env.coturn`; meet mints short-lived TURN credentials from it. Meet refuses to start in production without `MEET_SESSION_SECRET`, `MEET_TURN_SECRET` and an announced address.
+Meet carries video through mediasoup. Media does not go through Traefik: the host publishes UDP and TCP 40000-40003 (meet's RTC ports) and coturn publishes 3478 (UDP and TCP) and UDP 49160-49200. Open exactly those in the firewall, and set `MEET_ANNOUNCED_ADDRESS` in `.env.meet` and the host in `MEET_TURN_URLS` to the public IP. `gen-env.sh` writes the same `MEET_TURN_SECRET` into `.env.meet` and `.env.coturn`; meet mints short-lived TURN credentials from it. Meet refuses to start in production without `MEET_SESSION_SECRET`, `MEET_TURN_SECRET` and an announced address. If 40000-40003 are taken on the host, export `MEET_RTC_PORTS` (for example `40100-40103`) before `compose up` and set `MEET_RTC_PORT_BASE` in `.env.meet` to its first port; both must match.
 
 The socket `GET /v1/meet/ws` is limited per connecting address by `rl-meet-ws` and at most 10 sockets at once by `meet-ws-inflight`; meet has no trusted client IP of its own, so keep `trustedIPs` correct (see Client IP).
 

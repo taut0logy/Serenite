@@ -2,7 +2,7 @@ import type { EventEnvelope, MembershipJoined, MembershipLeft } from '@serenite/
 import type { z } from 'zod';
 import { basisOnJoin } from '../domain/basis.js';
 import { reachFloor } from './project-group.js';
-import type { Projections } from './ports.js';
+import type { Evaluate, Projections } from './ports.js';
 
 type Joined = EventEnvelope<z.infer<typeof MembershipJoined.data>>;
 type Left = EventEnvelope<z.infer<typeof MembershipLeft.data>>;
@@ -30,7 +30,7 @@ export async function projectJoined(p: Projections, event: Joined, floor: number
   await reachFloor(p, data.groupId, floor);
 }
 
-export async function projectLeft(p: Projections, event: Left): Promise<void> {
+export async function projectLeft(p: Projections, event: Left, evaluate: Evaluate): Promise<void> {
   const { data } = event;
   await p.lockUser(data.userId);
   if (await p.isPurged(data.userId)) return;
@@ -47,4 +47,5 @@ export async function projectLeft(p: Projections, event: Left): Promise<void> {
     active: false,
     version: event.aggregateVersion,
   });
+  for (const userId of await p.activeMembers(data.groupId)) await evaluate(userId, ['group_small']);
 }

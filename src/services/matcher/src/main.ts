@@ -63,7 +63,7 @@ const consumers = await startConsumers({
   js: jetstream(nc),
   db,
   log,
-  groupViabilityFloor: config.groupViabilityFloor,
+  config,
 });
 consumerReady = consumers.ready;
 const revocations = subscribeRevocations(nc, denylist, log);

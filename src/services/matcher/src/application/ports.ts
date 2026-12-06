@@ -1,5 +1,6 @@
 import type { EventDef } from '@serenite/contracts';
 import type { Basis } from '../domain/basis.js';
+import type { Trigger } from '../domain/triggers.js';
 
 export type Clock = () => Date;
 
@@ -50,6 +51,7 @@ export interface Projections {
   membership(groupId: string, userId: string): Promise<MembershipRow | null>;
   saveMembership(row: MembershipRow): Promise<void>;
   activeCount(groupId: string): Promise<number>;
+  activeMembers(groupId: string): Promise<string[]>;
   markReachedFloor(groupId: string): Promise<void>;
 }
 
@@ -76,4 +78,27 @@ export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
 
 export interface UserDataPurge {
   purge(userId: string, events: PendingEvent[]): Promise<void>;
+}
+
+export type Evaluate = (userId: string, triggers: Trigger[]) => Promise<void>;
+
+export interface NewProposal {
+  id: string;
+  userId: string;
+  currentGroupId: string;
+  trigger: Trigger;
+  createdAt: Date;
+}
+
+// Bound to one consumer transaction.
+export interface RematchStore {
+  memberships(userId: string): Promise<Array<{ groupId: string; basis: Basis }>>;
+  hasOpen(userId: string): Promise<boolean>;
+  cooldownUntil(userId: string, trigger: Trigger): Promise<Date | null>;
+  // Stores the proposal and its events together; false when the user already has one open.
+  propose(proposal: NewProposal, events: PendingEvent[]): Promise<boolean>;
+  findOpen(id: string): Promise<{ userId: string; trigger: Trigger } | null>;
+  close(id: string, status: 'accepted' | 'dismissed' | 'withdrawn', now: Date): Promise<void>;
+  startCooldown(userId: string, trigger: Trigger, until: Date): Promise<void>;
+  usersWithMemberships(): Promise<string[]>;
 }

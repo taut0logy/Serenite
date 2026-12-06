@@ -14,6 +14,8 @@ import { connect } from '@nats-io/transport-node';
 import {
   buildEnvelope,
   newEventId,
+  RematchResolved,
+  RematchTick,
   SERVICE_POLICY,
   type EventDef,
   type EventEnvelope,
@@ -29,6 +31,7 @@ import {
 } from '@serenite/service-kit';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pg from 'pg';
+import { parseConfig } from '../../src/config.js';
 import { registerHttp } from '../../src/http/app.js';
 import { startConsumers } from '../../src/infrastructure/consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
@@ -66,6 +69,8 @@ const handled = [
   'groups.membership.joined.v1',
   'groups.membership.left.v1',
   'auth.user.deleted.v1',
+  RematchResolved.type,
+  RematchTick.type,
 ];
 
 export async function startMatcher(name: string) {
@@ -150,11 +155,16 @@ export async function startMatcher(name: string) {
       deliver_policy: DeliverPolicy.New,
     });
   }
+  // Fixed once a test moves time; real time before that.
+  let fixed: Date | null = null;
+  const clock = (): Date => fixed ?? new Date();
+  const advance = (ms: number): void => void (fixed = new Date(clock().getTime() + ms));
   const consumers = await startConsumers({
     js: adminJs,
     db,
     log,
-    groupViabilityFloor: 3,
+    config: parseConfig({}),
+    clock,
     durables,
   });
 
@@ -215,8 +225,12 @@ export async function startMatcher(name: string) {
 
   const n = async (sql: string, ...args: unknown[]): Promise<number> =>
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
-  const reset = () =>
-    db.$executeRawUnsafe('truncate user_profile, group_profile, membership').then(() => undefined);
+  const reset = async (): Promise<void> => {
+    fixed = null;
+    await db.$executeRawUnsafe(
+      'truncate user_profile, group_profile, membership, rematch_proposal, rematch_cooldown',
+    );
+  };
 
   async function stop(): Promise<void> {
     await consumers.stop();
@@ -235,7 +249,21 @@ export async function startMatcher(name: string) {
     await asSuperuser('postgres', `drop database if exists ${dbName} with (force)`);
   }
 
-  return { base, db, logs, send, sendRaw, sendAndWait, processed, recommendations, n, reset, stop };
+  return {
+    base,
+    db,
+    logs,
+    send,
+    sendRaw,
+    sendAndWait,
+    processed,
+    recommendations,
+    n,
+    reset,
+    clock,
+    advance,
+    stop,
+  };
 }
 
 export type Harness = Awaited<ReturnType<typeof startMatcher>>;
@@ -273,6 +301,7 @@ export const groupData = (
     maxBand: 'MINIMAL' | 'MILD' | 'MODERATE' | 'SEVERE';
     capacity: number;
     facilitatorId: string | null;
+    facilitatorMissingSince: string | null;
   }> = {},
 ) => ({
   groupId,

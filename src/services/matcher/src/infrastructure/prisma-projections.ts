@@ -29,13 +29,7 @@ const toGroup = (r: Omit<GroupProfileRow, 'seed'> & { seed: unknown }): GroupPro
 export const createProjections = (tx: Tx): Projections => ({
   lockUser: async (userId) => void (await lockUser(tx, userId)),
   lockGroup: async (groupId) => void (await lockGroup(tx, groupId)),
-  async isPurged(userId) {
-    const [{ n }] = await tx.$queryRawUnsafe<[{ n: bigint }]>(
-      "select count(*) as n from kit.outbox_event where subject = $1 and type = 'matcher.user.purged.v1'",
-      userId,
-    );
-    return n > 0n;
-  },
+  isPurged: async (userId) => (await tx.purgedUser.findUnique({ where: { userId } })) !== null,
   async user(userId) {
     const r = await tx.userProfile.findUnique({ where: { userId } });
     return r && toUser(r);
@@ -91,12 +85,19 @@ export const createProjections = (tx: Tx): Projections => ({
     });
   },
   activeCount: (groupId) => tx.membership.count({ where: { groupId, active: true } }),
+  async activeMembers(groupId) {
+    const rows = await tx.membership.findMany({
+      where: { groupId, active: true },
+      select: { userId: true },
+    });
+    return rows.map((r) => r.userId);
+  },
   async markReachedFloor(groupId) {
     await tx.groupProfile.updateMany({ where: { groupId }, data: { reachedFloor: true } });
   },
 });
 
-export const createRecommendationSource = (db: Db): RecommendationSource => ({
+export const createRecommendationSource = (db: Db | Tx): RecommendationSource => ({
   async user(userId) {
     const r = await db.userProfile.findUnique({ where: { userId } });
     return r && toUser(r);

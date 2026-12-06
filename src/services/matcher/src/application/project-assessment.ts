@@ -2,14 +2,18 @@ import { DOMAINS } from '@serenite/assessment-banks';
 import type { AssessmentCompleted, EventEnvelope } from '@serenite/contracts';
 import { toVector } from '@serenite/matching';
 import type { z } from 'zod';
-import type { Projections } from './ports.js';
+import type { Evaluate, Projections } from './ports.js';
 
 type Completed = EventEnvelope<z.infer<typeof AssessmentCompleted.data>>;
 
 const later = (a: Date | null | undefined, b: Date | null): Date | null =>
   a && b ? (a > b ? a : b) : (a ?? b);
 
-export async function projectAssessment(p: Projections, event: Completed): Promise<void> {
+export async function projectAssessment(
+  p: Projections,
+  event: Completed,
+  evaluate: Evaluate,
+): Promise<void> {
   const { data } = event;
   await p.lockUser(data.userId);
   if (await p.isPurged(data.userId)) return;
@@ -37,4 +41,5 @@ export async function projectAssessment(p: Projections, event: Completed): Promi
     vector: row.vector,
     band: row.band,
   });
+  await evaluate(row.userId, ['assessment']);
 }

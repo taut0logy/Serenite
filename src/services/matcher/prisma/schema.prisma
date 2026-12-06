@@ -49,3 +49,41 @@ model Membership {
   @@index([userId])
   @@map("membership")
 }
+
+model PurgedUser {
+  userId   String   @id @map("user_id")
+  purgedAt DateTime @default(now()) @map("purged_at") @db.Timestamptz
+
+  @@map("purged_user")
+}
+
+enum RematchStatus {
+  open
+  accepted
+  dismissed
+  withdrawn
+
+  @@map("rematch_status")
+}
+
+model RematchProposal {
+  id             String        @id @db.Uuid
+  userId         String        @map("user_id")
+  currentGroupId String        @map("current_group_id")
+  trigger        String
+  status         RematchStatus @default(open)
+  createdAt      DateTime      @map("created_at") @db.Timestamptz
+  resolvedAt     DateTime?     @map("resolved_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("rematch_proposal")
+}
+
+model RematchCooldown {
+  userId  String   @map("user_id")
+  trigger String
+  until   DateTime @db.Timestamptz
+
+  @@id([userId, trigger])
+  @@map("rematch_cooldown")
+}

@@ -33,19 +33,21 @@ export async function projectJoined(p: Projections, event: Joined, floor: number
 export async function projectLeft(p: Projections, event: Left, evaluate: Evaluate): Promise<void> {
   const { data } = event;
   await p.lockUser(data.userId);
-  if (await p.isPurged(data.userId)) return;
+  const purged = await p.isPurged(data.userId);
   await p.lockGroup(data.groupId);
   const current = await p.membership(data.groupId, data.userId);
-  if (current && event.aggregateVersion <= current.version) return;
-  await p.saveMembership({
-    joinedAt: new Date(data.leftAt),
-    basisAssessmentId: null,
-    basis: null,
-    ...current,
-    groupId: data.groupId,
-    userId: data.userId,
-    active: false,
-    version: event.aggregateVersion,
-  });
+  if (!purged) {
+    if (current && event.aggregateVersion <= current.version) return;
+    await p.saveMembership({
+      joinedAt: new Date(data.leftAt),
+      basisAssessmentId: null,
+      basis: null,
+      ...current,
+      groupId: data.groupId,
+      userId: data.userId,
+      active: false,
+      version: event.aggregateVersion,
+    });
+  }
   for (const userId of await p.activeMembers(data.groupId)) await evaluate(userId, ['group_small']);
 }

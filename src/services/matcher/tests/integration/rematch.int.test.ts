@@ -187,6 +187,25 @@ test('member left leaves the group at 2 after it had 3: remaining members evalua
   expect(await proposed(members[2]!)).toEqual([]);
 });
 
+test('a member purged before their left event still lets the others be checked for group_small', async () => {
+  const [current, better] = [randomUUID(), randomUUID()];
+  await group(current, { seed: FAR });
+  await group(better, { seed: NEAR });
+  const members = [newId('user'), newId('user'), newId('user')];
+  for (const u of members) await complete(u, { at: BASIS_AT, thetas: NEAR });
+  for (const u of members) await join(current, u);
+  await h.sendAndWait(UserDeleted, {
+    subject: members[2]!,
+    aggregateVersion: 1,
+    data: { userId: members[2]! },
+  });
+  await leave(current, members[2]!);
+  for (const u of members.slice(0, 2)) {
+    expect((await proposed(u)).map((p) => p.data.trigger)).toEqual(['group_small']);
+  }
+  expect(await h.n('select count(*) as n from membership where user_id = $1', members[2]!)).toBe(0);
+});
+
 test('facilitator missing 15 days: tick proposes for members of a lead-required group', async () => {
   const lead = (days: number) => ({
     maxBand: 'MODERATE' as const,

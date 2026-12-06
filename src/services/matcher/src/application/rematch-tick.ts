@@ -1,12 +1,7 @@
-import type { Evaluate, RematchStore } from './ports.js';
-
+// Each user is evaluated in its own transaction, so a redelivered tick only repeats idempotent work.
 export async function rematchTick(deps: {
-  rematch: RematchStore;
-  lockUser: (userId: string) => Promise<void>;
-  evaluate: Evaluate;
+  users: () => Promise<string[]>;
+  evaluateOne: (userId: string) => Promise<void>;
 }): Promise<void> {
-  for (const userId of (await deps.rematch.usersWithMemberships()).toSorted()) {
-    await deps.lockUser(userId);
-    await deps.evaluate(userId, ['assessment', 'group_small', 'facilitator_missing']);
-  }
+  for (const userId of (await deps.users()).toSorted()) await deps.evaluateOne(userId);
 }

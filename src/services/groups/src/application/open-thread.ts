@@ -1,4 +1,5 @@
 import { SupportOpened } from '@serenite/contracts';
+import { withdrawSuggestions } from './withdraw-suggestions.js';
 import { pending, type PendingEvent, type SupportDeps, type SupportThread } from './ports.js';
 
 export const supportOpened = (t: SupportThread): PendingEvent =>
@@ -8,11 +9,11 @@ export const supportOpened = (t: SupportThread): PendingEvent =>
     openedAt: t.openedAt.toISOString(),
   });
 
-export const openThread = (
+export async function openThread(
   deps: SupportDeps,
   escalation: { userId: string; assessmentId: string; escalatedAt: string },
-): Promise<void> =>
-  deps.support.open(
+): Promise<void> {
+  await deps.support.open(
     {
       id: deps.newId(),
       memberId: escalation.userId,
@@ -21,3 +22,5 @@ export const openThread = (
     },
     (t) => [supportOpened(t)],
   );
+  await withdrawSuggestions(deps, escalation.userId);
+}

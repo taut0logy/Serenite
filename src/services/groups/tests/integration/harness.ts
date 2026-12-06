@@ -16,6 +16,7 @@ import {
   OccurrencesTick,
   newEventId,
   RematchProposed,
+  RiskEscalated,
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
@@ -35,6 +36,7 @@ import {
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pg from 'pg';
 import type { z } from 'zod';
+import type { JoinTokenDeps, SupportDeps } from '../../src/application/ports.js';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
 import { startProposalConsumer } from '../../src/infrastructure/proposal-consumer.js';
@@ -46,6 +48,10 @@ import { createMembershipStore } from '../../src/infrastructure/prisma-membershi
 import { createOccurrenceStore } from '../../src/infrastructure/prisma-occurrence-store.js';
 import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
 import { createSuggestionStore } from '../../src/infrastructure/prisma-suggestion-store.js';
+import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
+import { startRiskConsumer } from '../../src/infrastructure/risk-consumer.js';
+import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
+import { createTokenIssuing } from '../../src/infrastructure/token-log-participation.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { startProfileStub } from './profile-stub.js';
 import { DEV_SIGNING_KEY, loadSigningKey } from '../../src/infrastructure/signing-key.js';
@@ -146,6 +152,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     groups: createGroupStore(db),
     directory: createUserDirectory(db),
     memberships: createMembershipStore(db),
+    suggestions: createSuggestionStore(db),
     occurrences: createOccurrenceStore(db),
     eligibility: createEligibilityClient({
       baseUrl: profile.url,
@@ -159,6 +166,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   };
   const supportDeps: SupportDeps = {
     support: createSupportStore(db),
+    suggestions: deps.suggestions,
     directory: deps.directory,
     clock,
     newId: newEventId,
@@ -171,22 +179,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     sensitiveRoutes: ['/v1/groups/support'],
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
-  registerHttp(app.public, {
-    groups: {
-      groups: createGroupStore(db),
-      directory: createUserDirectory(db),
-      memberships: createMembershipStore(db),
-      suggestions: createSuggestionStore(db),
-      eligibility: createEligibilityClient({
-        baseUrl: profile.url,
-        privateKey: signing.privateKey,
-        kid: signing.kid,
-      }),
-      clock: () => new Date(),
-      newId: newEventId,
-    },
-    sql: db,
-  });
+  registerHttp(app.public, { groups: deps, tokens: deps, support: supportDeps, sql: db });
   registerInternalRoutes(app.internal, signing.publicJwk);
   await app.start();
   const port = (s: typeof app.public) => (s.server.address() as AddressInfo).port;
@@ -256,12 +249,18 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     js: jetstream(admin),
     db,
     log,
-    deps: () => supportDeps,
+    deps: (tx) => ({
+      ...supportDeps,
+      support: createSupportStore(tx),
+      suggestions: createSuggestionStore(tx),
+    }),
     durable,
   });
 
   const authSeqs: number[] = [];
   const matcherSeqs: number[] = [];
+  const riskSeqs: number[] = [];
+  const tickSeqs: number[] = [];
   const publish = async <T>(
     def: EventDef<T>,
     userId: string,
@@ -287,6 +286,29 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     });
     matcherSeqs.push(ack.seq);
     return envelope;
+  };
+  const escalate = async (userId: string, escalatedAt = new Date().toISOString()) => {
+    const envelope = buildEnvelope(RiskEscalated, {
+      subject: userId,
+      aggregateVersion: Date.now(),
+      data: { userId, assessmentId: randomUUID(), reason: 'direct', escalatedAt },
+    });
+    const ack = await jetstream(admin).publish(RiskEscalated.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    riskSeqs.push(ack.seq);
+    return envelope;
+  };
+  const tick = async (): Promise<void> => {
+    const envelope = buildEnvelope(OccurrencesTick, {
+      subject: 'tick',
+      aggregateVersion: Date.now(),
+      data: { at: new Date().toISOString() },
+    });
+    const ack = await jetstream(admin).publish(OccurrencesTick.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    tickSeqs.push(ack.seq);
   };
   const register = (userId: string, fullName: string, version = 1) =>
     publish(UserRegistered, userId, version, {
@@ -357,6 +379,9 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     for (const seq of authSeqs) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
     for (const seq of matcherSeqs)
       await jsm.streams.deleteMessage('MATCHER', seq).catch(() => false);
+    for (const seq of riskSeqs) await jsm.streams.deleteMessage('PROFILE', seq).catch(() => false);
+    for (const seq of tickSeqs)
+      await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
     for (const [stream, seq] of published) {
       await jsm.streams.deleteMessage(stream, seq).catch(() => false);
     }

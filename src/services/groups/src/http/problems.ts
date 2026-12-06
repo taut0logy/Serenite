@@ -21,6 +21,14 @@ const status: Record<GroupErrorCode, number> = {
   'eligibility.unavailable': 503,
   'suggestion.not_found': 404,
   'suggestion.not_pending': 409,
+  'support.not_found': 404,
+  'support.already_claimed': 409,
+  'support.not_holder': 403,
+  'support.closed': 409,
+  'support.not_claimed': 409,
+  'support.own_thread': 403,
+  'support.rate_limited': 429,
+  'auth.forbidden': 403,
   'request.invalid': 400,
 };
 

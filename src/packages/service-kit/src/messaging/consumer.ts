@@ -9,14 +9,16 @@ import { runWithTraceparent } from '../telemetry.js';
 // Tx is the db's transaction client (e.g. Prisma's), handed to the handler as is.
 export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   js: JetStreamClient;
-  db: { $transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> };
+  db: { $transaction<R>(fn: (tx: Tx) => Promise<R>, options?: { timeout?: number }): Promise<R> };
   stream: string;
   durable: string;
   def: EventDef<T>;
   handler: (event: EventEnvelope<T>, tx: Tx) => Promise<void>;
   log: pino.Logger;
+  // For handlers that do their work in their own transactions.
+  timeoutMs?: number;
 }): Promise<{ stop(): Promise<void>; ready: ReadinessCheck }> {
-  const { js, db, stream, durable, def, handler, log } = opts;
+  const { js, db, stream, durable, def, handler, log, timeoutMs } = opts;
   const consumer = await js.consumers.get(stream, durable).catch((err: unknown) => {
     throw new Error(`consumer ${durable} not found on stream ${stream}`, { cause: err });
   });
@@ -71,14 +73,17 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
     if (typeof event === 'string') return deadLetter(msg, 'schema', event);
     try {
       await runWithTraceparent(event.traceparent, () =>
-        db.$transaction(async (tx) => {
-          const rows = await tx.$queryRawUnsafe<unknown[]>(
-            'insert into kit.processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
-            event.id,
-            durable,
-          );
-          if (rows.length > 0) await handler(event, tx);
-        }),
+        db.$transaction(
+          async (tx) => {
+            const rows = await tx.$queryRawUnsafe<unknown[]>(
+              'insert into kit.processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
+              event.id,
+              durable,
+            );
+            if (rows.length > 0) await handler(event, tx);
+          },
+          timeoutMs === undefined ? undefined : { timeout: timeoutMs },
+        ),
       );
       msg.ack();
     } catch (err) {

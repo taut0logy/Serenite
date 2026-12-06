@@ -24,11 +24,11 @@ export async function listThreads(deps: SupportDeps, limit: number, after?: Queu
     })),
     next:
       rows.length > limit && last
-        ? ({
+        ? {
             status: last.status as 'open' | 'claimed',
             openedAt: last.openedAt,
             id: last.id,
-          })
+          }
         : null,
   };
 }

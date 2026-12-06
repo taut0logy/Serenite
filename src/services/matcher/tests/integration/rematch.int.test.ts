@@ -216,3 +216,23 @@ test('purge removes proposals and cooldowns; the tombstone blocks a second purge
   await remove();
   expect(await h.n('select count(*) as n from kit.outbox_event where subject = $1', u)).toBe(0);
 });
+
+test('tick evaluates many users, each in its own transaction; a second tick adds nothing', async () => {
+  const better = randomUUID();
+  await group(better, { seed: NEAR });
+  const users = Array.from({ length: 40 }, () => newId('user'));
+  for (const u of users) {
+    const current = randomUUID();
+    await group(current, { seed: FAR });
+    await complete(u, { at: BASIS_AT, band: 'MINIMAL', thetas: NEAR });
+    await join(current, u);
+    await complete(u, { at: new Date(), band: 'MILD', thetas: NEAR });
+  }
+  await h.db.$executeRawUnsafe(
+    "update rematch_proposal set status = 'withdrawn', resolved_at = now()",
+  );
+  await tick();
+  expect(await h.n("select count(*) as n from rematch_proposal where status = 'open'")).toBe(40);
+  await tick();
+  expect(await h.n('select count(*) as n from rematch_proposal')).toBe(80);
+});

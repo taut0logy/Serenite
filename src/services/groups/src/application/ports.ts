@@ -33,6 +33,14 @@ export type GroupErrorCode =
   | 'eligibility.unavailable'
   | 'suggestion.not_found'
   | 'suggestion.not_pending'
+  | 'support.not_found'
+  | 'support.already_claimed'
+  | 'support.not_holder'
+  | 'support.closed'
+  | 'support.not_claimed'
+  | 'support.own_thread'
+  | 'support.rate_limited'
+  | 'auth.forbidden'
   | 'request.invalid';
 
 export class GroupError extends Error {
@@ -281,4 +289,109 @@ export interface SuggestionStore {
 
 export interface SuggestionDeps extends JoinDeps {
   suggestions: SuggestionStore;
+}
+
+export interface JoinTokenDeps extends SuggestionDeps {
+  signer: TokenSigner;
+  // Runs `fn` under the user's lock, so the overlap check and the log write cannot race.
+  issuing<T>(
+    userId: string,
+    fn: (log: JoinTokenLog & ParticipationSource) => Promise<T>,
+  ): Promise<T>;
+}
+
+export interface SupportThread {
+  id: string;
+  memberId: string;
+  status: 'open' | 'claimed' | 'closed';
+  claimedBy: string | null;
+  assessmentId: string;
+  openedAt: Date;
+  lastEscalatedAt: Date;
+  claimedAt: Date | null;
+  closedAt: Date | null;
+}
+
+export interface SupportMessageRow {
+  id: string;
+  senderId: string | null;
+  text: string;
+  createdAt: Date;
+}
+
+export interface QueuedThread extends SupportThread {
+  messageCount: number;
+  lastMessageAt: Date | null;
+}
+
+// Writes lock the acting user, then the thread row, and enqueue the events built from the locked row.
+export interface SupportStore {
+  // Creates the thread, or reopens a closed one for a newer escalation; a purged user gets nothing.
+  // An escalation on an open or claimed thread is remembered, without events.
+  open(
+    req: { id: string; memberId: string; assessmentId: string; at: Date },
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<void>;
+  get(id: string): Promise<SupportThread | null>;
+  byMember(memberId: string): Promise<SupportThread | null>;
+  // Open threads first, then claimed, oldest first, after the cursor.
+  queue(limit: number, after?: QueueCursor): Promise<QueuedThread[]>;
+  // The latest 200 oldest first, or those after the given message when it is in the thread.
+  messages(threadId: string, after?: string): Promise<SupportMessageRow[]>;
+  lastResponderMessageAt(thread: SupportThread): Promise<Date | null>;
+  // Only an open thread can be claimed: support.already_claimed otherwise.
+  claim(
+    id: string,
+    responderId: string,
+    now: Date,
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<SupportThread>;
+  // Reopens at once when an escalation came in after the claim.
+  close(
+    id: string,
+    holderId: string,
+    now: Date,
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<SupportThread>;
+  // The holder, or an admin for any claimed thread, puts it back in the queue.
+  release(
+    id: string,
+    actorId: string,
+    admin: boolean,
+    now: Date,
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<SupportThread>;
+  // Puts every thread the user holds back in the queue.
+  releaseHeldBy(
+    userId: string,
+    now: Date,
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<void>;
+  // `decide` sees the locked thread and may refuse; the clock is read under the lock and the stamp rises
+  // per thread, so a cursor on (createdAt, id) never skips a message. Throws support.rate_limited past the cap.
+  post(
+    req: {
+      id: string;
+      threadId: string;
+      senderId: string;
+      text: string;
+      clock: Clock;
+      decide: (thread: SupportThread) => void;
+    },
+    events: (thread: SupportThread, message: SupportMessageRow) => PendingEvent[],
+  ): Promise<SupportMessageRow>;
+}
+
+export interface QueueCursor {
+  status: 'open' | 'claimed';
+  openedAt: Date;
+  id: string;
+}
+
+export interface SupportDeps {
+  support: SupportStore;
+  suggestions: SuggestionStore;
+  directory: UserDirectory;
+  clock: Clock;
+  newId: () => string;
 }

@@ -18,7 +18,8 @@ import { projectAssessment } from '../application/project-assessment.js';
 import { projectGroup } from '../application/project-group.js';
 import { projectJoined, projectLeft } from '../application/project-membership.js';
 import { evaluateRematch } from '../application/evaluate-rematch.js';
-import type { Evaluate } from '../application/ports.js';
+import type { Evaluate, RecommendationCandidate } from '../application/ports.js';
+import type { Trigger } from '../domain/triggers.js';
 import { purgeUser } from '../application/purge-user.js';
 import { rematchTick } from '../application/rematch-tick.js';
 import { resolveProposal } from '../application/resolve-proposal.js';
@@ -28,6 +29,9 @@ import { createProjections, createRecommendationSource } from './prisma-projecti
 import { createRematchStore } from './prisma-rematch.js';
 import { createUserPurge } from './prisma-user-purge.js';
 import { lockUser } from './user-lock.js';
+
+const ALL_TRIGGERS: Trigger[] = ['assessment', 'group_small', 'facilitator_missing'];
+const TICK_TIMEOUT_MS = 600_000;
 
 export async function startConsumers(opts: {
   js: JetStreamClient;
@@ -41,18 +45,31 @@ export async function startConsumers(opts: {
   const floor = config.groupViabilityFloor;
   const rematch = (tx: Tx) => createRematchStore(tx);
   const evaluator =
-    (tx: Tx): Evaluate =>
+    (tx: Tx, groups?: RecommendationCandidate[]): Evaluate =>
     (userId, triggers) =>
       evaluateRematch(
-        { source: createRecommendationSource(tx), rematch: rematch(tx), config, newId: newEventId },
+        {
+          source: {
+            ...createRecommendationSource(tx),
+            ...(groups && { activeGroups: () => Promise.resolve(groups) }),
+          },
+          rematch: rematch(tx),
+          config,
+          newId: newEventId,
+        },
         userId,
         clock(),
         triggers,
       );
-  const on = <T>(def: EventDef<T>, handler: (e: EventEnvelope<T>, tx: Tx) => Promise<void>) => {
+  const on = <T>(
+    def: EventDef<T>,
+    handler: (e: EventEnvelope<T>, tx: Tx) => Promise<void>,
+    timeoutMs?: number,
+  ) => {
     const policy = SERVICE_POLICY.matcher.consume.find((c) => c.filter === def.type);
     if (!policy) throw new Error(`SERVICE_POLICY has no matcher consumer for ${def.type}`);
     return startConsumer<T, Tx>({
+      ...(timeoutMs !== undefined && { timeoutMs }),
       js,
       db,
       log,
@@ -70,12 +87,21 @@ export async function startConsumers(opts: {
     on(RematchResolved, (e, tx) =>
       resolveProposal({ rematch: rematch(tx), config }, e.data, clock()),
     ),
-    on(RematchTick, (_e, tx) =>
-      rematchTick({
-        rematch: rematch(tx),
-        lockUser: async (userId) => void (await lockUser(tx, userId)),
-        evaluate: evaluator(tx),
-      }),
+    // The user's own short transactions do the work; the consumer's only holds the dedup row.
+    on(
+      RematchTick,
+      async () => {
+        const groups = await createRecommendationSource(db).activeGroups();
+        await rematchTick({
+          users: () => createRematchStore(db).usersWithMemberships(),
+          evaluateOne: (userId) =>
+            db.$transaction(async (tx) => {
+              await lockUser(tx, userId);
+              await evaluator(tx, groups)(userId, ALL_TRIGGERS);
+            }),
+        });
+      },
+      TICK_TIMEOUT_MS,
     ),
     on(UserDeleted, (e, tx) => purgeUser(createUserPurge(tx), e.data.userId)),
   ]);

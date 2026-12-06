@@ -19,12 +19,18 @@ import { registerHttp } from './http/app.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
 import { startAuthConsumers } from './infrastructure/auth-consumers.js';
 import { startProposalConsumer } from './infrastructure/proposal-consumer.js';
-import { createPrisma } from './infrastructure/prisma.js';
+import { createPrisma, type Db, type Tx } from './infrastructure/prisma.js';
+import type { JoinTokenDeps, SupportDeps } from './application/ports.js';
 import { createGroupStore } from './infrastructure/prisma-group-store.js';
 import { createTokenSigner } from './infrastructure/jose-token-signer.js';
 import { createMembershipStore } from './infrastructure/prisma-membership-store.js';
 import { createEligibilityClient } from './infrastructure/profile-eligibility-client.js';
 import { createSuggestionStore } from './infrastructure/prisma-suggestion-store.js';
+import { createSupportStore } from './infrastructure/prisma-support-store.js';
+import { startRiskConsumer } from './infrastructure/risk-consumer.js';
+import { createOccurrenceStore } from './infrastructure/prisma-occurrence-store.js';
+import { startTickConsumer } from './infrastructure/tick-consumer.js';
+import { createTokenIssuing } from './infrastructure/token-log-participation.js';
 import { createUserDirectory } from './infrastructure/prisma-user-directory.js';
 import { requiredEnv } from './infrastructure/required-env.js';
 import { loadSigningKey } from './infrastructure/signing-key.js';
@@ -61,6 +67,7 @@ const groupDeps = (tx: Db | Tx = db): JoinTokenDeps => ({
   groups: createGroupStore(tx),
   directory: createUserDirectory(tx),
   memberships: createMembershipStore(tx),
+  suggestions: createSuggestionStore(tx),
   occurrences: createOccurrenceStore(tx),
   eligibility: createEligibilityClient({
     baseUrl: requiredEnv(process.env, 'PROFILE_INTERNAL_URL'),
@@ -74,24 +81,15 @@ const groupDeps = (tx: Db | Tx = db): JoinTokenDeps => ({
 });
 const supportDeps = (tx: Db | Tx = db): SupportDeps => ({
   support: createSupportStore(tx),
+  suggestions: createSuggestionStore(tx),
   directory: createUserDirectory(tx),
   clock: () => new Date(),
   newId: newEventId,
 });
 registerHttp(app.public, {
-  groups: {
-    groups: createGroupStore(db),
-    directory: createUserDirectory(db),
-    memberships: createMembershipStore(db),
-    suggestions: createSuggestionStore(db),
-    eligibility: createEligibilityClient({
-      baseUrl: requiredEnv(process.env, 'PROFILE_INTERNAL_URL'),
-      privateKey: signing.privateKey,
-      kid: signing.kid,
-    }),
-    clock: () => new Date(),
-    newId: newEventId,
-  },
+  groups: groupDeps(),
+  tokens: groupDeps(),
+  support: supportDeps(),
   sql: db,
 });
 registerInternalRoutes(app.internal, signing.publicJwk);
@@ -101,8 +99,14 @@ await ensureKitSchema(db);
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const consumers = await startAuthConsumers({ js: jetstream(nc), db, log });
+const ticks = await startTickConsumer({ js: jetstream(nc), db, log, deps: groupDeps });
 const proposals = await startProposalConsumer({ js: jetstream(nc), db, log });
-consumerReady = async () => (await consumers.ready()) && (await proposals.ready());
+const risks = await startRiskConsumer({ js: jetstream(nc), db, log, deps: supportDeps });
+consumerReady = async () =>
+  (await consumers.ready()) &&
+  (await ticks.ready()) &&
+  (await risks.ready()) &&
+  (await proposals.ready());
 const revocations = subscribeRevocations(nc, denylist, log);
 
 const shutdown = async (): Promise<void> => {

@@ -11,13 +11,13 @@ export async function getSuggestion(deps: SuggestionDeps, userId: string) {
   const views = new Map((await toViews(deps, groups, userId)).map((v) => [v.id, v]));
   const currentGroup = views.get(s.currentGroupId);
   if (!currentGroup) return null;
-  return {
-    id: s.id,
-    trigger: s.trigger,
-    currentGroup,
-    alternatives: s.alternatives.flatMap((a) => {
-      const group = views.get(a.groupId);
-      return group ? [{ group, reasons: s.domains }] : [];
-    }),
-  };
+  const alternatives = s.alternatives.flatMap((a) => {
+    const group = views.get(a.groupId);
+    return group ? [{ group, reasons: s.domains }] : [];
+  });
+  if (alternatives.length === 0) {
+    await deps.suggestions.withdraw(userId, deps.clock());
+    return null;
+  }
+  return { id: s.id, trigger: s.trigger, currentGroup, alternatives };
 }

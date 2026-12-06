@@ -4,6 +4,7 @@ import { purgeUser } from '../../src/application/purge-user.js';
 import { withdrawSuggestions } from '../../src/application/withdraw-suggestions.js';
 import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
 import { createSuggestionStore } from '../../src/infrastructure/prisma-suggestion-store.js';
+import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { createUserPurge } from '../../src/infrastructure/prisma-user-purge.js';
 import { groupBody, startGroups, waitFor, type Harness } from './harness.js';
@@ -60,7 +61,12 @@ const resolved = async (u: string) =>
     .map((e) => e.data as { proposalId: string; outcome: string; groupId: string | null });
 
 // A member of `current` with a proposal to move to `alternative`, stored by the consumer.
-async function proposed(u: string, current: string, alternatives: string[]) {
+async function proposed(
+  u: string,
+  current: string,
+  alternatives: string[],
+  proposedAt = new Date(),
+) {
   const proposalId = randomUUID();
   await h.propose({
     proposalId,
@@ -69,7 +75,7 @@ async function proposed(u: string, current: string, alternatives: string[]) {
     trigger: 'assessment',
     alternatives: alternatives.map((groupId) => ({ groupId, score: 90 })),
     domains: ['depression'],
-    proposedAt: new Date().toISOString(),
+    proposedAt: proposedAt.toISOString(),
   });
   await waitFor(async () => (await statusOf(proposalId)) !== undefined);
   return proposalId;
@@ -203,6 +209,7 @@ test('leaving the current group, escalation, archive and purge withdraw the pend
       {
         directory: createUserDirectory(tx),
         groups: createGroupStore(tx),
+        support: createSupportStore(tx),
         clock: () => new Date(),
         purge: createUserPurge(tx),
       },
@@ -219,4 +226,26 @@ test('leaving the current group, escalation, archive and purge withdraw the pend
   }
   expect(await statusOf(purged.id)).toBeUndefined();
   expect(await resolved(purged.u)).toEqual([]);
+});
+
+test('a suggestion whose alternatives are all archived is withdrawn on read', async () => {
+  const { u, alternatives, id } = await placed();
+  expect((await h.admin$('DELETE', `/v1/groups/${alternatives[0]}`)).status).toBe(204);
+  expect(await mine(u)).toBeNull();
+  expect(await statusOf(id)).toBe('withdrawn');
+  expect(await resolved(u)).toMatchObject([{ proposalId: id, outcome: 'withdrawn' }]);
+});
+
+test('risk escalation withdraws a pending suggestion; a proposal in flight behind it is stored withdrawn', async () => {
+  const { u, current, alternatives, id } = await placed();
+  const before = new Date(Date.now() - 60_000);
+  await h.escalate(u);
+  await waitFor(async () => (await statusOf(id)) === 'withdrawn');
+  expect(await resolved(u)).toMatchObject([{ proposalId: id, outcome: 'withdrawn' }]);
+
+  const late = await proposed(u, current, alternatives, before);
+  expect(await statusOf(late)).toBe('withdrawn');
+  expect(await mine(u)).toBeNull();
+  const fresh = await proposed(u, current, alternatives, new Date(Date.now() + 60_000));
+  expect(await statusOf(fresh)).toBe('pending');
 });

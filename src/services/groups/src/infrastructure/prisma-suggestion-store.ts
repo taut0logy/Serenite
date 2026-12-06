@@ -45,6 +45,12 @@ const toSuggestion = (r: {
   domains: r.domains as string[],
 });
 
+// A proposal made before a later escalation was computed for a member who is now paused.
+const escalatedSince = async (tx: Db | Tx, userId: string, at: Date): Promise<boolean> => {
+  const thread = await tx.supportThread.findUnique({ where: { memberId: userId } });
+  return thread !== null && thread.lastEscalatedAt >= at;
+};
+
 export const createSuggestionStore = (db: Db | Tx): SuggestionStore => ({
   store: (s, createdAt, now) =>
     inTx(db, async (tx) => {
@@ -58,7 +64,7 @@ export const createSuggestionStore = (db: Db | Tx): SuggestionStore => ({
         }),
         tx.rematchSuggestion.count({ where: { userId: s.userId, status: 'pending' } }),
       ]);
-      const keep = seat > 0 && held === 0;
+      const keep = seat > 0 && held === 0 && !(await escalatedSince(tx, s.userId, createdAt));
       await tx.rematchSuggestion.create({
         data: {
           ...s,
@@ -72,7 +78,7 @@ export const createSuggestionStore = (db: Db | Tx): SuggestionStore => ({
     }),
   pending: async (userId) => {
     const r = await db.rematchSuggestion.findFirst({ where: { userId, status: 'pending' } });
-    return r && toSuggestion(r);
+    return r && !(await escalatedSince(db, userId, r.createdAt)) ? toSuggestion(r) : null;
   },
   get: async (id, userId) => {
     const r = await db.rematchSuggestion.findFirst({ where: { id, userId } });

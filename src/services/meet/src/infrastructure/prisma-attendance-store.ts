@@ -115,18 +115,14 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
   async revoke(userId, groupId, reason, at) {
     await db.revocation.create({ data: { userId, groupId, reason, revokedAt: at } });
   },
-  async isBlocked(userId, groupId, since) {
+  async isBlocked(userId, groupId, issuedAt) {
     const hit = await db.revocation.findFirst({
-      where: {
-        userId,
-        OR: [{ groupId: null }, { groupId }],
-        ...(since ? { revokedAt: { gte: since } } : {}),
-      },
+      where: { userId, OR: [{ groupId: null }, { groupId }], revokedAt: { gte: issuedAt } },
     });
     return hit !== null;
   },
-  async clearBlock(userId, before) {
-    await db.revocation.deleteMany({ where: { userId, revokedAt: { lt: before } } });
+  async pruneRevocations(before) {
+    return (await db.revocation.deleteMany({ where: { revokedAt: { lt: before } } })).count;
   },
   async isPurged(userId) {
     return (await db.purgedUser.findUnique({ where: { userId } })) !== null;

@@ -39,7 +39,10 @@ describe('session pass', () => {
   test('round trip; a join token, a tampered pass and an expired pass are refused', async () => {
     const a = admission();
     const pass = await passes().issue(a, now);
-    await expect(passes().verify(pass)).resolves.toEqual(a);
+    await expect(passes().verify(pass)).resolves.toEqual({
+      ...a,
+      issuedAt: new Date(Math.floor(now.getTime() / 1000) * 1000),
+    });
 
     const wrongKind = await new SignJWT(claims(a))
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })

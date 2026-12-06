@@ -62,7 +62,7 @@ export interface MeetEvent {
 }
 
 export interface JoinTokenVerifier {
-  verify(token: string): Promise<Admission & { jti: string; expiresAt: Date }>;
+  verify(token: string): Promise<Admission & { jti: string; expiresAt: Date; issuedAt: Date }>;
 }
 
 export interface JtiLedger {
@@ -73,7 +73,7 @@ export interface JtiLedger {
 
 export interface SessionPasses {
   issue(a: Admission, now: Date): Promise<string>;
-  verify(pass: string): Promise<Admission>;
+  verify(pass: string): Promise<Admission & { issuedAt: Date }>;
 }
 
 export interface MeetingStore {
@@ -91,9 +91,9 @@ export interface AttendanceStore {
   closeAllOpen(at: Date, reason: LeftReason, events: MeetEvent[]): Promise<number>;
   closeOpenOf(userId: string, at: Date, reason: LeftReason): Promise<number>;
   revoke(userId: string, groupId: string | null, reason: LeftReason, at: Date): Promise<void>;
-  // since: only revocations at or after it count (a token issued later was re-authorized).
-  isBlocked(userId: string, groupId: string, since: Date | null): Promise<boolean>;
-  clearBlock(userId: string, before: Date): Promise<void>;
+  // A credential issued after a revocation was re-authorized, so only later revocations block it.
+  isBlocked(userId: string, groupId: string, issuedAt: Date): Promise<boolean>;
+  pruneRevocations(before: Date): Promise<number>;
   isPurged(userId: string): Promise<boolean>;
   purge(userId: string, events: MeetEvent[]): Promise<void>;
 }

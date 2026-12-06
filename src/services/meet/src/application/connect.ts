@@ -1,4 +1,4 @@
-import { JOIN_TOKEN_TTL_SECONDS, type HelloReply } from '@serenite/contracts';
+import type { HelloReply } from '@serenite/contracts';
 import {
   arrive,
   next,
@@ -34,11 +34,10 @@ export async function authorize<R>(
     ? await deps.verifier.verify(hello.joinToken)
     : { ...(await deps.passes.verify(hello.sessionPass)), jti: '', expiresAt: now };
   const via: Via = token ? 'token' : 'pass';
-  const issuedAt = new Date(verified.expiresAt.getTime() - JOIN_TOKEN_TTL_SECONDS * 1000);
   return deps.locks.run(verified.userId, async () => {
     if (await deps.attendance.isPurged(verified.userId)) throw new MeetError('meet.token_invalid');
-    if (token && (await deps.attendance.isBlocked(verified.userId, verified.groupId, issuedAt))) {
-      throw new MeetError('meet.token_invalid');
+    if (await deps.attendance.isBlocked(verified.userId, verified.groupId, verified.issuedAt)) {
+      throw new MeetError(token ? 'meet.token_invalid' : 'meet.session_invalid');
     }
     if (isOver(verified.ends, now)) throw new MeetError('meet.meeting_ended');
     const meeting = await deps.meetings.get(verified.occurrenceId);
@@ -55,9 +54,7 @@ export async function authorize<R>(
     }
     try {
       if (elsewhere) await depart(deps, other.room, other.peerId, 'disconnected', now);
-      const out = await act(verified, via);
-      if (token) await deps.attendance.clearBlock(verified.userId, issuedAt).catch(() => undefined);
-      return out;
+      return await act(verified, via);
     } catch (err) {
       if (token && !seated()) await deps.ledger.release(verified.jti).catch(() => undefined);
       throw err;
@@ -208,9 +205,6 @@ async function seatPass(
   a: Admission,
   now: Date,
 ): Promise<HelloReply> {
-  if (await deps.attendance.isBlocked(a.userId, a.groupId, null)) {
-    throw new MeetError('meet.session_invalid');
-  }
   const existing = takeover(room.state, a.userId);
   const held = existing ? room.state.peers.get(existing) : undefined;
   if (room.denied.has(a.userId) || (existing && !held)) throw new MeetError('meet.session_invalid');

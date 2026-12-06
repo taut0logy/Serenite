@@ -61,6 +61,7 @@ export function createJwksJoinTokenVerifier(opts: {
         capacity: c.capacity,
         jti: c.jti,
         expiresAt: new Date(c.exp * 1000),
+        issuedAt: new Date(c.iat * 1000),
       };
     },
   };

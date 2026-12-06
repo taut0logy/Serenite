@@ -62,12 +62,12 @@ export class FakeChannel implements PeerChannel {
 
 export function makeWorld(now: () => Date = () => T0) {
   const sfu = new FakeSfu();
-  const tokens = new Map<string, Admission & { jti: string; expiresAt: Date }>();
+  const tokens = new Map<string, Admission & { jti: string; expiresAt: Date; issuedAt: Date }>();
   const consumed = new Set<string>();
   const rows: Row[] = [];
   const blocked = new Map<string, Date>();
   const meetings = new Map<string, Meeting>();
-  const passes = new Map<string, Admission>();
+  const passes = new Map<string, Admission & { issuedAt: Date }>();
   const timers: Array<{ ms: number; fn: () => void; live: boolean }> = [];
   let seq = 0;
   const faults = { closeFails: false, ensureFails: false, passFails: false };
@@ -135,23 +135,20 @@ export function makeWorld(now: () => Date = () => T0) {
       blocked.set(userId, at);
       return Promise.resolve();
     },
-    isBlocked: (userId, _groupId, since) => {
+    isBlocked: (userId, _groupId, issuedAt) => {
       const at = blocked.get(userId);
-      return Promise.resolve(at !== undefined && (!since || at >= since));
+      return Promise.resolve(at !== undefined && at >= issuedAt);
     },
-    clearBlock: (userId, before) => {
-      if ((blocked.get(userId) ?? before) < before) blocked.delete(userId);
-      return Promise.resolve();
-    },
+    pruneRevocations: () => Promise.resolve(0),
     isPurged: () => Promise.resolve(false),
     closeAllOpen: () => Promise.resolve(0),
     purge: () => Promise.resolve(),
   };
   const sessionPasses: SessionPasses = {
-    issue(a) {
+    issue(a, now) {
       if (faults.passFails) return Promise.reject(new Error('sign failed'));
       const p = `pass-${++seq}`;
-      passes.set(p, a);
+      passes.set(p, { ...a, issuedAt: now });
       return Promise.resolve(p);
     },
     verify(p) {
@@ -191,7 +188,7 @@ export function makeWorld(now: () => Date = () => T0) {
 
   const token = (over: Partial<Admission> = {}, jti = `jti-${++seq}`): string => {
     const t = `tok-${seq++}`;
-    tokens.set(t, { ...admission(over), jti, expiresAt: minutes(2) });
+    tokens.set(t, { ...admission(over), jti, expiresAt: minutes(2), issuedAt: minutes(0) });
     return t;
   };
   const newConn = (): Conn & { channel: FakeChannel } => ({

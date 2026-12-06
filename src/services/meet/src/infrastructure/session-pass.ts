@@ -39,7 +39,7 @@ export const createSessionPasses = (secret: Uint8Array, clock: Clock): SessionPa
       .setExpirationTime(Math.min(ends + AFTER_END_SECONDS, iat + MAX_SECONDS))
       .sign(secret);
   },
-  async verify(pass): Promise<Admission> {
+  async verify(pass): Promise<Admission & { issuedAt: Date }> {
     try {
       const { payload } = await jwtVerify(pass, secret, {
         algorithms: ['HS256'],
@@ -59,6 +59,7 @@ export const createSessionPasses = (secret: Uint8Array, clock: Clock): SessionPa
         ends: new Date(c.ends * 1000),
         hosted: c.hosted,
         capacity: c.capacity,
+        issuedAt: new Date((payload.iat ?? 0) * 1000),
       };
     } catch {
       throw new MeetError('meet.session_invalid');

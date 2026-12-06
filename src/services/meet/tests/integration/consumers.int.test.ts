@@ -134,7 +134,7 @@ test('support.opened removes the member from the room with terminal paused, neve
   await until(async () => (await reasonOf('m-pause'))[0] === 'paused');
 });
 
-test('a join token issued before a pause is refused; a later one is accepted and clears it', async () => {
+test('a join token issued before a pause is refused; a later one is accepted', async () => {
   const { x } = await seated('o-stale', 'm-stale');
   const stale = await stub.mintJoinToken(member('m-stale', 'o-stale'));
   await publish('GROUPS', SupportOpened, 'm-stale', {
@@ -148,7 +148,6 @@ test('a join token issued before a pause is refused; a later one is accepted and
   const later = Math.floor(NOW.getTime() / 1000) + 3;
   const fresh = await gw.open({ ...member('m-stale', 'o-stale'), iat: later, exp: later + 120 });
   expect(fresh.reply.ok).toBe(true);
-  expect(await h.db.revocation.count({ where: { userId: 'm-stale' } })).toBe(0);
 });
 
 test('user.deleted ends the peer, purges attendance and emits meet.user.purged.v1 once on replay', async () => {

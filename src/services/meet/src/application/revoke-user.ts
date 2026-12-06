@@ -17,6 +17,9 @@ export const revokeUser = (
 ): Promise<void> =>
   deps.locks.run(userId, async () => {
     const groupId = scope === 'all' ? null : scope.groupId;
+    if (!(await deps.attendance.isPurged(userId))) {
+      await deps.attendance.revoke(userId, groupId, reason, now);
+    }
     const found = deps.registry.peerOfUser(userId);
     if (found && (!groupId || found.room.state.groupId === groupId)) {
       const { room, peerId } = found;
@@ -30,5 +33,4 @@ export const revokeUser = (
         channel?.close(4403, reason);
       });
     }
-    await deps.attendance.revoke(userId, groupId, reason, now);
   });

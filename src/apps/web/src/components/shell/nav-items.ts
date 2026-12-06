@@ -7,7 +7,5 @@ interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'home' },
   { href: '/assessment', label: 'assessment' },
-  { href: '/support', label: 'support' },
-  { href: '/support/queue', label: 'queue', roles: ['responder', 'admin'] },
-  { href: '/groups/manage', label: 'manageGroups', roles: ['admin', 'facilitator'] },
-];
+  { href: '/groups', label: 'groups' },
+] as const;

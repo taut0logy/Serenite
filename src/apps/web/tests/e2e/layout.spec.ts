@@ -12,7 +12,7 @@ const PUBLIC_PATHS = [
   '/verify-email?verified=1',
   '/verify-email?error=INVALID_TOKEN',
 ];
-const SIGNED_IN_PATHS = ['/account', '/account/private-entries'];
+const SIGNED_IN_PATHS = ['/account', '/account/private-entries', '/groups', '/groups/mine'];
 
 const overflows = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > 320);
 

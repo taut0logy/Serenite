@@ -11,9 +11,7 @@
       "label": "Main navigation",
       "home": "Home",
       "assessment": "Check-in",
-      "support": "Support",
-      "queue": "Queue",
-      "manageGroups": "Manage groups"
+      "groups": "Groups"
     },
     "menu": {
       "open": "Open menu",
@@ -545,281 +543,157 @@
     "barNote": "A longer bar means this came up more in your answers.",
     "neutral": "Thank you for answering. Your answers suggest you may be going through a hard time, so support comes first."
   },
-  "support": {
-    "title": "Support conversation",
-    "resources": "If you need to talk to someone right now",
-    "notEmergency": "This is not an emergency service, and we cannot promise when someone will reply. If you may be in danger, please call one of the services above now.",
-    "visibility": "Members of our support team can read this conversation. It is stored as written, not hidden by your private key.",
-    "conversation": "Your conversation",
-    "loadFailed": "We could not load your conversation.",
-    "empty": {
-      "title": "No conversation yet",
-      "body": "A private one-to-one conversation with our support team opens after a check-in that suggests it could help. There is nothing you need to do right now.",
-      "start": "Go to the check-in"
+  "groups": {
+    "title": "Support groups",
+    "member": "You are a member",
+    "reasons": "Chosen because of: {list}",
+    "view": "View group",
+    "domains": {
+      "depression": "mood",
+      "anxiety": "worry",
+      "trauma": "past difficult experiences",
+      "sleep": "sleep",
+      "social": "connection with others",
+      "selfWorth": "how you see yourself"
     },
-    "settingUp": {
-      "title": "Your conversation is being set up",
-      "body": "This can take a moment. This page checks again by itself, so you can stay here or come back later."
-    },
-    "status": {
-      "member": {
-        "open": "Your conversation is open. A support team member will read it when they are able. You are welcome to write what is on your mind.",
-        "claimed": "{name} from the support team has picked up your conversation.",
-        "closed": "This conversation is closed. You can still read it here. If a later check-in suggests more support, a new one can open."
+    "band": {
+      "names": {
+        "MINIMAL": "doing well",
+        "MILD": "a little strain",
+        "MODERATE": "noticeable strain",
+        "SEVERE": "a lot to carry"
       },
-      "responder": {
-        "open": "Nobody has picked this up yet.",
-        "claimed": "Picked up by {name}.",
-        "closed": "This conversation is closed."
-      }
-    },
-    "messages": {
-      "label": "Messages",
-      "empty": "No messages yet.",
-      "you": "You",
-      "team": "Support team",
-      "former": "Former support team member",
-      "windowFull": "Showing the latest {count} messages."
-    },
-    "composer": {
-      "label": "Your message",
-      "counter": "{count} of {max}",
-      "send": "Send",
-      "sending": "Sending",
-      "retry": "Try sending again",
-      "unsent": "The message you were writing was not kept, for example because you were signed out or left the page. We never save unsent text. Please write it again.",
-      "failure": {
-        "failed": "Your message was not sent. Your text is still here, so you can try again.",
-        "rateLimited": "Messages are coming in quickly. Please wait a minute and try again. Your text is still here.",
-        "closed": "This conversation has been closed, so the message was not sent.",
-        "notHolder": "Only the person who picked this up can reply."
-      }
-    },
-    "claim": {
-      "hint": "Pick this conversation up to reply to it. Only one person can hold it.",
-      "action": "Pick up this conversation",
-      "taken": "Someone else picked this up just now."
-    },
-    "close": {
-      "action": "Close conversation",
-      "title": "Close this conversation?",
-      "body": "The member can read it but cannot write in it any more. A new check-in that suggests more support opens a new one.",
-      "confirm": "Close conversation",
-      "cancel": "Keep it open"
-    },
-    "queue": {
-      "title": "Responder queue",
-      "loadFailed": "We could not load the queue.",
-      "empty": "No conversations are waiting.",
-      "open": "Waiting for someone to pick up",
-      "claimed": "Picked up by {name}",
-      "opened": "Opened {date}",
-      "messages": "{count, plural, one {# message} other {# messages}}",
-      "full": "Showing the first {count} conversations."
-    },
-    "responder": {
-      "title": "Conversation",
-      "back": "Back to the queue",
-      "with": "Conversation with {name}",
-      "loadFailed": "We could not load this conversation.",
-      "readOnly": "Someone else has picked this up. You can read it but not reply."
-    },
-    "notAvailable": {
-      "title": "Not available",
-      "body": "This page is for support team members, or the conversation does not exist.",
-      "back": "Back to support"
-    },
-    "stale": "This page may be out of date. We could not refresh it just now and will keep trying."
-  },
-  "groupAdmin": {
-    "title": "Manage groups",
-    "description": "Create groups, set their schedules and look after their sessions.",
-    "notAvailable": {
-      "title": "This page is not available",
-      "body": "Managing groups is for admins and group facilitators. If you think you should have access, please ask an admin.",
-      "home": "Go to the home page"
-    },
-    "list": {
-      "create": "Create a group",
-      "emptyAdmin": "There are no groups yet. Create the first one.",
-      "emptyFacilitator": "You are not the facilitator of any group yet. An admin can assign you to one.",
-      "loadFailed": "We could not load the groups.",
-      "members": "{count} of {capacity} members",
-      "bandRange": "For people from {min} to {max}",
-      "facilitator": "Facilitator: {name}",
-      "noFacilitator": "No facilitator yet",
-      "next": "Next session: {when}",
-      "noSession": "No session scheduled",
-      "manage": "Manage {name}",
-      "manageLabel": "Manage"
-    },
-    "bands": {
-      "MINIMAL": "Minimal",
-      "MILD": "Mild",
-      "MODERATE": "Moderate",
-      "SEVERE": "Severe"
-    },
-    "weekdays": {
-      "0": "Sunday",
-      "1": "Monday",
-      "2": "Tuesday",
-      "3": "Wednesday",
-      "4": "Thursday",
-      "5": "Friday",
-      "6": "Saturday"
-    },
-    "cadences": {
-      "weekly": "Every week",
-      "biweekly": "Every two weeks",
-      "monthly": "Every month"
-    },
-    "validation": {
-      "required": "Please fill this in.",
-      "number": "Enter a number.",
-      "nameRequired": "Give the group a name.",
-      "nameLong": "Use 80 characters or fewer.",
-      "descriptionLong": "Use 500 characters or fewer.",
-      "tagLong": "Each tag can be up to 24 characters.",
-      "tagsMany": "Use at most 5 tags.",
-      "seedRange": "Use a number from -4 to 4.",
-      "capacityRange": "Capacity is a whole number from 3 to 12.",
-      "bandOrder": "The highest level cannot be below the lowest.",
-      "weekdayRequired": "Choose a day of the week.",
-      "dayOfMonthRequired": "Enter a day of the month from 1 to 31.",
-      "timeInvalid": "Enter a time such as 18:30.",
-      "durationRange": "Use a whole number from 30 to 180 minutes.",
-      "timezoneInvalid": "Enter a time zone such as Asia/Dhaka.",
-      "dateInvalid": "Choose a date."
-    },
-    "problems": {
-      "group_not_found": "This group no longer exists or has been archived.",
-      "group_version_conflict": "Someone else changed this group. Please reload it.",
-      "group_capacity_below_members": "The group already has more members than this. Choose a larger capacity.",
-      "group_not_a_facilitator": "That person does not have the facilitator role. Choose someone from the list.",
-      "group_invalid_schedule": "This schedule is not valid. Please check the day, time, zone and start date.",
-      "group_facilitator_required": "Groups for this level need a facilitator.",
-      "occurrence_not_found": "That session no longer exists.",
-      "occurrence_cancelled": "That session is already cancelled.",
-      "occurrence_past": "That session has already started, so it cannot be changed. We refreshed the list.",
-      "occurrence_overlap": "That time overlaps another session.",
-      "request_invalid": "Please check the values. The lowest level cannot be above the highest, and capacity is 3 to 12.",
-      "auth_forbidden": "You are not allowed to do that."
-    },
-    "confirm": {
-      "back": "Go back"
-    },
-    "form": {
-      "createTitle": "Create a group",
-      "name": "Name",
-      "description": "Description",
-      "tags": "Tags",
-      "tagsHint": "Up to 5 tags, separated by commas.",
-      "minBand": "Lowest level",
-      "maxBand": "Highest level",
-      "bandHint": "People whose latest check-in falls in this range can join. Groups that reach moderate or above need a facilitator.",
-      "capacity": "Capacity (3 to 12)",
-      "create": "Create group",
-      "save": "Save changes",
-      "saved": "Group saved.",
-      "seed": {
-        "title": "Who the group suits",
-        "explain": "Six numbers describe who the group suits best, one for each area. 0 is typical. A higher number suits people who find that area harder. Use a value from {min} to {max}.",
-        "replace": "Enter new numbers (the current ones are not shown)"
-      }
-    },
-    "facilitator": {
-      "title": "Facilitator",
-      "description": "The person who leads this group's sessions.",
-      "current": "Current facilitator: {name}",
-      "none": "No facilitator assigned.",
-      "loadFailed": "We could not load the facilitators.",
-      "empty": "No one has the facilitator role yet. Roles are granted by an admin through the auth admin API.",
-      "label": "Facilitator",
-      "choose": "Choose a person",
-      "unassign": "No facilitator",
-      "save": "Assign",
-      "saved": "Facilitator updated."
+      "same": "For people who are feeling: {band}",
+      "range": "For people anywhere from \"{from}\" to \"{to}\""
     },
     "schedule": {
-      "title": "Schedule",
-      "description": "When the group meets. Saving replaces the upcoming sessions.",
-      "fromDescription": "Changing the schedule from the session on {when} onwards.",
-      "whole": "Change the whole schedule instead",
-      "cadence": "How often",
-      "weekday": "Day of the week",
-      "chooseDay": "Choose a day",
-      "dayOfMonth": "Day of the month",
-      "time": "Start time ({timezone})",
-      "duration": "Length in minutes (30 to 180)",
-      "timezone": "Time zone",
-      "timezoneHint": "The group's own zone, for example Asia/Dhaka. Members see sessions in their own time.",
-      "anchor": "First possible date",
-      "anchorHint": "Sessions start on or after this date. For every two weeks, it also sets which weeks count.",
-      "save": "Save schedule",
-      "saved": "Schedule saved.",
-      "end": "End the series"
-    },
-    "scope": {
-      "following": {
-        "saveTitle": "Change this and later sessions?",
-        "endTitle": "End the series from this session?",
-        "body": "The new schedule starts at this session and applies to every later one. Earlier sessions stay as they are."
+      "none": "No sessions are scheduled yet.",
+      "cadence": {
+        "weekly": "Meets every week, about {minutes, number} minutes.",
+        "biweekly": "Meets every two weeks, about {minutes, number} minutes.",
+        "monthly": "Meets once a month, about {minutes, number} minutes."
       },
-      "all": {
-        "saveTitle": "Change all upcoming sessions?",
-        "endTitle": "End the series?",
-        "body": "The new schedule replaces every upcoming session of this group."
-      },
-      "replaced": "Sessions you moved or cancelled one by one in that range are replaced too.",
-      "started": "Sessions that have already started are never changed.",
-      "saveConfirm": "Replace sessions",
-      "endConfirm": "End series"
+      "next": "Next session: {when}",
+      "groupTime": "At the group's own time: {time}",
+      "noNext": "The next session is not set yet."
     },
-    "occurrences": {
-      "title": "Upcoming sessions",
-      "description": "Times are shown in {timezone}.",
-      "loadFailed": "We could not load the sessions.",
-      "empty": "No upcoming sessions. Set a schedule to create them.",
-      "cancelled": "Cancelled",
-      "more": "Show more sessions",
-      "move": "Move",
-      "cancel": "Cancel session",
-      "follow": "Change from here"
+    "facts": {
+      "members": "{count, number} of {capacity, number} places taken",
+      "facilitator": "Led by {name}",
+      "noFacilitator": "Waiting for a facilitator"
     },
-    "move": {
-      "title": "Move this session",
-      "body": "Choose the new date and time in {timezone}. The length stays the same.",
-      "date": "Date",
-      "time": "Time",
-      "required": "Choose a date and a time.",
-      "future": "Choose a time in the future.",
-      "confirm": "Move session"
+    "paused": {
+      "title": "Group sessions are paused for you",
+      "body": "We are pausing group sessions for now so that you can get support first. This is not a punishment, and you can come back to groups later.",
+      "support": "Go to support"
     },
-    "cancel": {
-      "title": "Cancel this session?",
-      "body": "The session is marked as cancelled. Other sessions are not affected.",
-      "confirm": "Cancel session"
+    "checkin": {
+      "title": "Take the check-in first",
+      "body": "A short check-in helps us suggest groups that fit how you are feeling. You need to finish it before you can join a group.",
+      "start": "Start the check-in"
     },
-    "archive": {
-      "button": "Archive this group",
-      "title": "Archive {name}?",
-      "members": "{count, plural, one {# member is} other {# members are}} removed from the group.",
-      "sessions": "All future sessions are cancelled.",
-      "final": "The group disappears from the list and cannot be restored.",
-      "confirm": "Archive group"
+    "problems": {
+      "full": "This group is full right now. You could look at other groups.",
+      "limit": "You are already in the most groups you can join. Leave one first if you would like to join another.",
+      "band": "This group is made for people feeling differently from you right now. The recommended groups may suit you better.",
+      "facilitator": "This group needs a facilitator before it can welcome new members. Please check back soon.",
+      "assessment": "Please take the check-in before joining a group.",
+      "risk": "Group sessions are paused for you right now.",
+      "unavailable": "We could not check whether you can join just now. Please try again in a moment.",
+      "member": "You are already a member of this group.",
+      "notFound": "We could not find this group.",
+      "notMember": "You are not a member of this group any more.",
+      "suggestionGone": "This suggestion is no longer available.",
+      "generic": "Something went wrong. Please try again."
     },
-    "conflict": {
-      "title": "This group changed",
-      "body": "Someone saved this group while you were editing. We will load the latest version and keep what you typed, so you can check it and save again.",
-      "reload": "Load the latest version"
+    "actions": {
+      "browse": "Browse groups",
+      "recommendations": "See recommended groups",
+      "mine": "Go to my groups",
+      "retry": "Try again"
     },
-    "editor": {
-      "title": "Manage a group",
+    "dialog": {
+      "cancel": "Cancel"
+    },
+    "join": {
+      "button": "Join this group",
+      "title": "Join {name}?",
+      "description": "Here is what to expect.",
+      "confirm": "Join group",
+      "joining": "Joining",
+      "leaveAnyTime": "You can leave any time.",
+      "lost": "We could not tell if that worked. Try again. You will not be added twice."
+    },
+    "leave": {
+      "button": "Leave group",
+      "title": "Leave {name}?",
+      "description": "Your seat may be taken by someone else, and you might not be able to get it back.",
+      "confirm": "Leave group",
+      "leaving": "Leaving",
+      "failed": "We could not remove you, so you are still a member. Please try again."
+    },
+    "accept": {
+      "title": "Move to {name}?",
+      "description": "You will join this group. You can keep your current group too.",
+      "confirm": "Join this group",
+      "joining": "Joining",
+      "alsoLeave": "Also leave {name}",
+      "lost": "We could not tell if that worked. Try again. You will not be added twice."
+    },
+    "browse": {
+      "title": "All groups",
+      "loadFailed": "We could not load the groups.",
+      "empty": "There are no groups yet. Please check back soon.",
+      "moreFailed": "We could not load more. The groups above are still shown.",
+      "loading": "Loading",
+      "more": "Show more groups"
+    },
+    "recommended": {
+      "title": "Groups that may suit you",
+      "loadFailed": "We could not load your recommendations.",
+      "limit": "You are already in as many groups as you can join. Your groups are on the next page.",
+      "empty": "We have no recommendations for you right now. You can look through all the groups below.",
+      "intro": "These are chosen from how you have been feeling. Each one says what it is based on."
+    },
+    "notFound": {
+      "title": "We could not find this group",
+      "body": "It may have been closed, or the link may be wrong."
+    },
+    "detail": {
+      "title": "Group",
       "loadFailed": "We could not load this group.",
-      "summary": "{count} of {capacity} members",
-      "back": "All groups",
-      "details": "Details",
-      "archiveTitle": "Archive"
+      "isMember": "You are a member of this group."
+    },
+    "mine": {
+      "title": "My groups",
+      "loadFailed": "We could not load your groups.",
+      "facilitator": "You facilitate this group",
+      "overlap": "This group meets at the same time as: {names}. You may not be able to attend both.",
+      "open": "Open group",
+      "leave": "Leave group",
+      "empty": {
+        "title": "You are not in a group yet",
+        "body": "Groups are a place to talk with people who understand. We can suggest some that fit you."
+      }
+    },
+    "suggestion": {
+      "title": "A group that may fit you better",
+      "trigger": {
+        "assessment": "Since your latest check-in, other groups may suit you better than {name}.",
+        "group_small": "{name} is small right now, so these groups may give you more company.",
+        "facilitator_missing": "{name} has no facilitator at the moment, so you may prefer one of these."
+      },
+      "accept": "Choose this group",
+      "dismiss": "Not now",
+      "dismissTitle": "Dismiss this suggestion?",
+      "dismissBody": "You will stay in your current group, and we will not suggest a move for a while.",
+      "dismissConfirm": "Dismiss",
+      "dismissFailed": "We could not dismiss the suggestion, so it is still here. Please try again."
+    },
+    "account": {
+      "title": "Support groups",
+      "description": "Your groups and their next sessions.",
+      "open": "My groups"
     }
   }
 }

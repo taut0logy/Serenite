@@ -55,6 +55,7 @@ test('R5 an escalated result shows resources', async ({ page }) => {
   await page.goto(RESULTS);
   await expect(page.getByRole('heading', { name: 'Support is available right now' })).toBeVisible();
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open the conversation' })).toBeVisible();
   await expect(page.getByText('Doing well')).toHaveCount(0);
   const notice = await page
     .getByRole('heading', { name: 'Support is available right now' })

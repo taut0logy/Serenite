@@ -1,4 +1,6 @@
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
 import { CrisisResources } from './crisis-resources';
 
 export function RiskSupportNotice() {
@@ -10,6 +12,10 @@ export function RiskSupportNotice() {
       </h2>
       <p>{t('body')}</p>
       <CrisisResources />
+      <p>{t('oneToOne')}</p>
+      <Button asChild size="lg" className="justify-self-start">
+        <Link href="/support?setup=1">{t('oneToOneLink')}</Link>
+      </Button>
     </section>
   );
 }

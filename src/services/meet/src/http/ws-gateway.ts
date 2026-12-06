@@ -143,21 +143,18 @@ function handleSocket(
     if (socket.readyState === socket.OPEN) socket.close(code, reason);
   };
 
+  if (pre.n >= (opts.maxPreAuth ?? MAX_PRE_AUTH)) return socket.terminate();
+  pre.n++;
   let counted = true;
   const authed = () => {
     if (counted) pre.n--;
     counted = false;
     clearTimeout(authTimer);
   };
-  const authTimer = setTimeout(
-    () => closeWith(MEET_CLOSE.unauthorized, 'meet.unavailable'),
-    opts.authDeadlineMs ?? AUTH_DEADLINE_MS,
-  );
+  const authTimer = setTimeout(() => socket.terminate(), opts.authDeadlineMs ?? AUTH_DEADLINE_MS);
   authTimer.unref();
-  if (++pre.n > (opts.maxPreAuth ?? MAX_PRE_AUTH))
-    closeWith(MEET_CLOSE.rateLimited, 'meet.rate_limited');
   const helloTimer = setTimeout(() => {
-    if (!helloSeen) closeWith(MEET_CLOSE.protocol, 'meet.validation');
+    if (!helloSeen) socket.terminate();
   }, opts.helloTimeoutMs ?? MEET_LIMITS.helloTimeoutMs);
   const pingTimer = setInterval(() => {
     if (Date.now() - seenAt > (opts.silentMs ?? 45_000)) return socket.terminate();
@@ -197,7 +194,10 @@ function handleSocket(
         'signaling request failed',
       );
       reject(req.id, code);
-      if (req.method === 'hello') closeWith(CLOSE_FOR[code] ?? MEET_CLOSE.protocol, code);
+      if (req.method === 'hello') {
+        authed();
+        closeWith(CLOSE_FOR[code] ?? MEET_CLOSE.protocol, code);
+      }
     }
   };
 

@@ -109,9 +109,9 @@ describe('signaling gateway', () => {
     expect(await c.closed).toMatchObject({ code: 4401 });
   });
 
-  test('no hello within the timeout closes 4400; malformed frames answer meet.validation; a 70 KiB frame closes the socket', async () => {
+  test('no hello within the timeout drops the socket; malformed frames answer meet.validation; a 70 KiB frame closes the socket', async () => {
     const idle = await gw.connect();
-    expect(await idle.closed).toMatchObject({ code: 4400 });
+    expect(await idle.closed).toMatchObject({ code: 1006 });
     const c = await gw.connect();
     c.sendRaw('not json');
     await expect.poll(() => c.inbox.length).toBe(1);
@@ -235,7 +235,7 @@ describe('signaling gateway', () => {
 });
 
 describe('pre-auth limits', () => {
-  test('a hello that never finishes authenticating is closed 4401 at the deadline', async () => {
+  test('a hello that never finishes authenticating is dropped at the deadline', async () => {
     const slow = await gateway(
       new FakeSfu(),
       { helloTimeoutMs: 10_000, authDeadlineMs: 150 },
@@ -244,7 +244,7 @@ describe('pre-auth limits', () => {
     const c = await slow.connect();
     void c.request('hello', { joinToken: 'x' });
     const t0 = Date.now();
-    expect(await c.closed).toMatchObject({ code: 4401 });
+    expect(await c.closed).toMatchObject({ code: 1006 });
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 
@@ -254,11 +254,16 @@ describe('pre-auth limits', () => {
     expect(await c.closed).toMatchObject({ code: 4429 });
   });
 
-  test('sockets beyond the pre-auth cap are refused', async () => {
+  test('sockets beyond the pre-auth cap are dropped without holding a slot', async () => {
     const tiny = await gateway(new FakeSfu(), { helloTimeoutMs: 10_000, maxPreAuth: 1 });
-    await tiny.connect();
-    const second = await tiny.connect();
-    expect(await second.closed).toMatchObject({ code: 4429 });
+    const first = await tiny.connect();
+    for (let i = 0; i < 3; i++)
+      expect(await (await tiny.connect()).closed).toMatchObject({ code: 1006 });
+    first.socket.close();
+    await first.closed;
+    const next = await tiny.connect();
+    void next.request('hello', { joinToken: 'x' });
+    expect((await next.closed).code).not.toBe(1006);
   });
 });
 

@@ -1,8 +1,10 @@
 import createClient, { type Client } from 'openapi-fetch';
 import type { paths as AuthPaths } from './generated/auth.js';
 import type { paths as ProfilePaths } from './generated/profile.js';
+import type { paths as GroupsPaths } from './generated/groups.js';
+import type { paths as MatcherPaths } from './generated/matcher.js';
 
-export type { AuthPaths, ProfilePaths, AuthPaths as paths };
+export type { AuthPaths, ProfilePaths, GroupsPaths, MatcherPaths, AuthPaths as paths };
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -13,6 +15,8 @@ export interface ApiClientOptions {
 export function createApiClient(opts: ApiClientOptions): {
   auth: Client<AuthPaths>;
   profile: Client<ProfilePaths>;
+  groups: Client<GroupsPaths>;
+  matcher: Client<MatcherPaths>;
 } {
   const { token } = opts;
   const make = <P extends object>(): Client<P> => {
@@ -31,5 +35,10 @@ export function createApiClient(opts: ApiClientOptions): {
     }
     return client;
   };
-  return { auth: make<AuthPaths>(), profile: make<ProfilePaths>() };
+  return {
+    auth: make<AuthPaths>(),
+    profile: make<ProfilePaths>(),
+    groups: make<GroupsPaths>(),
+    matcher: make<MatcherPaths>(),
+  };
 }

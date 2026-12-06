@@ -9,6 +9,14 @@ http:
       rule: Path(`/v1/profile`) || PathPrefix(`/v1/profile/`)
       entryPoints: [web]
       service: profile
+    groups:
+      rule: Path(`/v1/groups`) || PathPrefix(`/v1/groups/`)
+      entryPoints: [web]
+      service: groups
+    recommendations:
+      rule: Path(`/v1/recommendations`) || PathPrefix(`/v1/recommendations/`)
+      entryPoints: [web]
+      service: matcher
     web:
       rule: PathPrefix(`/`)
       entryPoints: [web]
@@ -22,6 +30,14 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4030
+    groups:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4040
+    matcher:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4050
     web:
       loadBalancer:
         servers:

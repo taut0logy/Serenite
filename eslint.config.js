@@ -25,6 +25,7 @@ export default tseslint.config(
       '**/node_modules/',
       '**/.next/',
       '**/next-env.d.ts',
+      'src/packages/api-client/src/generated/',
     ],
   },
   {

@@ -65,6 +65,16 @@ services:
     image: ghcr.io/taut0logy/serenite-profile:${TAG}
     env_file: .env.profile
 
+  migrate-groups:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-groups:${TAG}
+    env_file: .env.groups
+
+  migrate-matcher:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-matcher:${TAG}
+    env_file: .env.matcher
+
   auth:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-auth:${TAG}
@@ -113,6 +123,38 @@ services:
       interval: 5s
       retries: 20
 
+  groups:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-groups:${TAG}
+    env_file: .env.groups
+    depends_on:
+      <<: *ready
+      migrate-groups: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4041/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
+  matcher:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-matcher:${TAG}
+    env_file: .env.matcher
+    depends_on:
+      <<: *ready
+      migrate-matcher: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4051/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
   web:
     image: ghcr.io/taut0logy/serenite-web:${TAG}
     restart: unless-stopped
@@ -132,6 +174,8 @@ services:
     depends_on:
       auth: { condition: service_healthy }
       profile: { condition: service_healthy }
+      groups: { condition: service_healthy }
+      matcher: { condition: service_healthy }
       web: { condition: service_healthy }
 
   mailpit:

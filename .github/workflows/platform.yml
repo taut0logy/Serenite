@@ -58,8 +58,10 @@ jobs:
         run: |
           pnpm --filter @serenite/auth openapi
           pnpm --filter @serenite/profile openapi
+          pnpm --filter @serenite/groups openapi
+          pnpm --filter @serenite/matcher openapi
           pnpm --filter @serenite/api-client generate
-          git diff --exit-code src/services/auth/openapi.json src/services/profile/openapi.json src/packages/api-client/src/generated
+          git diff --exit-code src/services/auth/openapi.json src/services/profile/openapi.json src/services/groups/openapi.json src/services/matcher/openapi.json src/packages/api-client/src/generated
       - run: cp infra/compose/.env.dev.example infra/compose/.env.dev
       - run: $COMPOSE up -d --wait postgres nats mailpit
       - name: wait for nats
@@ -118,6 +120,28 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=groups
+            INTERNAL_PORT=4041
+          tags: ghcr.io/taut0logy/serenite-groups:ci
+          load: true
+          cache-from: type=gha,scope=groups
+          cache-to: type=gha,scope=groups,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=matcher
+            INTERNAL_PORT=4051
+          tags: ghcr.io/taut0logy/serenite-matcher:ci
+          load: true
+          cache-from: type=gha,scope=matcher
+          cache-to: type=gha,scope=matcher,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
           file: infra/docker/web.Dockerfile
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
@@ -162,6 +186,8 @@ jobs:
           - { name: auth, file: service, port: 4011 }
           - { name: notify, file: service, port: 4021 }
           - { name: profile, file: service, port: 4031 }
+          - { name: groups, file: service, port: 4041 }
+          - { name: matcher, file: service, port: 4051 }
           - { name: web, file: web, port: 3000 }
     steps:
       - uses: actions/checkout@v4
@@ -207,7 +233,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
-          for name in auth notify profile web; do
+          for name in auth notify profile groups matcher web; do
             image=ghcr.io/taut0logy/serenite-$name
             docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
           done

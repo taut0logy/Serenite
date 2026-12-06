@@ -32,7 +32,12 @@
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": ["ok", "no_assessment", "paused", "limit_reached"]
+                      "enum": [
+                        "ok",
+                        "no_assessment",
+                        "paused",
+                        "limit_reached"
+                      ]
                     },
                     "items": {
                       "type": "array",
@@ -62,12 +67,19 @@
                             }
                           }
                         },
-                        "required": ["groupId", "score", "reasons"],
+                        "required": [
+                          "groupId",
+                          "score",
+                          "reasons"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["status", "items"],
+                  "required": [
+                    "status",
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -101,7 +113,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }

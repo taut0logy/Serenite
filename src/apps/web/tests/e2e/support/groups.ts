@@ -1,0 +1,81 @@
+import type { Page } from '@playwright/test';
+import { query, sql } from './db';
+
+export const groupsDb = (statement: string) => query('groups', statement);
+export const matcherDb = (statement: string) => query('matcher', statement);
+
+const userId = (email: string) => query('auth', `select id from "user" where email = '${email}'`);
+
+// Bootstrap only: the first admin has no one to grant the role.
+export const makeAdmin = (email: string) =>
+  sql('auth', `update "user" set role = 'admin' where email = '${email}'`);
+
+export const bearer = async (page: Page): Promise<string> => {
+  const res = await page.request.get('/v1/auth/token');
+  return ((await res.json()) as { token: string }).token;
+};
+
+const authed = async (page: Page) => ({ authorization: `Bearer ${await bearer(page)}` });
+
+// Through auth's admin API so roles.changed reaches groups.
+export const grantRole = async (
+  adminPage: Page,
+  email: string,
+  role: 'facilitator' | 'responder',
+) => {
+  const res = await adminPage.request.post('/v1/auth/admin/set-role', {
+    data: { userId: userId(email), role },
+  });
+  if (!res.ok()) throw new Error(`set-role ${res.status()}`);
+};
+
+export const createGroup = async (adminPage: Page, body: object) => {
+  const res = await adminPage.request.post('/v1/groups', {
+    headers: await authed(adminPage),
+    data: body,
+  });
+  if (!res.ok()) throw new Error(`create group ${res.status()}`);
+  return (await res.json()) as { id: string };
+};
+
+export const setSchedule = async (
+  adminPage: Page,
+  groupId: string,
+  schedule: object | null,
+  from = 'now',
+) => {
+  const res = await adminPage.request.put(`/v1/groups/${groupId}/schedule`, {
+    headers: await authed(adminPage),
+    data: { schedule, from },
+  });
+  if (!res.ok()) throw new Error(`set schedule ${res.status()}`);
+};
+
+// Edits the user's latest assessment row, which the eligibility snapshot reads.
+export const setLatestEligibility = (
+  email: string,
+  {
+    band,
+    escalated = false,
+  }: { band: 'MINIMAL' | 'MILD' | 'MODERATE' | 'SEVERE'; escalated?: boolean },
+) =>
+  sql(
+    'profile',
+    `update assessment set overall_severity = '${band}', risk_escalated = ${escalated}
+     where user_id = '${userId(email)}'
+       and seq = (select max(seq) from assessment where user_id = '${userId(email)}')`,
+  );
+
+export const insertSuggestion = (
+  email: string,
+  currentGroupId: string,
+  alternatives: object[] = [],
+  trigger = 'assessment',
+  domains: string[] = [],
+) =>
+  sql(
+    'groups',
+    `insert into rematch_suggestion (id, user_id, current_group_id, trigger, alternatives, domains, status, created_at)
+     values (gen_random_uuid(), '${userId(email)}', '${currentGroupId}', '${trigger}',
+       '${JSON.stringify(alternatives)}', '${JSON.stringify(domains)}', 'pending', now())`,
+  );

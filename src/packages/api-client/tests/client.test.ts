@@ -58,3 +58,14 @@ test('profile client is typed from the profile document', async () => {
   expectTypeOf(data!).toHaveProperty('hasAssessment');
   expect(data).toEqual({ hasAssessment: false });
 });
+
+test('groups and matcher clients are typed from their documents', async () => {
+  const api = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: () => Promise.resolve(Response.json({ status: 'ready', memberships: [] })),
+  });
+  const { data } = await api.matcher.GET('/v1/recommendations');
+  expectTypeOf(data!).toHaveProperty('status');
+  const g = await api.groups.GET('/v1/groups/me');
+  expectTypeOf(g.data!).toHaveProperty('memberships');
+});

@@ -19,6 +19,11 @@ const status: Record<GroupErrorCode, number> = {
   'eligibility.risk_escalated': 403,
   'eligibility.assessment_required': 403,
   'eligibility.unavailable': 503,
+  'support.not_found': 404,
+  'support.already_claimed': 409,
+  'support.not_holder': 403,
+  'support.closed': 409,
+  'support.rate_limited': 429,
   'auth.forbidden': 403,
   'request.invalid': 400,
 };

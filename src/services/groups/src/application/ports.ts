@@ -31,6 +31,11 @@ export type GroupErrorCode =
   | 'eligibility.risk_escalated'
   | 'eligibility.assessment_required'
   | 'eligibility.unavailable'
+  | 'support.not_found'
+  | 'support.already_claimed'
+  | 'support.not_holder'
+  | 'support.closed'
+  | 'support.rate_limited'
   | 'auth.forbidden'
   | 'request.invalid';
 
@@ -258,4 +263,70 @@ export interface JoinTokenDeps extends JoinDeps {
     userId: string,
     fn: (log: JoinTokenLog & ParticipationSource) => Promise<T>,
   ): Promise<T>;
+}
+
+export interface SupportThread {
+  id: string;
+  memberId: string;
+  status: 'open' | 'claimed' | 'closed';
+  claimedBy: string | null;
+  assessmentId: string;
+  openedAt: Date;
+  claimedAt: Date | null;
+  closedAt: Date | null;
+}
+
+export interface SupportMessageRow {
+  id: string;
+  senderId: string | null;
+  text: string;
+  createdAt: Date;
+}
+
+export interface QueuedThread extends SupportThread {
+  messageCount: number;
+  lastMessageAt: Date | null;
+}
+
+// Writes lock the acting user, then the thread row, and enqueue the events built from the locked row.
+export interface SupportStore {
+  // Creates the thread, or reopens a closed one for a newer escalation; a purged user gets nothing.
+  open(
+    req: { id: string; memberId: string; assessmentId: string; at: Date },
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<void>;
+  get(id: string): Promise<SupportThread | null>;
+  byMember(memberId: string): Promise<SupportThread | null>;
+  // Open threads first, then claimed, oldest first.
+  queue(limit: number): Promise<QueuedThread[]>;
+  // The latest 200 oldest first, or those after the given message when it is in the thread.
+  messages(threadId: string, after?: string): Promise<SupportMessageRow[]>;
+  lastResponderMessageAt(thread: SupportThread): Promise<Date | null>;
+  // Only an open thread can be claimed: support.already_claimed otherwise.
+  claim(
+    id: string,
+    responderId: string,
+    now: Date,
+    events: (thread: SupportThread) => PendingEvent[],
+  ): Promise<SupportThread>;
+  close(id: string, holderId: string, now: Date): Promise<SupportThread>;
+  // `decide` sees the locked thread and may refuse; throws support.rate_limited past the sender's cap.
+  post(
+    req: {
+      id: string;
+      threadId: string;
+      senderId: string;
+      text: string;
+      now: Date;
+      decide: (thread: SupportThread) => void;
+    },
+    events: (thread: SupportThread, message: SupportMessageRow) => PendingEvent[],
+  ): Promise<SupportMessageRow>;
+}
+
+export interface SupportDeps {
+  support: SupportStore;
+  directory: UserDirectory;
+  clock: Clock;
+  newId: () => string;
 }

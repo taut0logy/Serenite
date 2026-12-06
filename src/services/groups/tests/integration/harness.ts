@@ -15,6 +15,7 @@ import {
   buildEnvelope,
   OccurrencesTick,
   newEventId,
+  RiskEscalated,
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
@@ -33,7 +34,7 @@ import {
 } from '@serenite/service-kit';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pg from 'pg';
-import type { JoinTokenDeps } from '../../src/application/ports.js';
+import type { JoinTokenDeps, SupportDeps } from '../../src/application/ports.js';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
 import { startAuthConsumers } from '../../src/infrastructure/auth-consumers.js';
@@ -43,6 +44,8 @@ import { createTokenSigner } from '../../src/infrastructure/jose-token-signer.js
 import { createMembershipStore } from '../../src/infrastructure/prisma-membership-store.js';
 import { createOccurrenceStore } from '../../src/infrastructure/prisma-occurrence-store.js';
 import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
+import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
+import { startRiskConsumer } from '../../src/infrastructure/risk-consumer.js';
 import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
 import { createTokenIssuing } from '../../src/infrastructure/token-log-participation.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
@@ -106,7 +109,13 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   );
   const db = createPrisma(dbUrl);
   await ensureKitSchema(db);
-  const log = createLogger({ service: 'groups', level: 'warn' });
+  // Captured so a test can prove what never reaches a log line.
+  const logs: string[] = [];
+  const log = createLogger({
+    service: 'groups',
+    level: 'info',
+    destination: { write: (line: string) => void logs.push(line) },
+  });
 
   const nc = await connectNats({
     servers: env('NATS_URL'),
@@ -150,6 +159,12 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     clock,
     newId: newEventId,
   };
+  const supportDeps: SupportDeps = {
+    support: createSupportStore(db),
+    directory: deps.directory,
+    clock,
+    newId: newEventId,
+  };
   const app = await createService({
     name: 'groups',
     publicPort: 0,
@@ -158,7 +173,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     sensitiveRoutes: ['/v1/groups/support'],
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
-  registerHttp(app.public, { groups: deps, tokens: deps, sql: db });
+  registerHttp(app.public, { groups: deps, tokens: deps, support: supportDeps, sql: db });
   registerInternalRoutes(app.internal, signing.publicJwk);
   await app.start();
   const port = (s: typeof app.public) => (s.server.address() as AddressInfo).port;
@@ -212,7 +227,26 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     durable,
   });
 
+  const riskPolicy = SERVICE_POLICY.groups.consume.find((c) => c.filter === RiskEscalated.type)!;
+  const riskDurable = durable(riskPolicy.durable);
+  await jsm.consumers.delete(riskPolicy.stream, riskDurable).catch(() => false);
+  await jsm.consumers.add(riskPolicy.stream, {
+    durable_name: riskDurable,
+    ack_policy: AckPolicy.Explicit,
+    filter_subject: riskPolicy.filter,
+    deliver_policy: DeliverPolicy.New,
+  });
+  made.push([riskPolicy.stream, riskDurable]);
+  const risks = await startRiskConsumer({
+    js: jetstream(admin),
+    db,
+    log,
+    deps: () => supportDeps,
+    durable,
+  });
+
   const authSeqs: number[] = [];
+  const riskSeqs: number[] = [];
   const tickSeqs: number[] = [];
   const publish = async <T>(
     def: EventDef<T>,
@@ -225,6 +259,18 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
       msgID: randomUUID(),
     });
     authSeqs.push(ack.seq);
+    return envelope;
+  };
+  const escalate = async (userId: string, escalatedAt = new Date().toISOString()) => {
+    const envelope = buildEnvelope(RiskEscalated, {
+      subject: userId,
+      aggregateVersion: Date.now(),
+      data: { userId, assessmentId: randomUUID(), reason: 'direct', escalatedAt },
+    });
+    const ack = await jetstream(admin).publish(RiskEscalated.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    riskSeqs.push(ack.seq);
     return envelope;
   };
   const tick = async (): Promise<void> => {
@@ -285,7 +331,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     db.$queryRawUnsafe<
       Array<{ type: string; subject: string; version: number; data: Record<string, unknown> }>
     >(
-      `select type, subject, (envelope->>'aggregateVersion')::int as version, envelope->'data' as data
+      `select type, subject, (envelope->>'aggregateVersion')::float8 as version, envelope->'data' as data
        from kit.outbox_event where subject = $1 order by created_at, id`,
       subject,
     );
@@ -294,6 +340,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
 
   async function stop(): Promise<void> {
+    await risks.stop();
     await ticks.stop();
     if (consumers) await consumers.stop();
     await relay.stop();
@@ -303,6 +350,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     await db.$disconnect();
     for (const [stream, d] of made) await jsm.consumers.delete(stream, d);
     for (const seq of authSeqs) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
+    for (const seq of riskSeqs) await jsm.streams.deleteMessage('PROFILE', seq).catch(() => false);
     for (const seq of tickSeqs)
       await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
     for (const [stream, seq] of published) {
@@ -319,7 +367,9 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     deps,
     profile,
     setNow: (at: Date | null) => void (frozen = at),
+    logs,
     tick,
+    escalate,
     call,
     admin$,
     register,

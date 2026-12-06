@@ -1,0 +1,73 @@
+import { displayName } from '../domain/display-name.js';
+import { GroupError, type Actor, type SupportDeps, type SupportThread } from './ports.js';
+
+export interface ThreadView {
+  id: string;
+  status: SupportThread['status'];
+  openedAt: string;
+  claimedAt: string | null;
+  closedAt: string | null;
+  memberName: string;
+  responderName: string | null;
+  lastResponderMessageAt: string | null;
+  messages: Array<{
+    id: string;
+    text: string;
+    sentAt: string;
+    from: 'member' | 'responder' | 'former';
+    mine: boolean;
+  }>;
+}
+
+export const isStaff = (actor: Actor): boolean =>
+  actor.roles.includes('responder') || actor.roles.includes('admin');
+
+export const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
+
+export const nameOf = async (deps: SupportDeps, userId: string | null): Promise<string | null> =>
+  userId === null ? null : displayName(await deps.directory.name(userId));
+
+// The member and staff see a thread; to anyone else it does not exist.
+export async function readable(
+  deps: SupportDeps,
+  actor: Actor,
+  id: string,
+): Promise<SupportThread> {
+  const thread = await deps.support.get(id);
+  if (!thread || (thread.memberId !== actor.userId && !isStaff(actor))) {
+    throw new GroupError('support.not_found');
+  }
+  return thread;
+}
+
+export async function toView(
+  deps: SupportDeps,
+  viewerId: string,
+  thread: SupportThread,
+  after?: string,
+): Promise<ThreadView> {
+  const [messages, memberName, responderName, lastResponderMessageAt] = await Promise.all([
+    deps.support.messages(thread.id, after),
+    nameOf(deps, thread.memberId),
+    nameOf(deps, thread.claimedBy),
+    deps.support.lastResponderMessageAt(thread),
+  ]);
+  return {
+    id: thread.id,
+    status: thread.status,
+    openedAt: thread.openedAt.toISOString(),
+    claimedAt: iso(thread.claimedAt),
+    closedAt: iso(thread.closedAt),
+    memberName: memberName!,
+    responderName,
+    lastResponderMessageAt: iso(lastResponderMessageAt),
+    messages: messages.map((m) => ({
+      id: m.id,
+      text: m.text,
+      sentAt: m.createdAt.toISOString(),
+      from:
+        m.senderId === null ? 'former' : m.senderId === thread.memberId ? 'member' : 'responder',
+      mine: m.senderId === viewerId,
+    })),
+  };
+}

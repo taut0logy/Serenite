@@ -19,11 +19,13 @@ import { registerHttp } from './http/app.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
 import { startAuthConsumers } from './infrastructure/auth-consumers.js';
 import { createPrisma, type Db, type Tx } from './infrastructure/prisma.js';
-import type { JoinTokenDeps } from './application/ports.js';
+import type { JoinTokenDeps, SupportDeps } from './application/ports.js';
 import { createGroupStore } from './infrastructure/prisma-group-store.js';
 import { createTokenSigner } from './infrastructure/jose-token-signer.js';
 import { createMembershipStore } from './infrastructure/prisma-membership-store.js';
 import { createEligibilityClient } from './infrastructure/profile-eligibility-client.js';
+import { createSupportStore } from './infrastructure/prisma-support-store.js';
+import { startRiskConsumer } from './infrastructure/risk-consumer.js';
 import { createOccurrenceStore } from './infrastructure/prisma-occurrence-store.js';
 import { startTickConsumer } from './infrastructure/tick-consumer.js';
 import { createTokenIssuing } from './infrastructure/token-log-participation.js';
@@ -74,7 +76,18 @@ const groupDeps = (tx: Db | Tx = db): JoinTokenDeps => ({
   clock: () => new Date(),
   newId: newEventId,
 });
-registerHttp(app.public, { groups: groupDeps(), tokens: groupDeps(), sql: db });
+const supportDeps = (tx: Db | Tx = db): SupportDeps => ({
+  support: createSupportStore(tx),
+  directory: createUserDirectory(tx),
+  clock: () => new Date(),
+  newId: newEventId,
+});
+registerHttp(app.public, {
+  groups: groupDeps(),
+  tokens: groupDeps(),
+  support: supportDeps(),
+  sql: db,
+});
 registerInternalRoutes(app.internal, signing.publicJwk);
 await app.start();
 await ensureKitSchema(db);
@@ -83,10 +96,13 @@ const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const consumers = await startAuthConsumers({ js: jetstream(nc), db, log });
 const ticks = await startTickConsumer({ js: jetstream(nc), db, log, deps: groupDeps });
-consumerReady = async () => (await consumers.ready()) && (await ticks.ready());
+const risks = await startRiskConsumer({ js: jetstream(nc), db, log, deps: supportDeps });
+consumerReady = async () =>
+  (await consumers.ready()) && (await ticks.ready()) && (await risks.ready());
 const revocations = subscribeRevocations(nc, denylist, log);
 
 const shutdown = async (): Promise<void> => {
+  await risks.stop();
   await ticks.stop();
   await consumers.stop();
   await relay.stop();

@@ -9,6 +9,9 @@ import { lockUser } from './user-lock.js';
 
 // Runs inside the consumer's transaction; kit rows hold replayed bodies and full envelopes.
 export const createUserPurge = (tx: Tx): UserDataPurge => ({
+  lock: async (userId) => {
+    await lockUser(tx, userId);
+  },
   async purge(userId, now, events) {
     await lockUser(tx, userId);
     await tx.userDirectory.deleteMany({ where: { userId } });

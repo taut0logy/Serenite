@@ -213,6 +213,8 @@ export interface UserDirectory {
 }
 
 export interface UserDataPurge {
+  // Takes the user's lock; call before any group lock so the order stays user then group.
+  lock(userId: string): Promise<void>;
   // Deletes everything held for the user, ends their memberships (reason deleted) and enqueues the events once.
   purge(userId: string, now: Date, events: PendingEvent[]): Promise<void>;
 }

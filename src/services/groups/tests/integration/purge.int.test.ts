@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { purgeUser } from '../../src/application/purge-user.js';
+import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
+import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
+import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
+import { createUserPurge } from '../../src/infrastructure/prisma-user-purge.js';
+import { lockUser } from '../../src/infrastructure/user-lock.js';
 import { groupBody, startGroups, waitFor, type Harness } from './harness.js';
 
 let h: Harness;
@@ -83,4 +89,54 @@ test('purge: directory row, facilitator assignment, idempotency and outbox rows 
   await waitFor(async () => (await processed(again.id)) && (await processed(third.id)));
   expect(await h.count('select count(*) as n from user_directory where user_id = $1', u)).toBe(0);
   expect(await purgedCount(u)).toBe(0);
+});
+
+test('purge takes the user lock before any group lock', async () => {
+  const u = user();
+  await h.register(u, 'Some Person', 10);
+  await h.setRoles(u, ['user', 'facilitator'], 11);
+  await waitFor(
+    async () =>
+      (await h.count(
+        "select count(*) as n from user_directory where user_id = $1 and 'facilitator' = any(roles)",
+        u,
+      )) === 1,
+  );
+  const group = (await (await h.admin$('POST', '/v1/groups', groupBody())).json()) as {
+    id: string;
+  };
+  await h.admin$('PUT', `/v1/groups/${group.id}/facilitator`, { userId: u });
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let held!: () => void;
+  const holding = new Promise<void>((resolve) => (held = resolve));
+  const holder = h.db.$transaction(async (tx) => {
+    await lockUser(tx, u);
+    held();
+    await gate;
+  });
+  await holding;
+  const purging = h.db.$transaction((tx) =>
+    purgeUser(
+      {
+        directory: createUserDirectory(tx),
+        groups: createGroupStore(tx),
+        support: createSupportStore(tx),
+        clock: () => new Date(),
+        purge: createUserPurge(tx),
+      },
+      u,
+    ),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  await h.db.$transaction((tx) =>
+    tx.$queryRawUnsafe(
+      'select 1 from support_group where id = $1::uuid for update nowait',
+      group.id,
+    ),
+  );
+  release();
+  await Promise.all([holder, purging]);
+  expect(await h.count('select count(*) as n from purged_user where user_id = $1', u)).toBe(1);
 });

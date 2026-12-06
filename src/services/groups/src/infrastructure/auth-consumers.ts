@@ -14,12 +14,14 @@ import { purgeUser } from '../application/purge-user.js';
 import { projectName, projectRoles, type ProjectDeps } from '../application/project-user.js';
 import type { Db, Tx } from './prisma.js';
 import { createGroupStore } from './prisma-group-store.js';
+import { createSupportStore } from './prisma-support-store.js';
 import { createUserDirectory } from './prisma-user-directory.js';
 import { createUserPurge } from './prisma-user-purge.js';
 
 const deps = (tx: Tx): ProjectDeps => ({
   directory: createUserDirectory(tx),
   groups: createGroupStore(tx),
+  support: createSupportStore(tx),
   clock: () => new Date(),
 });
 

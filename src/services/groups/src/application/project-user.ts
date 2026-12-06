@@ -1,10 +1,12 @@
 import { groupChanged } from './group-changed.js';
 import { vacancy } from './assign-facilitator.js';
-import type { Clock, GroupStore, UserDirectory } from './ports.js';
+import { supportOpened } from './open-thread.js';
+import type { Clock, GroupStore, SupportStore, UserDirectory } from './ports.js';
 
 export interface ProjectDeps {
   directory: UserDirectory;
   groups: GroupStore;
+  support: SupportStore;
   clock: Clock;
 }
 
@@ -33,6 +35,10 @@ export async function projectRoles(
   value: string[],
   version: number,
 ): Promise<void> {
-  const { lostFacilitator } = await deps.directory.apply({ userId, roles: { value, version } });
+  const { lostFacilitator, lostStaff } = await deps.directory.apply({
+    userId,
+    roles: { value, version },
+  });
   if (lostFacilitator) await releaseFacilitator(deps, userId);
+  if (lostStaff) await deps.support.releaseHeldBy(userId, deps.clock(), (t) => [supportOpened(t)]);
 }

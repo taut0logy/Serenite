@@ -139,6 +139,7 @@ model SupportThread {
   claimedBy    String?        @map("claimed_by")
   assessmentId String         @map("assessment_id")
   openedAt     DateTime       @map("opened_at") @db.Timestamptz
+  lastEscalatedAt DateTime    @map("last_escalated_at") @db.Timestamptz
   claimedAt    DateTime?      @map("claimed_at") @db.Timestamptz
   closedAt     DateTime?      @map("closed_at") @db.Timestamptz
   messages     SupportMessage[]

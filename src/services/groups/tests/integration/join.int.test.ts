@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { purgeUser } from '../../src/application/purge-user.js';
 import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
+import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { createUserPurge } from '../../src/infrastructure/prisma-user-purge.js';
 import { groupBody, startGroups, type Harness } from './harness.js';
@@ -48,6 +49,7 @@ const purge = (u: string) =>
       {
         directory: createUserDirectory(tx),
         groups: createGroupStore(tx),
+        support: createSupportStore(tx),
         clock: () => new Date(),
         purge: createUserPurge(tx),
       },

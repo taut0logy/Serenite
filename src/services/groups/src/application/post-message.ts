@@ -10,7 +10,7 @@ export async function postMessage(deps: SupportDeps, actor: Actor, threadId: str
       threadId,
       senderId: actor.userId,
       text,
-      now: deps.clock(),
+      clock: deps.clock,
       decide: (t) => {
         const owner = t.memberId === actor.userId;
         if (!owner && !isStaff(actor)) throw new GroupError('support.not_found');

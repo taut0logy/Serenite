@@ -1,5 +1,12 @@
 import { SupportOpened } from '@serenite/contracts';
-import { pending, type SupportDeps } from './ports.js';
+import { pending, type PendingEvent, type SupportDeps, type SupportThread } from './ports.js';
+
+export const supportOpened = (t: SupportThread): PendingEvent =>
+  pending(SupportOpened, {
+    threadId: t.id,
+    memberId: t.memberId,
+    openedAt: t.openedAt.toISOString(),
+  });
 
 export const openThread = (
   deps: SupportDeps,
@@ -12,11 +19,5 @@ export const openThread = (
       assessmentId: escalation.assessmentId,
       at: new Date(escalation.escalatedAt),
     },
-    (t) => [
-      pending(SupportOpened, {
-        threadId: t.id,
-        memberId: t.memberId,
-        openedAt: t.openedAt.toISOString(),
-      }),
-    ],
+    (t) => [supportOpened(t)],
   );

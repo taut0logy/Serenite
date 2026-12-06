@@ -1,12 +1,19 @@
-import { problemResponses, requireRole, requireUser, type ZodApp } from '@serenite/service-kit';
+import {
+  AppError,
+  problemResponses,
+  requireRole,
+  requireUser,
+  type ZodApp,
+} from '@serenite/service-kit';
 import { z } from 'zod';
 import { claimThread } from '../application/claim-thread.js';
 import { closeThread } from '../application/close-thread.js';
 import { getMyThread } from '../application/get-my-thread.js';
 import { getThread } from '../application/get-thread.js';
 import { listThreads } from '../application/list-threads.js';
+import { releaseThread } from '../application/release-thread.js';
 import { postMessage } from '../application/post-message.js';
-import type { SupportDeps } from '../application/ports.js';
+import { GroupError, type QueueCursor, type SupportDeps } from '../application/ports.js';
 import { asProblem } from './problems.js';
 import { idParams } from './schemas.js';
 
@@ -45,7 +52,33 @@ const queueItem = z.object({
   lastMessageAt: z.iso.datetime().nullable(),
 });
 
-const messageBody = z.strictObject({ text: z.string().trim().min(1).max(2000) });
+const messageBody = z.strictObject({
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((s) => !s.includes('\u0000')),
+});
+
+const queueQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z.string().max(300).optional(),
+});
+
+const encode = (c: QueueCursor): string =>
+  Buffer.from(JSON.stringify([c.status, c.openedAt.toISOString(), c.id])).toString('base64url');
+const cursorShape = z.tuple([z.enum(['open', 'claimed']), z.iso.datetime(), z.uuid()]);
+const decode = (cursor: string): QueueCursor => {
+  try {
+    const [status, at, id] = cursorShape.parse(
+      JSON.parse(Buffer.from(cursor, 'base64url').toString()),
+    );
+    return { status, openedAt: new Date(at), id };
+  } catch {
+    throw new AppError('request.bad_cursor', 400);
+  }
+};
 
 export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
   void app.register((r: ZodApp, _opts, done) => {
@@ -56,7 +89,10 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
         schema: {
           security,
           querystring: poll,
-          response: { 200: z.object({ thread: threadView.nullable() }), ...problemResponses(401) },
+          response: {
+            200: z.object({ thread: threadView.nullable() }),
+            ...problemResponses(400, 401),
+          },
         },
       },
       async (req) => ({ thread: await getMyThread(deps, req.user!, req.query.after) }),
@@ -67,10 +103,21 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
         preHandler: staff,
         schema: {
           security,
-          response: { 200: z.object({ items: z.array(queueItem) }), ...problemResponses(401, 403) },
+          querystring: queueQuery,
+          response: {
+            200: z.object({ items: z.array(queueItem), nextCursor: z.string().nullable() }),
+            ...problemResponses(400, 401, 403),
+          },
         },
       },
-      async () => ({ items: await listThreads(deps) }),
+      async (req) => {
+        const { items, next } = await listThreads(
+          deps,
+          req.query.limit,
+          req.query.cursor ? decode(req.query.cursor) : undefined,
+        );
+        return { items, nextCursor: next && encode(next) };
+      },
     );
     r.get(
       '/v1/groups/support/threads/:id',
@@ -109,6 +156,18 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
       (req) => closeThread(deps, req.user!, req.params.id).catch(asProblem),
     );
     r.post(
+      '/v1/groups/support/threads/:id/release',
+      {
+        preHandler: staff,
+        schema: {
+          security,
+          params: idParams,
+          response: { 200: threadView, ...problemResponses(400, 401, 403, 404, 409) },
+        },
+      },
+      (req) => releaseThread(deps, req.user!, req.params.id).catch(asProblem),
+    );
+    r.post(
       '/v1/groups/support/threads/:id/messages',
       {
         config: { idempotent: true },
@@ -122,10 +181,17 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
           },
         },
       },
-      async (req, reply) =>
-        reply
-          .status(201)
-          .send(await postMessage(deps, req.user!, req.params.id, req.body.text).catch(asProblem)),
+      async (req, reply) => {
+        const sent = await postMessage(deps, req.user!, req.params.id, req.body.text).catch(
+          (err: unknown) => {
+            if (err instanceof GroupError && err.code === 'support.rate_limited') {
+              void reply.header('retry-after', '60');
+            }
+            return asProblem(err);
+          },
+        );
+        return reply.status(201).send(sent);
+      },
     );
     done();
   });

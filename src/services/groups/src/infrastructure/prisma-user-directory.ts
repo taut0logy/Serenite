@@ -8,7 +8,7 @@ export const createUserDirectory = (db: Db | Tx): UserDirectory => ({
       await lockUser(tx, u.userId);
       // A late event for a purged user must not bring the row back.
       if (await tx.purgedUser.findUnique({ where: { userId: u.userId } })) {
-        return { lostFacilitator: false };
+        return { lostFacilitator: false, lostStaff: false };
       }
       const cur = await tx.userDirectory.findUnique({ where: { userId: u.userId } });
       const name = u.name && (!cur || u.name.version > Number(cur.nameVersion)) ? u.name : null;
@@ -33,14 +33,25 @@ export const createUserDirectory = (db: Db | Tx): UserDirectory => ({
           },
         });
       }
+      const lost = (role: (r: string[]) => boolean) =>
+        !!roles && !!cur && role(cur.roles) && !role(roles.value);
       return {
-        lostFacilitator:
-          !!roles && !!cur?.roles.includes('facilitator') && !roles.value.includes('facilitator'),
+        lostFacilitator: lost((r) => r.includes('facilitator')),
+        lostStaff: lost((r) => r.includes('responder') || r.includes('admin')),
       };
     }),
   name: async (userId) =>
     (await db.userDirectory.findUnique({ where: { userId }, select: { name: true } }))?.name ??
     null,
+  names: async (userIds) =>
+    new Map(
+      (
+        await db.userDirectory.findMany({
+          where: { userId: { in: userIds } },
+          select: { userId: true, name: true },
+        })
+      ).map((u) => [u.userId, u.name]),
+    ),
   facilitators: async () =>
     (
       await db.userDirectory.findMany({

@@ -1,6 +1,8 @@
 import { enqueue } from '@serenite/service-kit';
 import { GroupsUserPurged, MembershipLeft } from '@serenite/contracts';
 import type { UserDataPurge } from '../application/ports.js';
+import { supportOpened } from '../application/open-thread.js';
+import { releaseHeld } from './prisma-support-store.js';
 import { endMemberships } from './membership-ending.js';
 import type { Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -22,10 +24,7 @@ export const createUserPurge = (tx: Tx): UserDataPurge => ({
     );
     await tx.supportThread.deleteMany({ where: { memberId: userId } });
     await tx.supportMessage.updateMany({ where: { senderId: userId }, data: { senderId: null } });
-    await tx.supportThread.updateMany({
-      where: { claimedBy: userId, status: 'claimed' },
-      data: { status: 'open', claimedAt: null },
-    });
+    await releaseHeld(tx, userId, now, (t) => [supportOpened(t)]);
     await tx.supportThread.updateMany({ where: { claimedBy: userId }, data: { claimedBy: null } });
     await endMemberships(tx, { userId }, 'deleted', now);
     const first = await tx.purgedUser.createMany({ data: [{ userId }], skipDuplicates: true });

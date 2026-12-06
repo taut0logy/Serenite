@@ -1,6 +1,6 @@
 # Deploy stack
 
-`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, web and Traefik. Mailpit runs only with `--profile dev-mail`.
+`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
 
 ## Start
 
@@ -12,7 +12,7 @@ mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
-Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051) and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
+Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061) and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
 
 Order: Postgres and NATS up, `provision` creates streams and consumers, each `migrate-*` runs `prisma migrate deploy` (the service image started with `MIGRATE_ONLY=1`), then services start, then Traefik. Services wait for `service_completed_successfully` of their jobs and report ready on `/readyz`.
 
@@ -45,7 +45,7 @@ State lives in `infra/.data/deploy/` (gitignored).
 
 ## Ports
 
-Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` overrides, for example `0.0.0.0:80`). TLS is not terminated here; put a TLS proxy in front or extend the Traefik config. The auth public port 4010, the internal ports 4011, 4021, 4031, 4041 and 4051, web 3000, Postgres and NATS are reachable only on the compose network and must never be published. Traefik routes `/v1/auth*` to auth, `/v1/profile*` to profile, `/v1/groups*` to groups, `/v1/recommendations*` to matcher and everything else to web; internal ports are not routed.
+Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` overrides, for example `0.0.0.0:80`). TLS is not terminated here; put a TLS proxy in front or extend the Traefik config. The auth public port 4010, the internal ports 4011, 4021, 4031, 4041, 4051 and 4061, meet's public port 4060, web 3000, Postgres and NATS are reachable only on the compose network and must never be published. Traefik routes `/v1/auth*` to auth, `/v1/profile*` to profile, `/v1/groups*` to groups, `/v1/recommendations*` to matcher, `/v1/meet*` to meet and everything else to web; internal ports are not routed.
 
 ## Client IP
 
@@ -66,6 +66,8 @@ Edge limits per client IP in `deploy.dynamic.yml`, on top of auth's own limits (
 | `/v1/groups/support*` (crisis support)       | none at edge   |       |
 | everything else under `/v1/groups/*`         | 120 per minute | 60    |
 | `/v1/recommendations*`                       | 60 per minute  | 30    |
+| `GET /v1/meet/ws`                            | 20 per minute  | 10    |
+| everything else under `/v1/meet/*`           | 60 per minute  | 30    |
 
 Edge buckets are per connecting address. Behind a shared TLS proxy every user shares one bucket unless the proxy is listed in `trustedIPs` (with `ipStrategy.depth` on the limiters); size the limits for that or set both. Crisis support is deliberately not limited at the edge: groups limits messages per sender and thread (20 per minute) in the database, so other users cannot throttle a person in crisis.
 
@@ -119,3 +121,27 @@ Facilitators and responders are roles in auth. An admin grants one through `POST
 ## Dead-lettered groups and matcher messages
 
 A message in `dlq.groups-*` or `dlq.matcher-*` means that service gave up on an event after its retries. Inspect it as above (`Serenite-Dlq-Reason` and `Serenite-Dlq-Detail`). Fix the cause (usually the service's database or a migration), then republish the body unchanged to its original subject with a fresh `Nats-Msg-Id` and purge the dead letter. A dead `dlq.groups-user-deleted` or `dlq.matcher-user-deleted` leaves that user's memberships, threads or projections in place until replayed, so replay those first.
+
+## Meet and TURN
+
+Meet carries video through mediasoup. Media does not go through Traefik: the host publishes UDP and TCP 40000-40003 (meet's RTC ports) and coturn publishes 3478 (UDP and TCP) and UDP 49160-49200. Open exactly those in the firewall, and set `MEET_ANNOUNCED_ADDRESS` in `.env.meet` and the host in `MEET_TURN_URLS` to the public IP. `gen-env.sh` writes the same `MEET_TURN_SECRET` into `.env.meet` and `.env.coturn`; meet mints short-lived TURN credentials from it. Meet refuses to start in production without `MEET_SESSION_SECRET`, `MEET_TURN_SECRET` and an announced address.
+
+The socket `GET /v1/meet/ws` is limited per connecting address by `rl-meet-ws` and at most 10 sockets at once by `meet-ws-inflight`; meet has no trusted client IP of its own, so keep `trustedIPs` correct (see Client IP).
+
+For local TURN in dev: copy `.env.coturn.example` to `.env.coturn`, set one secret in it and in meet's `.env`, then `podman compose -f infra/compose/dev.yml --profile turn up -d coturn`.
+
+## Upgrading to meet
+
+1. `pnpm --filter @serenite/infra gen:nats` and commit `infra/nats/nats.conf` if it changed.
+2. Stop and start NATS (`stop`, then `up`; never `restart`).
+3. `pnpm --filter @serenite/infra nats:provision`.
+4. On an existing host copy `.env.meet.example` and `.env.coturn.example`, fill the `<NAME>` tokens from `.env.postgres` and `.env.nats`, generate both secrets with `openssl rand -base64 32` (the TURN secret identical in both files), set the public IP.
+5. Start `migrate-meet`, then `meet` and `coturn`, and restart Traefik.
+
+## Dead-lettered meet messages
+
+A message in `dlq.meet-*` (member-left, support-opened, user-deleted) or `dlq.groups-meeting-*` (meeting-started, meeting-ended, attendance) means that consumer gave up after its retries. Inspect and replay as for groups and matcher. A dead `dlq.meet-user-deleted` leaves that user's attendance rows until replayed; a dead `dlq.groups-meeting-ended` leaves the occurrence shown as live.
+
+## Meet stats
+
+`GET http://meet:4061/internal/stats` on the compose network (for example `docker compose exec meet node -e "fetch('http://127.0.0.1:4061/internal/stats').then(r=>r.text()).then(console.log)"`) returns `workers` (alive mediasoup workers; fewer than `MEET_WORKERS` means one died), `rooms`, `egressBytes` and `cpuMicros` (cumulative). It is never routed by Traefik.

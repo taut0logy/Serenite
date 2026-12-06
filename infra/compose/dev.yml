@@ -45,6 +45,20 @@ services:
       - ../traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ../traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
 
+  coturn:
+    profiles: [turn]
+    image: coturn/coturn:4.7.0
+    env_file: .env.coturn
+    entrypoint:
+      [
+        'sh',
+        '-c',
+        'exec turnserver -c /etc/coturn/turnserver.conf --static-auth-secret="$$MEET_TURN_SECRET"',
+      ]
+    ports: ['3478:3478/udp', '3478:3478/tcp', '49160-49200:49160-49200/udp']
+    volumes:
+      - ../coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+
   otel:
     image: grafana/otel-lgtm
     ports: ['127.0.0.1:3001:3000', '127.0.0.1:4317:4317', '127.0.0.1:4318:4318']

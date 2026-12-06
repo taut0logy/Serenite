@@ -10,7 +10,12 @@ const base = {
   GROUPS_JWKS_URL: 'http://127.0.0.1:4041/.well-known/jwks.json',
   MEET_SESSION_SECRET: secret,
 };
-const prod = { ...base, NODE_ENV: 'production', MEET_ANNOUNCED_ADDRESS: '203.0.113.5' };
+const prod = {
+  ...base,
+  NODE_ENV: 'production',
+  MEET_ANNOUNCED_ADDRESS: '203.0.113.5',
+  MEET_TURN_SECRET: 's',
+};
 
 describe('parseConfig', () => {
   test('production refuses empty or example session secret and a missing announced address', () => {
@@ -20,6 +25,7 @@ describe('parseConfig', () => {
       /example/,
     );
     expect(() => parseConfig({ ...prod, MEET_ANNOUNCED_ADDRESS: '' })).toThrow(/ANNOUNCED/);
+    expect(() => parseConfig({ ...prod, MEET_TURN_SECRET: '' })).toThrow(/TURN_SECRET/);
     expect(() => parseConfig({ ...base, MEET_SESSION_SECRET: 'c2hvcnQ=' })).toThrow();
     const example = { ...base, MEET_SESSION_SECRET: EXAMPLE_SESSION_SECRET };
     expect(() => parseConfig(example)).toThrow(/example/);

@@ -60,8 +60,8 @@ export function parseConfig(env: NodeJS.ProcessEnv): MeetConfig {
   const turnUrls = e.MEET_TURN_URLS.split(',')
     .map((u) => u.trim())
     .filter(Boolean);
-  if (turnUrls.length > 0 && !e.MEET_TURN_SECRET) {
-    throw new Error('MEET_TURN_SECRET is required when MEET_TURN_URLS is set');
+  if ((production || turnUrls.length > 0) && !e.MEET_TURN_SECRET) {
+    throw new Error('MEET_TURN_SECRET is required in production or when MEET_TURN_URLS is set');
   }
   return {
     databaseUrl: e.DATABASE_URL,

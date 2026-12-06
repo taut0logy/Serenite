@@ -17,6 +17,10 @@ http:
       rule: Path(`/v1/recommendations`) || PathPrefix(`/v1/recommendations/`)
       entryPoints: [web]
       service: matcher
+    meet:
+      rule: Path(`/v1/meet`) || PathPrefix(`/v1/meet/`)
+      entryPoints: [web]
+      service: meet
     web:
       rule: PathPrefix(`/`)
       entryPoints: [web]
@@ -38,6 +42,10 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4050
+    meet:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4060
     web:
       loadBalancer:
         servers:

@@ -1,5 +1,5 @@
 # Deploy routes: services are reached by compose service name on the internal network.
-# Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051) are never routed.
+# Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061) are never routed.
 http:
   middlewares:
     rl-altcha:
@@ -18,6 +18,15 @@ http:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     rl-recommendations:
       rateLimit: { average: 60, period: 1m, burst: 30 }
+    rl-meet-ws:
+      rateLimit: { average: 20, period: 1m, burst: 10 }
+    rl-meet:
+      rateLimit: { average: 60, period: 1m, burst: 30 }
+    meet-ws-inflight:
+      inFlightReq:
+        amount: 10
+        sourceCriterion:
+          ipStrategy: { depth: 0 }
   routers:
     auth-altcha:
       rule: Method(`GET`) && PathRegexp(`(?i)^/v1/auth/altcha(/.*)?$`)
@@ -72,6 +81,18 @@ http:
       entryPoints: [web]
       middlewares: [rl-recommendations]
       service: matcher
+    meet-ws:
+      rule: Method(`GET`) && PathRegexp(`(?i)^/v1/meet/ws$`)
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-meet-ws, meet-ws-inflight]
+      service: meet
+    meet:
+      rule: PathRegexp(`(?i)^/v1/meet(/.*)?$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-meet]
+      service: meet
     web:
       rule: PathPrefix(`/`)
       priority: 1
@@ -94,6 +115,10 @@ http:
       loadBalancer:
         servers:
           - url: http://matcher:4050
+    meet:
+      loadBalancer:
+        servers:
+          - url: http://meet:4060
     web:
       loadBalancer:
         servers:

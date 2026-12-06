@@ -75,6 +75,11 @@ services:
     image: ghcr.io/taut0logy/serenite-matcher:${TAG}
     env_file: .env.matcher
 
+  migrate-meet:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-meet:${TAG}
+    env_file: .env.meet
+
   auth:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-auth:${TAG}
@@ -155,6 +160,46 @@ services:
       interval: 5s
       retries: 20
 
+  meet:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-meet:${TAG}
+    env_file: .env.meet
+    ports:
+      - '40000-40003:40000-40003/udp'
+      - '40000-40003:40000-40003/tcp'
+    depends_on:
+      <<: *ready
+      migrate-meet: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4061/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
+  coturn:
+    image: coturn/coturn:4.7.0
+    restart: unless-stopped
+    env_file: .env.coturn
+    entrypoint:
+      [
+        'sh',
+        '-c',
+        'exec turnserver -c /etc/coturn/turnserver.conf --static-auth-secret="$$MEET_TURN_SECRET"',
+      ]
+    ports:
+      - '3478:3478/udp'
+      - '3478:3478/tcp'
+      - '49160-49200:49160-49200/udp'
+    volumes:
+      - ../coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'turnutils_stunclient -p 3478 127.0.0.1 | grep -q reflexive']
+      interval: 5s
+      retries: 10
+
   web:
     image: ghcr.io/taut0logy/serenite-web:${TAG}
     restart: unless-stopped
@@ -176,6 +221,7 @@ services:
       profile: { condition: service_healthy }
       groups: { condition: service_healthy }
       matcher: { condition: service_healthy }
+      meet: { condition: service_healthy }
       web: { condition: service_healthy }
 
   mailpit:

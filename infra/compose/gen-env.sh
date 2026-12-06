@@ -7,10 +7,10 @@ for f in .env.*.example; do
   [ -e "${f%.example}" ] && { echo "${f%.example} exists" >&2; exit 1; }
   cp "$f" "${f%.example}"
 done
-files=".env.postgres .env.nats .env.auth .env.notify .env.profile .env.groups .env.matcher .env.web"
+files=".env.postgres .env.nats .env.auth .env.notify .env.profile .env.groups .env.matcher .env.meet .env.coturn .env.web"
 for name in $(grep -h -E '^[A-Z_]+(PASSWORD|SECRET|KEY|HMAC_KEY)=$' $files | grep -v -e CLIENT -e CLASSIFIER | cut -d= -f1 | sort -u); do
   case $name in
-    KEY_ENCRYPTION_KEY) value=$(openssl rand -base64 32) ;;
+    KEY_ENCRYPTION_KEY | MEET_SESSION_SECRET | MEET_TURN_SECRET) value=$(openssl rand -base64 32) ;;
     GROUPS_SIGNING_KEY) value=$(openssl genpkey -algorithm ed25519 -outform DER | base64 -w0) ;;
     *) value=p$(openssl rand -hex 24) ;;
   esac

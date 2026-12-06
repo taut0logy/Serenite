@@ -142,6 +142,17 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: infra/docker/service.Dockerfile
+          build-args: |
+            SERVICE=meet
+            INTERNAL_PORT=4061
+          tags: ghcr.io/taut0logy/serenite-meet:ci
+          load: true
+          cache-from: type=gha,scope=meet
+          cache-to: type=gha,scope=meet,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
           file: infra/docker/web.Dockerfile
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
@@ -151,6 +162,11 @@ jobs:
       - run: $COMPOSE up -d --wait
       - name: edge is serving
         run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8081/ -o /dev/null
+      - name: meet is ready and its socket is routed
+        run: |
+          $COMPOSE exec -T meet node -e "fetch('http://127.0.0.1:4061/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/meet/ws)
+          case $code in 4??) ;; *) echo "ws without upgrade answered $code"; exit 1 ;; esac
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -188,6 +204,7 @@ jobs:
           - { name: profile, file: service, port: 4031 }
           - { name: groups, file: service, port: 4041 }
           - { name: matcher, file: service, port: 4051 }
+          - { name: meet, file: service, port: 4061 }
           - { name: web, file: web, port: 3000 }
     steps:
       - uses: actions/checkout@v4
@@ -233,7 +250,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
-          for name in auth notify profile groups matcher web; do
+          for name in auth notify profile groups matcher meet web; do
             image=ghcr.io/taut0logy/serenite-$name
             docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
           done

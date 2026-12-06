@@ -87,3 +87,42 @@ export const fillMembers = (groupId: string, count: number) => {
 };
 
 export { groupsDb };
+
+export async function openSession(
+  browser: Browser,
+  baseURL: string | undefined,
+  adminPage: Page,
+  { capacity = 8, hosted = true }: { capacity?: number; hosted?: boolean } = {},
+) {
+  const { id: groupId } = await newGroup(adminPage, groupName(), {
+    capacity,
+    schedule: weekly(),
+  });
+  const headers = { authorization: `Bearer ${await bearer(adminPage)}` };
+  const listed = await adminPage.request.get(`/v1/groups/${groupId}/occurrences?limit=1`, {
+    headers,
+  });
+  const { items } = (await listed.json()) as { items: { id: string }[] };
+  const occurrenceId = items[0]!.id;
+  const startsAt = new Date(Date.now() + 5 * 60_000);
+  const moved = await adminPage.request.patch(`/v1/groups/occurrences/${occurrenceId}`, {
+    headers,
+    data: { startsAt, endsAt: new Date(startsAt.getTime() + 60 * 60_000) },
+  });
+  if (!moved.ok()) throw new Error(`move occurrence ${moved.status()}`);
+  let facilitator: string | null = null;
+  if (hosted) {
+    facilitator = await newFacilitator(browser, baseURL, adminPage);
+    await assignFacilitator(adminPage, groupId, facilitator);
+  }
+  const members: string[] = [];
+  for (let i = 0; i < capacity - 1; i++) {
+    const email = await createUser(browser, baseURL, 'gm');
+    groupsDb(
+      `insert into membership (id, group_id, user_id, joined_at)
+       values (gen_random_uuid(), '${groupId}', '${userIdOf(email)}', now())`,
+    );
+    members.push(email);
+  }
+  return { groupId, occurrenceId, facilitator, members };
+}

@@ -16,10 +16,6 @@ http:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     rl-groups:
       rateLimit: { average: 120, period: 1m, burst: 60 }
-    rl-group-join:
-      rateLimit: { average: 10, period: 1m, burst: 10 }
-    rl-support-messages:
-      rateLimit: { average: 20, period: 1m, burst: 10 }
     rl-recommendations:
       rateLimit: { average: 60, period: 1m, burst: 30 }
   routers:
@@ -59,17 +55,10 @@ http:
       entryPoints: [web]
       middlewares: [rl-profile]
       service: profile
-    groups-join:
-      rule: Method(`POST`) && PathRegexp(`(?i)^/v1/groups/[^/]+/members/*$`)
+    groups-support:
+      rule: PathRegexp(`(?i)^/v1/groups/support(/.*)?$`)
       priority: 300
       entryPoints: [web]
-      middlewares: [rl-group-join]
-      service: groups
-    groups-support-messages:
-      rule: Method(`POST`) && PathRegexp(`(?i)^/v1/groups/support/threads/[^/]+/messages/*$`)
-      priority: 300
-      entryPoints: [web]
-      middlewares: [rl-support-messages]
       service: groups
     groups:
       rule: PathRegexp(`(?i)^/v1/groups(/.*)?$`)

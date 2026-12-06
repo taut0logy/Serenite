@@ -55,18 +55,19 @@ Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` override
 
 Edge limits per client IP in `deploy.dynamic.yml`, on top of auth's own limits (sign-in 5 per minute, sign-up 3 per hour):
 
-| Route                                           | Average        | Burst |
-| ----------------------------------------------- | -------------- | ----- |
-| `GET /v1/auth/altcha*`                          | 30 per minute  | 20    |
-| `POST /v1/auth/sign-up/email`                   | 10 per minute  | 10    |
-| everything else under `/v1/auth/*`              | 120 per minute | 60    |
-| `POST /v1/profile/classify`                     | 10 per minute  | 10    |
-| `POST /v1/profile/calibration/contributions`    | 5 per minute   | 5     |
-| everything else under `/v1/profile/*`           | 120 per minute | 60    |
-| `POST /v1/groups/{id}/members`                  | 10 per minute  | 10    |
-| `POST /v1/groups/support/threads/{id}/messages` | 20 per minute  | 10    |
-| everything else under `/v1/groups/*`            | 120 per minute | 60    |
-| `/v1/recommendations*`                          | 60 per minute  | 30    |
+| Route                                        | Average        | Burst |
+| -------------------------------------------- | -------------- | ----- |
+| `GET /v1/auth/altcha*`                       | 30 per minute  | 20    |
+| `POST /v1/auth/sign-up/email`                | 10 per minute  | 10    |
+| everything else under `/v1/auth/*`           | 120 per minute | 60    |
+| `POST /v1/profile/classify`                  | 10 per minute  | 10    |
+| `POST /v1/profile/calibration/contributions` | 5 per minute   | 5     |
+| everything else under `/v1/profile/*`        | 120 per minute | 60    |
+| `/v1/groups/support*` (crisis support)       | none at edge   |       |
+| everything else under `/v1/groups/*`         | 120 per minute | 60    |
+| `/v1/recommendations*`                       | 60 per minute  | 30    |
+
+Edge buckets are per connecting address. Behind a shared TLS proxy every user shares one bucket unless the proxy is listed in `trustedIPs` (with `ipStrategy.depth` on the limiters); size the limits for that or set both. Crisis support is deliberately not limited at the edge: groups limits messages per sender and thread (20 per minute) in the database, so other users cannot throttle a person in crisis.
 
 The edge cannot see whether an ALTCHA proof failed, so the sign-up limit covers failed and successful attempts alike.
 

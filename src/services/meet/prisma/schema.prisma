@@ -82,3 +82,14 @@ model PurgedUser {
 
   @@map("purged_user")
 }
+
+model Revocation {
+  id        Int        @id @default(autoincrement())
+  userId    String     @map("user_id")
+  groupId   String?    @map("group_id")
+  reason    LeftReason
+  revokedAt DateTime   @map("revoked_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("revocation")
+}

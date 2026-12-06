@@ -65,6 +65,7 @@ export function makeWorld(now: () => Date = () => T0) {
   const tokens = new Map<string, Admission & { jti: string; expiresAt: Date }>();
   const consumed = new Set<string>();
   const rows: Row[] = [];
+  const blocked = new Set<string>();
   const meetings = new Map<string, Meeting>();
   const passes = new Map<string, Admission>();
   const timers: Array<{ ms: number; fn: () => void; live: boolean }> = [];
@@ -130,13 +131,13 @@ export function makeWorld(now: () => Date = () => T0) {
       for (const r of open) r.reason = reason;
       return Promise.resolve(open.length);
     },
-    blockResume(userId, _group, reason) {
-      const hit = rows.filter(
-        (r) => r.userId === userId && ['disconnected', 'replaced'].includes(r.reason ?? ''),
-      );
-      for (const r of hit) r.reason = reason;
-      return Promise.resolve(hit.length);
+    revoke(userId) {
+      blocked.add(userId);
+      return Promise.resolve();
     },
+    isBlocked: (userId) => Promise.resolve(blocked.has(userId)),
+    clearBlock: (userId) => Promise.resolve(void blocked.delete(userId)),
+    isPurged: () => Promise.resolve(false),
     closeAllOpen: () => Promise.resolve(0),
     purge: () => Promise.resolve(),
   };

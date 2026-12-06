@@ -45,12 +45,18 @@ const sfu = await createMediasoupSfu({
   logLevel: 'warn',
 });
 
+const live: { consumers?: Awaited<ReturnType<typeof startMeetConsumers>> } = {};
 const app = await createService({
   name: 'meet',
   publicPort: 4060,
   internalPort: 4061,
   logger: log,
-  readiness: [dbReady(db), natsReady(nats), () => Promise.resolve(sfu.ready())],
+  readiness: [
+    dbReady(db),
+    natsReady(nats),
+    () => Promise.resolve(sfu.ready()),
+    () => live.consumers?.ready() ?? Promise.resolve(false),
+  ],
 });
 registerInternalRoutes(app.internal, sfu);
 await ensureKitSchema(db);
@@ -86,15 +92,15 @@ const deps: MeetDeps = {
 await reconcileOnBoot(deps, clock());
 watchRoomLoss(deps, sfu);
 await registerSignaling(app.public, deps);
-await app.start();
 const nc = await nats;
+live.consumers = await startMeetConsumers({ js: jetstream(nc), db, deps, log });
+await app.start();
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
-const consumers = await startMeetConsumers({ js: jetstream(nc), db, deps, log });
 const stopSweeper = startSweeper(deps);
 
 const shutdown = async (): Promise<void> => {
-  stopSweeper();
-  await consumers.stop();
+  await stopSweeper();
+  await live.consumers?.stop();
   await relay.stop();
   await app.stop();
   await sfu.close();

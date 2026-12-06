@@ -30,5 +30,5 @@ export const revokeUser = (
         channel?.close(4403, reason);
       });
     }
-    await deps.attendance.blockResume(userId, groupId, reason);
+    await deps.attendance.revoke(userId, groupId, reason, now);
   });

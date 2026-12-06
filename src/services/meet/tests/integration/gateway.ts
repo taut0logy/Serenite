@@ -57,10 +57,12 @@ export async function startGateway(
   await app.start();
   const port = (app.public.server.address() as AddressInfo).port;
   const clients: WsClient[] = [];
-  const open = async (over: Record<string, unknown>) => {
+  const open = async (over: Record<string, unknown>, premintedToken?: string) => {
     const c = await openClient(`ws://127.0.0.1:${port}/v1/meet/ws`);
     clients.push(c);
-    const reply = await c.request('hello', { joinToken: await stub.mintJoinToken(over) });
+    const reply = await c.request('hello', {
+      joinToken: premintedToken ?? (await stub.mintJoinToken(over)),
+    });
     return { c, reply };
   };
   const stop = async () => {

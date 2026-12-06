@@ -35,6 +35,7 @@ export async function authorize<R>(
     : { ...(await deps.passes.verify(hello.sessionPass)), jti: '', expiresAt: now };
   const via: Via = token ? 'token' : 'pass';
   return deps.locks.run(verified.userId, async () => {
+    if (await deps.attendance.isPurged(verified.userId)) throw new MeetError('meet.token_invalid');
     if (isOver(verified.ends, now)) throw new MeetError('meet.meeting_ended');
     const meeting = await deps.meetings.get(verified.occurrenceId);
     if (meeting?.endedAt) throw new MeetError('meet.meeting_ended');
@@ -157,6 +158,8 @@ async function seatToken(
   a: Admission,
   now: Date,
 ): Promise<HelloReply> {
+  room.denied.delete(a.userId);
+  await deps.attendance.clearBlock(a.userId);
   const old = takeover(room.state, a.userId);
   if (old) await replaceNow(deps, room, old, now);
   const peerId = deps.newId();
@@ -200,6 +203,9 @@ async function seatPass(
   a: Admission,
   now: Date,
 ): Promise<HelloReply> {
+  if (await deps.attendance.isBlocked(a.userId, a.groupId)) {
+    throw new MeetError('meet.session_invalid');
+  }
   const existing = takeover(room.state, a.userId);
   const held = existing ? room.state.peers.get(existing) : undefined;
   if (room.denied.has(a.userId) || (existing && !held)) throw new MeetError('meet.session_invalid');

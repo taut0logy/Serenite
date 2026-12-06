@@ -112,19 +112,21 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
     return last ? last.leftReason : 'none';
   },
   closeOpenOf: (userId, at, reason) => inTx(db, (tx) => closeRows(tx, at, reason, null, userId)),
-  blockResume: (userId, groupId, reason) =>
-    inTx(db, (tx) =>
-      tx.$executeRawUnsafe(
-        `update attendance a set left_reason = $1::left_reason
-         from meeting m where m.occurrence_id = a.occurrence_id and m.ended_at is null
-           and a.user_id = $2 and a.left_at is not null
-           and a.left_reason in ('disconnected', 'replaced', 'media_failed', 'restart')
-           and ($3::text is null or m.group_id = $3)`,
-        reason,
-        userId,
-        groupId,
-      ),
-    ),
+  async revoke(userId, groupId, reason, at) {
+    await db.revocation.create({ data: { userId, groupId, reason, revokedAt: at } });
+  },
+  async isBlocked(userId, groupId) {
+    const hit = await db.revocation.findFirst({
+      where: { userId, OR: [{ groupId: null }, { groupId }] },
+    });
+    return hit !== null;
+  },
+  async clearBlock(userId) {
+    await db.revocation.deleteMany({ where: { userId } });
+  },
+  async isPurged(userId) {
+    return (await db.purgedUser.findUnique({ where: { userId } })) !== null;
+  },
   closeAllOpen: (at, reason, events) =>
     inTx(db, async (tx) => {
       const n = await closeRows(tx, at, reason, null);
@@ -134,6 +136,7 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
   purge: (userId, events) =>
     inTx(db, async (tx) => {
       await tx.attendance.deleteMany({ where: { userId } });
+      await tx.revocation.deleteMany({ where: { userId } });
       await tx.$executeRawUnsafe('delete from kit.idempotency_key where user_id = $1', userId);
       await tx.$executeRawUnsafe(
         'delete from kit.outbox_event where subject = $1 and type <> $2',

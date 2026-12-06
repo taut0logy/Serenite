@@ -147,3 +147,61 @@ test('user.deleted ends the peer, purges attendance and emits meet.user.purged.v
   expect(await purged()).toBe(1);
   expect((await h.events('m-del')).map((e) => e.type)).toEqual(['meet.user.purged.v1']);
 });
+
+test('a join token minted before deletion is refused after the purge and leaves no trace', async () => {
+  const token = await stub.mintJoinToken(member('m-gone', 'o-gone'));
+  await publish('AUTH', UserDeleted, 'm-gone', { userId: 'm-gone' });
+  await until(async () => (await h.events('m-gone')).some((e) => e.type === 'meet.user.purged.v1'));
+  const { reply } = await gw.open({}, token);
+  expect(reply.ok).toBe(false);
+  expect(reply.error?.code).toBe('meet.token_invalid');
+  expect(await reasonOf('m-gone')).toEqual([]);
+  expect((await h.events('m-gone')).map((e) => e.type)).toEqual(['meet.user.purged.v1']);
+});
+
+test('a failing handler is never acked and is redelivered', async () => {
+  const tag2 = randomUUID().slice(0, 8);
+  const name = (d: string) => `meet_int_${tag2}_${d}`;
+  const policy = SERVICE_POLICY.meet.consume.filter((c) => c.filter === MembershipLeft.type);
+  for (const c of SERVICE_POLICY.meet.consume) {
+    await jsm.consumers.add(c.stream, {
+      durable_name: name(c.durable),
+      ack_policy: AckPolicy.Explicit,
+      max_deliver: 5,
+      backoff: [1, 10, 60, 600].map((x) => x * 1_000_000_000),
+      deliver_policy: DeliverPolicy.New,
+      filter_subject: c.filter,
+    });
+    made.push([c.stream, name(c.durable)]);
+  }
+  const broken = {
+    ...gw.deps,
+    registry: {
+      ...gw.deps.registry,
+      peerOfUser: () => {
+        throw new Error('boom');
+      },
+    },
+  };
+  const failing = await startMeetConsumers({
+    js: jetstream(admin),
+    db: h.db,
+    deps: broken,
+    log: createLogger({ service: 'meet-failing-test', level: 'silent' }),
+    durable: name,
+  });
+  await publish('GROUPS', MembershipLeft, 'm-fail', {
+    groupId: 'g-x',
+    userId: 'm-fail',
+    leftAt: at(),
+    reason: 'left',
+  });
+  const durableName = name(policy[0]?.durable ?? '');
+  await until(async () => {
+    const info = await jsm.consumers.info('GROUPS', durableName);
+    return info.delivered.consumer_seq >= 2;
+  });
+  const info = await jsm.consumers.info('GROUPS', durableName);
+  expect(info.ack_floor.consumer_seq).toBe(0);
+  await failing.stop();
+});

@@ -53,10 +53,11 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       const cur = await tx.supportThread.findUnique({ where: { memberId } });
       if (cur && at <= cur.lastEscalatedAt) return;
       if (cur && cur.status !== 'closed') {
-        await tx.supportThread.update({
+        const held = await tx.supportThread.update({
           where: { id: cur.id },
           data: { lastEscalatedAt: at, assessmentId },
         });
+        await emit(tx, memberId, at, events(held));
         return;
       }
       const thread = cur

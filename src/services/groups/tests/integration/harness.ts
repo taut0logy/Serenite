@@ -12,7 +12,10 @@ import {
 } from '@nats-io/jetstream';
 import { connect } from '@nats-io/transport-node';
 import {
+  AttendanceRecorded,
   buildEnvelope,
+  MeetingEnded,
+  MeetingStarted,
   OccurrencesTick,
   newEventId,
   RematchProposed,
@@ -39,6 +42,7 @@ import type { z } from 'zod';
 import type { JoinTokenDeps, SupportDeps } from '../../src/application/ports.js';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
+import { startMeetConsumers } from '../../src/infrastructure/meet-consumers.js';
 import { startProposalConsumer } from '../../src/infrastructure/proposal-consumer.js';
 import { startAuthConsumers } from '../../src/infrastructure/auth-consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
@@ -51,7 +55,7 @@ import { createSuggestionStore } from '../../src/infrastructure/prisma-suggestio
 import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
 import { startRiskConsumer } from '../../src/infrastructure/risk-consumer.js';
 import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
-import { createTokenIssuing } from '../../src/infrastructure/token-log-participation.js';
+import { createTokenIssuing } from '../../src/infrastructure/token-log.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { startProfileStub } from './profile-stub.js';
 import { DEV_SIGNING_KEY, loadSigningKey } from '../../src/infrastructure/signing-key.js';
@@ -257,7 +261,23 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     durable,
   });
 
+  const meetPolicies = SERVICE_POLICY.groups.consume.filter((c) =>
+    [MeetingStarted, MeetingEnded, AttendanceRecorded].some((def) => def.type === c.filter),
+  );
+  for (const c of meetPolicies) {
+    await jsm.consumers.delete(c.stream, durable(c.durable)).catch(() => false);
+    await jsm.consumers.add(c.stream, {
+      durable_name: durable(c.durable),
+      ack_policy: AckPolicy.Explicit,
+      filter_subject: c.filter,
+      deliver_policy: DeliverPolicy.New,
+    });
+    made.push([c.stream, durable(c.durable)]);
+  }
+  const meetConsumers = await startMeetConsumers({ js: jetstream(admin), db, log, durable });
+
   const authSeqs: number[] = [];
+  const meetSeqs: number[] = [];
   const matcherSeqs: number[] = [];
   const riskSeqs: number[] = [];
   const tickSeqs: number[] = [];
@@ -297,6 +317,15 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
       msgID: randomUUID(),
     });
     riskSeqs.push(ack.seq);
+    return envelope;
+  };
+  // Stands in for meet; the subject is the aggregate id.
+  const meet = async <T>(def: EventDef<T>, subject: string, aggregateVersion: number, data: T) => {
+    const envelope = buildEnvelope(def, { subject, aggregateVersion, data });
+    const ack = await jetstream(admin).publish(def.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    meetSeqs.push(ack.seq);
     return envelope;
   };
   const tick = async (): Promise<void> => {
@@ -366,6 +395,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
 
   async function stop(): Promise<void> {
+    await meetConsumers.stop();
     await risks.stop();
     await ticks.stop();
     if (consumers) await consumers.stop();
@@ -379,6 +409,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     for (const seq of authSeqs) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
     for (const seq of matcherSeqs)
       await jsm.streams.deleteMessage('MATCHER', seq).catch(() => false);
+    for (const seq of meetSeqs) await jsm.streams.deleteMessage('MEET', seq).catch(() => false);
     for (const seq of riskSeqs) await jsm.streams.deleteMessage('PROFILE', seq).catch(() => false);
     for (const seq of tickSeqs)
       await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
@@ -399,6 +430,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     logs,
     tick,
     escalate,
+    meet,
     call,
     admin$,
     register,

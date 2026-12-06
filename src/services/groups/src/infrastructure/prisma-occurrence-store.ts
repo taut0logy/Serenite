@@ -1,4 +1,9 @@
-import { GroupError, VersionConflictError, type OccurrenceStore } from '../application/ports.js';
+import {
+  GroupError,
+  VersionConflictError,
+  type MeetingProjection,
+  type OccurrenceStore,
+} from '../application/ports.js';
 import { occurrenceCancelled, occurrenceRescheduled } from '../application/occurrence-events.js';
 import {
   cancelUnstarted,
@@ -10,7 +15,7 @@ import {
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockActive } from './prisma-group-store.js';
 
-export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore => ({
+export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore & MeetingProjection => ({
   get: async (id) => {
     const row = await db.occurrence.findUnique({ where: { id } });
     return row && toOccurrence(row);
@@ -81,4 +86,13 @@ export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore => ({
       await emit(tx, [toOccurrence(row)], occurrenceCancelled);
       return toOccurrence(row);
     }),
+  markLive: async (id, at) => {
+    await db.occurrence.updateMany({ where: { id, liveAt: null }, data: { liveAt: at } });
+  },
+  markEnded: async (id, at, reason) => {
+    await db.occurrence.updateMany({
+      where: { id, endedAt: null },
+      data: { endedAt: at, endReason: reason },
+    });
+  },
 });

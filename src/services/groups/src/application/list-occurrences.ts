@@ -16,7 +16,7 @@ export async function listOccurrences(
   const page = rows.slice(0, q.limit);
   const last = page.at(-1);
   return {
-    items: page.map(toOccurrenceView),
+    items: page.map((o) => toOccurrenceView(o, deps.clock())),
     next: rows.length > q.limit && last ? { startsAt: last.startsAt, id: last.id } : null,
   };
 }

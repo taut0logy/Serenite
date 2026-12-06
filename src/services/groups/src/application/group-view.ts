@@ -1,4 +1,5 @@
 import { displayName } from '../domain/display-name.js';
+import { sessionState, type SessionState } from '../domain/token-window.js';
 import type { Schedule } from '../domain/recurrence.js';
 import type { Group, GroupDeps } from './ports.js';
 
@@ -14,7 +15,7 @@ export interface GroupView {
   hasFacilitator: boolean;
   facilitatorName: string | null;
   schedule: Schedule | null;
-  nextOccurrence: { id: string; startsAt: string; endsAt: string } | null;
+  nextOccurrence: { id: string; startsAt: string; endsAt: string; session: SessionState } | null;
   isMember: boolean;
   isFacilitator: boolean;
   version: number;
@@ -51,7 +52,12 @@ export async function toViews(
           g.facilitatorId === null ? null : displayName(await directory.name(g.facilitatorId)),
         schedule: g.schedule,
         nextOccurrence: o
-          ? { id: o.id, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString() }
+          ? {
+              id: o.id,
+              startsAt: o.startsAt.toISOString(),
+              endsAt: o.endsAt.toISOString(),
+              session: sessionState(o, clock()),
+            }
           : null,
         isMember: joined.has(g.id),
         isFacilitator: viewerId !== undefined && g.facilitatorId === viewerId,

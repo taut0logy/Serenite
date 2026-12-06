@@ -47,6 +47,8 @@ export const listQuery = z.object({
 
 export const facilitatorBody = z.object({ userId: z.string().min(1).max(200).nullable() });
 
+const sessionStateSchema = z.enum(['upcoming', 'live', 'ended']);
+
 export const groupView = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -60,7 +62,12 @@ export const groupView = z.object({
   facilitatorName: z.string().nullable(),
   schedule: schedule.nullable(),
   nextOccurrence: z
-    .object({ id: z.string(), startsAt: z.iso.datetime(), endsAt: z.iso.datetime() })
+    .object({
+      id: z.string(),
+      startsAt: z.iso.datetime(),
+      endsAt: z.iso.datetime(),
+      session: sessionStateSchema,
+    })
     .nullable(),
   isMember: z.boolean(),
   isFacilitator: z.boolean(),
@@ -88,6 +95,7 @@ export const occurrenceView = z.object({
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   status: z.enum(['scheduled', 'cancelled']),
+  session: sessionStateSchema,
 });
 
 export const moveBody = z.object({ startsAt: z.coerce.date(), endsAt: z.coerce.date() });

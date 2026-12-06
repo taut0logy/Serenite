@@ -16,6 +16,7 @@ export const createUserPurge = (tx: Tx): UserDataPurge => ({
     await lockUser(tx, userId);
     await tx.userDirectory.deleteMany({ where: { userId } });
     await tx.joinToken.deleteMany({ where: { userId } });
+    await tx.attendanceView.deleteMany({ where: { userId } });
     await tx.$executeRawUnsafe('delete from kit.idempotency_key where user_id = $1', userId);
     // The purged event and an earlier purge's deleted-left events stay (R18).
     await tx.$executeRawUnsafe(

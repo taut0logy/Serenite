@@ -18,6 +18,7 @@ import { createRemoteJWKSet } from 'jose';
 import { registerHttp } from './http/app.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
 import { startAuthConsumers } from './infrastructure/auth-consumers.js';
+import { startMeetConsumers } from './infrastructure/meet-consumers.js';
 import { startProposalConsumer } from './infrastructure/proposal-consumer.js';
 import { createPrisma, type Db, type Tx } from './infrastructure/prisma.js';
 import type { JoinTokenDeps, SupportDeps } from './application/ports.js';
@@ -30,7 +31,7 @@ import { createSupportStore } from './infrastructure/prisma-support-store.js';
 import { startRiskConsumer } from './infrastructure/risk-consumer.js';
 import { createOccurrenceStore } from './infrastructure/prisma-occurrence-store.js';
 import { startTickConsumer } from './infrastructure/tick-consumer.js';
-import { createTokenIssuing } from './infrastructure/token-log-participation.js';
+import { createTokenIssuing } from './infrastructure/token-log.js';
 import { createUserDirectory } from './infrastructure/prisma-user-directory.js';
 import { requiredEnv } from './infrastructure/required-env.js';
 import { loadSigningKey } from './infrastructure/signing-key.js';
@@ -101,15 +102,18 @@ const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const consumers = await startAuthConsumers({ js: jetstream(nc), db, log });
 const ticks = await startTickConsumer({ js: jetstream(nc), db, log, deps: groupDeps });
 const proposals = await startProposalConsumer({ js: jetstream(nc), db, log });
+const meets = await startMeetConsumers({ js: jetstream(nc), db, log });
 const risks = await startRiskConsumer({ js: jetstream(nc), db, log, deps: supportDeps });
 consumerReady = async () =>
   (await consumers.ready()) &&
   (await ticks.ready()) &&
   (await risks.ready()) &&
+  (await meets.ready()) &&
   (await proposals.ready());
 const revocations = subscribeRevocations(nc, denylist, log);
 
 const shutdown = async (): Promise<void> => {
+  await meets.stop();
   await risks.stop();
   await ticks.stop();
   await consumers.stop();

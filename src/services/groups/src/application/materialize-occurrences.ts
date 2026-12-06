@@ -19,6 +19,9 @@ export const planOccurrences = (
     endsAt: new Date(slotAt.getTime() + rule.durationMinutes * 60_000),
     status: 'scheduled',
     version: 1,
+    liveAt: null,
+    endedAt: null,
+    endReason: null,
   }));
 
 // Idempotent: slots already stored, cancelled or moved ones included, are left alone.

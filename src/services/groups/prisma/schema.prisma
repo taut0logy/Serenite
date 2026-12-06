@@ -84,6 +84,9 @@ model Occurrence {
   endsAt      DateTime         @map("ends_at") @db.Timestamptz
   status      OccurrenceStatus @default(scheduled)
   version     Int              @default(1)
+  liveAt      DateTime?        @map("live_at") @db.Timestamptz
+  endedAt     DateTime?        @map("ended_at") @db.Timestamptz
+  endReason   String?          @map("end_reason")
   group       SupportGroup     @relation(fields: [groupId], references: [id])
   joinTokens  JoinToken[]
 
@@ -101,6 +104,16 @@ model JoinToken {
 
   @@index([userId, issuedAt])
   @@map("join_token")
+}
+
+model AttendanceView {
+  attendanceId String    @id @map("attendance_id")
+  userId       String    @map("user_id")
+  occurrenceId String    @map("occurrence_id") @db.Uuid
+  joinedAt     DateTime  @map("joined_at") @db.Timestamptz
+  leftAt       DateTime? @map("left_at") @db.Timestamptz
+
+  @@map("attendance_view")
 }
 
 enum LeftReason {

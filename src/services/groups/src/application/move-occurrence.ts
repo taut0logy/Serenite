@@ -24,5 +24,6 @@ export async function moveOccurrence(
   }
   return toOccurrenceView(
     await deps.occurrences.reschedule(id, o.version, window.startsAt, window.endsAt),
+    now,
   );
 }

@@ -133,6 +133,9 @@ export interface Occurrence {
   endsAt: Date;
   status: 'scheduled' | 'cancelled';
   version: number;
+  liveAt: Date | null;
+  endedAt: Date | null;
+  endReason: string | null;
 }
 
 export interface OccurrenceCursor {
@@ -175,6 +178,25 @@ export interface OccurrenceStore {
   cancel(id: string, expectedVersion: number): Promise<Occurrence>;
 }
 
+// Each call keeps the first value it was given and ignores unknown occurrences.
+export interface MeetingProjection {
+  markLive(occurrenceId: string, at: Date): Promise<void>;
+  markEnded(occurrenceId: string, at: Date, reason: string): Promise<void>;
+}
+
+export interface AttendanceEntry {
+  attendanceId: string;
+  userId: string;
+  occurrenceId: string;
+  joinedAt: Date;
+  leftAt: Date | null;
+}
+
+export interface AttendanceProjection {
+  // Upserts by attendance id; a recorded leave is never undone.
+  upsert(entry: AttendanceEntry): Promise<void>;
+}
+
 export interface Actor {
   userId: string;
   roles: string[];
@@ -194,7 +216,7 @@ export interface JoinTokenLog {
 }
 
 export interface ParticipationSource {
-  // True when the user was given a token in the last 10 minutes for another overlapping session.
+  // True when the user is in another session that overlaps this one and has not ended.
   activeElsewhere(userId: string, occurrence: Occurrence, now: Date): Promise<boolean>;
 }
 

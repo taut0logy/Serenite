@@ -62,6 +62,8 @@ export interface paths {
                                     startsAt: string;
                                     /** Format: date-time */
                                     endsAt: string;
+                                    /** @enum {string} */
+                                    session: "upcoming" | "live" | "ended";
                                 } | null;
                                 isMember: boolean;
                                 isFacilitator: boolean;
@@ -181,6 +183,8 @@ export interface paths {
                                 startsAt: string;
                                 /** Format: date-time */
                                 endsAt: string;
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             } | null;
                             isMember: boolean;
                             isFacilitator: boolean;
@@ -331,6 +335,8 @@ export interface paths {
                                 startsAt: string;
                                 /** Format: date-time */
                                 endsAt: string;
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             } | null;
                             isMember: boolean;
                             isFacilitator: boolean;
@@ -541,6 +547,8 @@ export interface paths {
                                 startsAt: string;
                                 /** Format: date-time */
                                 endsAt: string;
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             } | null;
                             isMember: boolean;
                             isFacilitator: boolean;
@@ -694,6 +702,8 @@ export interface paths {
                                 startsAt: string;
                                 /** Format: date-time */
                                 endsAt: string;
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             } | null;
                             isMember: boolean;
                             isFacilitator: boolean;
@@ -1156,6 +1166,8 @@ export interface paths {
                                         startsAt: string;
                                         /** Format: date-time */
                                         endsAt: string;
+                                        /** @enum {string} */
+                                        session: "upcoming" | "live" | "ended";
                                     } | null;
                                     isMember: boolean;
                                     isFacilitator: boolean;
@@ -1196,6 +1208,8 @@ export interface paths {
                                     startsAt: string;
                                     /** Format: date-time */
                                     endsAt: string;
+                                    /** @enum {string} */
+                                    session: "upcoming" | "live" | "ended";
                                 } | null;
                                 isMember: boolean;
                                 isFacilitator: boolean;
@@ -1289,6 +1303,8 @@ export interface paths {
                                         startsAt: string;
                                         /** Format: date-time */
                                         endsAt: string;
+                                        /** @enum {string} */
+                                        session: "upcoming" | "live" | "ended";
                                     } | null;
                                     isMember: boolean;
                                     isFacilitator: boolean;
@@ -1326,6 +1342,8 @@ export interface paths {
                                             startsAt: string;
                                             /** Format: date-time */
                                             endsAt: string;
+                                            /** @enum {string} */
+                                            session: "upcoming" | "live" | "ended";
                                         } | null;
                                         isMember: boolean;
                                         isFacilitator: boolean;
@@ -1679,6 +1697,8 @@ export interface paths {
                                 startsAt: string;
                                 /** Format: date-time */
                                 endsAt: string;
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             } | null;
                             isMember: boolean;
                             isFacilitator: boolean;
@@ -1837,6 +1857,8 @@ export interface paths {
                             endsAt: string;
                             /** @enum {string} */
                             status: "scheduled" | "cancelled";
+                            /** @enum {string} */
+                            session: "upcoming" | "live" | "ended";
                         };
                     };
                 };
@@ -1959,6 +1981,8 @@ export interface paths {
                             endsAt: string;
                             /** @enum {string} */
                             status: "scheduled" | "cancelled";
+                            /** @enum {string} */
+                            session: "upcoming" | "live" | "ended";
                         };
                     };
                 };
@@ -2087,6 +2111,8 @@ export interface paths {
                                 endsAt: string;
                                 /** @enum {string} */
                                 status: "scheduled" | "cancelled";
+                                /** @enum {string} */
+                                session: "upcoming" | "live" | "ended";
                             }[];
                             nextCursor: string | null;
                         };

@@ -57,7 +57,7 @@ test('risk.escalated opens one thread; a second escalation does not duplicate; c
   const again = await h.escalate(u, at(5));
   await waitFor(() => processed(again.id));
   expect(await h.count('select count(*) as n from support_thread where member_id = $1', u)).toBe(1);
-  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(1);
+  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(2);
 
   expect((await as(r, ['responder'], 'POST', `/threads/${id}/claim`)).status).toBe(200);
   await as(r, ['responder'], 'POST', `/threads/${id}/close`);
@@ -68,7 +68,20 @@ test('risk.escalated opens one thread; a second escalation does not duplicate; c
   await h.escalate(u, at(10));
   await waitFor(async () => (await mine(u))!.status === 'open');
   expect((await mine(u))!.responderName).toBeNull();
-  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(2);
+  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(3);
+});
+
+test('R25: every escalation on an open thread emits support.opened with a higher version', async () => {
+  const u = user();
+  await opened(u, 0);
+  const again = await h.escalate(u, at(1));
+  await waitFor(() => processed(again.id));
+  const third = await h.escalate(u, at(2));
+  await waitFor(() => processed(third.id));
+  const versions = (await kinds(u, 'groups.support.opened.v1')).map((e) => e.version);
+  expect(versions).toHaveLength(3);
+  expect(versions[1]).toBeGreaterThan(versions[0]!);
+  expect(versions[2]).toBeGreaterThan(versions[1]!);
 });
 
 test('another user gets 404 for the thread; a plain user gets 403 on the queue', async () => {
@@ -296,12 +309,14 @@ test('an escalation while claimed reopens the thread when the holder closes it',
   const during = await h.escalate(u, new Date().toISOString());
   await waitFor(() => processed(during.id));
   expect((await mine(u))!.status).toBe('claimed');
-  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(1);
+  const opens = await kinds(u, 'groups.support.opened.v1');
+  expect(opens).toHaveLength(2);
+  expect(opens[1]!.version).toBeGreaterThan(opens[0]!.version);
   const closed = (await (
     await as(r, ['responder'], 'POST', `/threads/${id}/close`)
   ).json()) as Thread;
   expect(closed.status).toBe('open');
-  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(2);
+  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(3);
   await as(r, ['responder'], 'POST', `/threads/${id}/claim`);
   expect(
     ((await (await as(r, ['responder'], 'POST', `/threads/${id}/close`)).json()) as Thread).status,

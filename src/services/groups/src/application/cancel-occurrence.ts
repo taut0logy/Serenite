@@ -10,5 +10,5 @@ export async function cancelOccurrence(
 ): Promise<OccurrenceView> {
   const o = await manageable(deps, actor, id);
   assertEditable(o, deps.clock());
-  return toOccurrenceView(await deps.occurrences.cancel(id, o.version));
+  return toOccurrenceView(await deps.occurrences.cancel(id, o.version), deps.clock());
 }

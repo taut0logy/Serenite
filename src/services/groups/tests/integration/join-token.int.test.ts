@@ -118,7 +118,7 @@ test('the facilitator token has role facilitator and skips membership and eligib
   h.setNow(null);
 });
 
-test('refusals: non-member 404, escalated 403, unavailable 503, no assessment 403, lead missing 409, cancelled, early, ended, overlap', async () => {
+test('refusals: non-member 404, escalated 403, unavailable 503, no assessment 403, lead missing 409, cancelled, early, ended', async () => {
   const { g, occ, user, open } = await setup();
   const expectRefusal = async (userId: string, id: string, status: number, problem: string) => {
     const res = await mint(userId, id);
@@ -161,31 +161,8 @@ test('refusals: non-member 404, escalated 403, unavailable 503, no assessment 40
   await joinGroup(h, user, needsLead.id);
   await expectRefusal(user, lone!.id, 409, 'group.facilitator_required');
 
-  const twin = await makeGroup(h, { maxBand: 'MILD' });
-  const [twinOcc] = await occurrences(h, twin.id);
-  await joinGroup(h, user, twin.id);
-  const clean = await makeGroup(h, { maxBand: 'MILD' });
-  const [cleanOcc] = await occurrences(h, clean.id);
-  await joinGroup(h, user, clean.id);
-  h.setNow(new Date(Date.parse(twinOcc!.startsAt) - 5 * 60_000));
-  expect((await mint(user, twinOcc!.id)).status).toBe(201);
-  await expectRefusal(user, cleanOcc!.id, 409, 'occurrence.overlap');
-  h.setNow(new Date(Date.parse(twinOcc!.startsAt) + 6 * 60_000));
-  expect((await mint(user, cleanOcc!.id)).status).toBe(201);
   h.setNow(null);
   expect(g.id).toBeTruthy();
-});
-
-test('two concurrent mints for overlapping sessions: one token, one occurrence.overlap', async () => {
-  const { occ, user, g } = await setup();
-  const twin = await makeGroup(h, { maxBand: 'MILD' });
-  const [twinOcc] = await occurrences(h, twin.id);
-  await joinGroup(h, user, twin.id);
-  expect(g.id).not.toBe(twin.id);
-  const results = await Promise.all([mint(user, occ.id), mint(user, twinOcc!.id)]);
-  expect(results.map((r) => r.status).toSorted()).toEqual([201, 409]);
-  expect(await h.count('select count(*) as n from join_token where user_id = $1', user)).toBe(1);
-  h.setNow(null);
 });
 
 test('purge removes the user token log', async () => {

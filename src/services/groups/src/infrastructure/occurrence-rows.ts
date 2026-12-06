@@ -17,6 +17,9 @@ export const toOccurrence = (r: Row): Occurrence => ({
   endsAt: r.endsAt,
   status: r.status,
   version: r.version,
+  liveAt: r.liveAt,
+  endedAt: r.endedAt,
+  endReason: r.endReason,
 });
 
 export const emit = async (

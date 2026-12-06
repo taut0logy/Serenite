@@ -2,7 +2,7 @@ import { hasLocale } from 'next-intl';
 import { routing } from '../../i18n/routing';
 import { safeRedirect } from '../../lib/safe-redirect';
 
-const PROTECTED = ['/account', '/assessment', '/support', '/groups/manage'];
+const PROTECTED = ['/account', '/assessment', '/support', '/groups'];
 
 function split(pathname: string) {
   const [, first = '', ...rest] = pathname.split('/');

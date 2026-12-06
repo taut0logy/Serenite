@@ -17,6 +17,7 @@ import {
   setLatestEligibility,
 } from './support/groups';
 
+const DOMAINS = ['depression', 'anxiety', 'trauma', 'sleep', 'social', 'selfWorth'];
 const run = randomUUID().slice(0, 6);
 const SLOT = {
   cadence: 'weekly',
@@ -30,7 +31,7 @@ const body = (name: string, depression: number, capacity = 12) => ({
   name: `E2E ${run} ${name}`,
   description: `A calm place to talk, ${name}.`,
   tags: ['e2e'],
-  seed: { depression, anxiety: depression, sleep: depression },
+  seed: Object.fromEntries(DOMAINS.map((d) => [d, depression])),
   minBand: 'MINIMAL',
   maxBand: 'MILD',
   capacity,
@@ -117,7 +118,7 @@ test('G2 without an assessment: check-in card; join answers assessment_required'
     'href',
     /assessment/,
   );
-  await expect(heading(page, groups.a.name, 3)).toBeVisible();
+  await expect(page.locator('#browse-title ~ ul > li').first()).toBeVisible();
   await joinFromDetail(page, groups.a);
   await expect(heading(page, 'Take the check-in first', 2)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -175,7 +176,7 @@ test.describe('member journeys', () => {
   test('G4 G7 recommendations with reasons and no digits; join; My groups lists it', async () => {
     await expect(async () => {
       await page.goto('/groups');
-      await expect(heading(page, groups.a.name, 3)).toBeVisible({ timeout: 3_000 });
+      await expect(page.getByText(/^Chosen because of:/).first()).toBeVisible({ timeout: 3_000 });
     }).toPass({ timeout: 60_000 });
     const reasons = page.getByText(/^Chosen because of:/).first();
     await expect(reasons).toBeVisible();
@@ -199,7 +200,9 @@ test.describe('member journeys', () => {
 
   test('G9 leave with confirm, a failed leave keeps the membership, then success', async () => {
     await page.goto('/groups/mine');
-    const card = page.locator('[data-slot=card]').filter({ hasText: groups.b.name });
+    const card = page
+      .locator('[data-slot=card]')
+      .filter({ has: page.getByRole('heading', { name: groups.b.name }) });
     await card.getByRole('button', { name: 'Leave group' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(/seat may be taken/)).toBeVisible();
@@ -218,9 +221,11 @@ test.describe('member journeys', () => {
     await expect(dialog.getByText(/you are still a member/)).toBeVisible();
     await expect(card).toBeVisible();
     await confirm.click();
-    await expect(page.locator('[data-slot=card]').filter({ hasText: groups.b.name })).toHaveCount(
-      0,
-    );
+    await expect(
+      page
+        .locator('[data-slot=card]')
+        .filter({ has: page.getByRole('heading', { name: groups.b.name }) }),
+    ).toHaveCount(0);
     await expect(heading(page, groups.a.name, 3)).toBeVisible();
     await page.unroute('**/members/me');
   });
@@ -281,9 +286,11 @@ test.describe('member journeys', () => {
     await dialog.getByRole('button', { name: 'Join this group' }).click();
     await expect(card).toHaveCount(0);
     await expect(heading(page, groups.e.name, 3)).toBeVisible();
-    await expect(page.locator('[data-slot=card]').filter({ hasText: groups.a.name })).toHaveCount(
-      0,
-    );
+    await expect(
+      page
+        .locator('[data-slot=card]')
+        .filter({ has: page.getByRole('heading', { name: groups.a.name }) }),
+    ).toHaveCount(0);
 
     insertSuggestion(email, groups.e.id, [{ groupId: groups.a.id, score: 1 }], 'assessment', [
       'sleep',

@@ -54,7 +54,8 @@ test.each([
   for (const [key, re] of Object.entries(REQUIRED[lang])) expect(points[key]).toMatch(re);
 });
 
-const GLOBAL_CLAIM = /(?<!detailed )answers (stay|are|remain) encrypted|your answers are encrypted|আপনার উত্তর এনক্রিপ্টেড|আপনার উত্তর (আপনার ডিভাইসেই )?এনক্রিপ্ট/;
+const GLOBAL_CLAIM =
+  /(?<!detailed )answers (stay|are|remain) encrypted|your answers are encrypted|আপনার উত্তর এনক্রিপ্টেড|আপনার উত্তর (আপনার ডিভাইসেই )?এনক্রিপ্ট/;
 
 const leaves = (v: unknown): string[] =>
   typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [];

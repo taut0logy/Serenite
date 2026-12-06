@@ -34,7 +34,7 @@ export const createGroup = async (adminPage: Page, body: object) => {
     headers: await authed(adminPage),
     data: body,
   });
-  if (!res.ok()) throw new Error(`create group ${res.status()}`);
+  if (!res.ok()) throw new Error(`create group ${res.status()} ${await res.text()}`);
   return (await res.json()) as { id: string };
 };
 

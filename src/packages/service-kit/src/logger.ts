@@ -7,6 +7,7 @@ export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'encrypteddata',
   'responses',
   'content',
+  'text',
   'plaintext',
   'thetas',
   'anchors',

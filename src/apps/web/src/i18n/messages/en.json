@@ -11,6 +11,8 @@
       "label": "Main navigation",
       "home": "Home",
       "assessment": "Check-in",
+      "support": "Support",
+      "queue": "Queue",
       "manageGroups": "Manage groups"
     },
     "menu": {
@@ -542,6 +544,92 @@
     },
     "barNote": "A longer bar means this came up more in your answers.",
     "neutral": "Thank you for answering. Your answers suggest you may be going through a hard time, so support comes first."
+  },
+  "support": {
+    "title": "Support conversation",
+    "resources": "If you need to talk to someone right now",
+    "notEmergency": "This is not an emergency service, and we cannot promise when someone will reply. If you may be in danger, please call one of the services above now.",
+    "visibility": "Members of our support team can read this conversation. It is stored as written, not hidden by your private key.",
+    "conversation": "Your conversation",
+    "loadFailed": "We could not load your conversation.",
+    "empty": {
+      "title": "No conversation yet",
+      "body": "A private one-to-one conversation with our support team opens after a check-in that suggests it could help. There is nothing you need to do right now.",
+      "start": "Go to the check-in"
+    },
+    "settingUp": {
+      "title": "Your conversation is being set up",
+      "body": "This can take a moment. This page checks again by itself, so you can stay here or come back later."
+    },
+    "status": {
+      "member": {
+        "open": "Your conversation is open. A support team member will read it when they are able. You are welcome to write what is on your mind.",
+        "claimed": "{name} from the support team has picked up your conversation.",
+        "closed": "This conversation is closed. You can still read it here. If a later check-in suggests more support, a new one can open."
+      },
+      "responder": {
+        "open": "Nobody has picked this up yet.",
+        "claimed": "Picked up by {name}.",
+        "closed": "This conversation is closed."
+      }
+    },
+    "messages": {
+      "label": "Messages",
+      "empty": "No messages yet.",
+      "you": "You",
+      "team": "Support team",
+      "former": "Former support team member",
+      "windowFull": "Showing the latest {count} messages."
+    },
+    "composer": {
+      "label": "Your message",
+      "counter": "{count} of {max}",
+      "send": "Send",
+      "sending": "Sending",
+      "retry": "Try sending again",
+      "unsent": "The message you were writing was not kept, for example because you were signed out or left the page. We never save unsent text. Please write it again.",
+      "failure": {
+        "failed": "Your message was not sent. Your text is still here, so you can try again.",
+        "rateLimited": "Messages are coming in quickly. Please wait a minute and try again. Your text is still here.",
+        "closed": "This conversation has been closed, so the message was not sent.",
+        "notHolder": "Only the person who picked this up can reply."
+      }
+    },
+    "claim": {
+      "hint": "Pick this conversation up to reply to it. Only one person can hold it.",
+      "action": "Pick up this conversation",
+      "taken": "Someone else picked this up just now."
+    },
+    "close": {
+      "action": "Close conversation",
+      "title": "Close this conversation?",
+      "body": "The member can read it but cannot write in it any more. A new check-in that suggests more support opens a new one.",
+      "confirm": "Close conversation",
+      "cancel": "Keep it open"
+    },
+    "queue": {
+      "title": "Responder queue",
+      "loadFailed": "We could not load the queue.",
+      "empty": "No conversations are waiting.",
+      "open": "Waiting for someone to pick up",
+      "claimed": "Picked up by {name}",
+      "opened": "Opened {date}",
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "full": "Showing the first {count} conversations."
+    },
+    "responder": {
+      "title": "Conversation",
+      "back": "Back to the queue",
+      "with": "Conversation with {name}",
+      "loadFailed": "We could not load this conversation.",
+      "readOnly": "Someone else has picked this up. You can read it but not reply."
+    },
+    "notAvailable": {
+      "title": "Not available",
+      "body": "This page is for support team members, or the conversation does not exist.",
+      "back": "Back to support"
+    },
+    "stale": "This page may be out of date. We could not refresh it just now and will keep trying."
   },
   "groupAdmin": {
     "title": "Manage groups",

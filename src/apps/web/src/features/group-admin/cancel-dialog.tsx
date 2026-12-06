@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { attempt, cancelOccurrence, type Occurrence } from './admin-api';
 import { ConfirmDialog } from './confirm-dialog';
 import { problemCode, useGroupProblem } from './use-group-problem';
@@ -23,7 +24,11 @@ export function CancelDialog({
       onChanged();
       return null;
     }
-    if (problemCode(result.error) === 'occurrence.past') onChanged();
+    if (problemCode(result.error) === 'occurrence.past') {
+      toast.error(problem(result.error));
+      onChanged();
+      return null;
+    }
     return problem(result.error);
   };
 

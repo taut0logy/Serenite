@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,7 +40,11 @@ export function MoveDialog({
       onChanged();
       return null;
     }
-    if (problemCode(result.error) === 'occurrence.past') onChanged();
+    if (problemCode(result.error) === 'occurrence.past') {
+      toast.error(problem(result.error));
+      onChanged();
+      return null;
+    }
     return problem(result.error);
   };
 

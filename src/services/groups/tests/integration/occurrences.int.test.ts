@@ -211,3 +211,16 @@ test('a schedule with an unknown time zone is 422 group.invalid_schedule', async
   );
   expect([res.status, await code(res)]).toEqual([422, 'group.invalid_schedule']);
 });
+
+test('a facilitator schedule save answers with isFacilitator true', async () => {
+  const g = await makeGroup(h);
+  const facilitator = randomUUID();
+  await h.db.$executeRawUnsafe(
+    'update support_group set facilitator_id = $1 where id = $2::uuid',
+    facilitator,
+    g.id,
+  );
+  const res = await put(g.id, { schedule: weekly(), from: 'now' }, facilitator, ['facilitator']);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ id: g.id, isFacilitator: true });
+});

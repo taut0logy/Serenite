@@ -15,6 +15,7 @@ export const assertValid = ({ minBand, maxBand, capacity }: GroupFields): void =
 export async function createGroup(
   deps: GroupDeps,
   input: GroupFields & { schedule: Schedule | null },
+  viewerId?: string,
 ): Promise<GroupView> {
   const { schedule, ...fields } = input;
   if (schedule && !isValidSchedule(schedule)) throw new GroupError('group.invalid_schedule');
@@ -33,5 +34,5 @@ export async function createGroup(
   };
   await deps.groups.create(group, [groupChanged(group)]);
   if (schedule) await materializeOccurrences(deps, now, group.id);
-  return (await toViews(deps, [group]))[0]!;
+  return (await toViews(deps, [group], viewerId))[0]!;
 }

@@ -31,8 +31,13 @@ export async function updateGroup(
   id: string,
   expectedVersion: number,
   patch: { [K in keyof GroupFields]?: GroupFields[K] | undefined },
+  viewerId?: string,
 ): Promise<GroupView> {
   return (
-    await toViews(deps, [await applyPatch(deps, id, expectedVersion, patch as GroupPatch)])
+    await toViews(
+      deps,
+      [await applyPatch(deps, id, expectedVersion, patch as GroupPatch)],
+      viewerId,
+    )
   )[0]!;
 }

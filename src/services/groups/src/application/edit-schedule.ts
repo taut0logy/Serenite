@@ -34,5 +34,5 @@ export async function editSchedule(
     now,
     rows: rows.map((r) => ({ ...r, groupId })),
   });
-  return (await toViews(deps, [await activeGroup(deps, groupId)]))[0]!;
+  return (await toViews(deps, [await activeGroup(deps, groupId)], actor.userId))[0]!;
 }

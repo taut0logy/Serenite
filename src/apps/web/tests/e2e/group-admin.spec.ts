@@ -229,8 +229,8 @@ test('G27 cancel one occurrence; G28 archive removes the group from /groups', as
      where id = (select id from occurrence where group_id = '${id}' order by starts_at offset 2 limit 1)`,
   );
   await a.getByRole('dialog').getByRole('button', { name: 'Cancel session' }).click();
-  await expect(a.getByRole('dialog').getByText(/already started/)).toBeVisible();
-  await a.getByRole('dialog').getByRole('button', { name: 'Go back' }).click();
+  await expect(a.getByText(/already started/)).toBeVisible();
+  await expect(a.getByRole('dialog')).toBeHidden();
   await expect(sessions(a).nth(2).getByRole('button')).toHaveCount(0);
 
   fillMembers(id, 2);

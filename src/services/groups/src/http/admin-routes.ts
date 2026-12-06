@@ -32,7 +32,9 @@ export function registerAdminRoutes(app: ZodApp, deps: GroupDeps): void {
         },
       },
       async (req, reply) =>
-        reply.status(201).send(await createGroup(deps, req.body).catch(asProblem)),
+        reply
+          .status(201)
+          .send(await createGroup(deps, req.body, req.user!.userId).catch(asProblem)),
     );
     r.patch(
       '/v1/groups/:id',
@@ -46,7 +48,9 @@ export function registerAdminRoutes(app: ZodApp, deps: GroupDeps): void {
       },
       (req) => {
         const { expectedVersion, ...patch } = req.body;
-        return updateGroup(deps, req.params.id, expectedVersion, patch).catch(asProblem);
+        return updateGroup(deps, req.params.id, expectedVersion, patch, req.user!.userId).catch(
+          asProblem,
+        );
       },
     );
     r.delete(
@@ -73,7 +77,8 @@ export function registerAdminRoutes(app: ZodApp, deps: GroupDeps): void {
           response: { 200: groupView, ...problemResponses(400, 401, 403, 404, 409, 422) },
         },
       },
-      (req) => assignFacilitator(deps, req.params.id, req.body.userId).catch(asProblem),
+      (req) =>
+        assignFacilitator(deps, req.params.id, req.body.userId, req.user!.userId).catch(asProblem),
     );
     r.get(
       '/v1/groups/facilitators',

@@ -14,6 +14,7 @@ import { attempt, saveSchedule, type Group, type Schedule } from './admin-api';
 import { ScopeDialog } from './scope-dialog';
 import { scheduleFormSchema, type ScheduleFormInput, type ScheduleFormOutput } from './schemas';
 import { SelectField } from './select-field';
+import { zonedFields } from './zoned-time';
 import { problemCode, useGroupProblem } from './use-group-problem';
 
 const ZONE = 'Asia/Dhaka';
@@ -27,7 +28,7 @@ const defaultsOf = (schedule: Group['schedule']): ScheduleFormInput => ({
   time: schedule?.time ?? '18:00',
   durationMinutes: String(schedule?.durationMinutes ?? 60),
   timezone: schedule?.timezone ?? ZONE,
-  anchorDate: schedule?.anchorDate ?? new Date().toLocaleDateString('en-CA'),
+  anchorDate: schedule?.anchorDate ?? zonedFields(new Date(), schedule?.timezone ?? ZONE).date,
 });
 
 export function ScheduleForm({

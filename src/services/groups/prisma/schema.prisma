@@ -23,6 +23,13 @@ enum GroupStatus {
   @@map("group_status")
 }
 
+enum OccurrenceStatus {
+  scheduled
+  cancelled
+
+  @@map("occurrence_status")
+}
+
 model UserDirectory {
   userId       String   @id @map("user_id")
   name         String
@@ -54,6 +61,8 @@ model SupportGroup {
   updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz
   memberships             Membership[]
 
+  occurrences             Occurrence[]
+
   @@index([status, name, id])
   @@index([facilitatorId])
   @@map("support_group")
@@ -64,6 +73,34 @@ model PurgedUser {
   purgedAt DateTime @default(now()) @map("purged_at") @db.Timestamptz
 
   @@map("purged_user")
+}
+
+model Occurrence {
+  id          String           @id @db.Uuid
+  groupId     String           @map("group_id") @db.Uuid
+  ruleVersion Int              @map("rule_version")
+  slotAt      DateTime         @map("slot_at") @db.Timestamptz
+  startsAt    DateTime         @map("starts_at") @db.Timestamptz
+  endsAt      DateTime         @map("ends_at") @db.Timestamptz
+  status      OccurrenceStatus @default(scheduled)
+  version     Int              @default(1)
+  group       SupportGroup     @relation(fields: [groupId], references: [id])
+  joinTokens  JoinToken[]
+
+  @@unique([groupId, ruleVersion, slotAt])
+  @@index([groupId, startsAt])
+  @@map("occurrence")
+}
+
+model JoinToken {
+  jti          String     @id @db.Uuid
+  userId       String     @map("user_id")
+  occurrenceId String     @map("occurrence_id") @db.Uuid
+  issuedAt     DateTime   @map("issued_at") @db.Timestamptz
+  occurrence   Occurrence @relation(fields: [occurrenceId], references: [id])
+
+  @@index([userId, issuedAt])
+  @@map("join_token")
 }
 
 enum LeftReason {

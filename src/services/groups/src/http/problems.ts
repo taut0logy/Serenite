@@ -9,8 +9,17 @@ const status: Record<GroupErrorCode, number> = {
   'group.not_a_facilitator': 422,
   'group.invalid_schedule': 422,
   'group.not_member': 404,
+  'group.facilitator_required': 409,
+  'occurrence.not_found': 404,
+  'occurrence.cancelled': 409,
+  'occurrence.not_open': 409,
+  'occurrence.ended': 409,
+  'occurrence.overlap': 409,
+  'occurrence.past': 409,
+  'eligibility.risk_escalated': 403,
   'eligibility.assessment_required': 403,
   'eligibility.unavailable': 503,
+  'auth.forbidden': 403,
   'request.invalid': 400,
 };
 

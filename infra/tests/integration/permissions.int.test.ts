@@ -209,6 +209,7 @@ test('matcher cannot publish groups.> and groups cannot publish matcher.>', asyn
 
 test('only scheduler publishes scheduler.tick.*', async () => {
   await publishAndDrop(await connectAs('scheduler'), 'SCHEDULER', 'scheduler.tick.occurrences.v1');
+  await publishAndDrop(await connectAs('admin'), 'SCHEDULER', 'scheduler.tick.rematch.v1');
   for (const service of ['groups', 'matcher', 'profile'] as const) {
     await expect(
       publishAndFlush(await connectAs(service), 'scheduler.tick.occurrences.v1'),

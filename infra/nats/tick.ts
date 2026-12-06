@@ -14,10 +14,12 @@ if (!process.env['NATS_ADMIN_PASSWORD']) {
   process.loadEnvFile(join(import.meta.dirname, '../compose/.env.dev'));
 }
 requirePasswords(process.env);
+const servers = process.env['NATS_URL'];
+if (!servers) throw new Error('NATS_URL is not set');
 
 const def = ticks[kind];
 const nc = await connect({
-  servers: process.env['NATS_URL'] ?? '',
+  servers,
   user: 'admin',
   pass: process.env['NATS_ADMIN_PASSWORD'] ?? '',
   waitOnFirstConnect: true,

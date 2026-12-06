@@ -13,6 +13,7 @@ import {
 import { connect } from '@nats-io/transport-node';
 import {
   buildEnvelope,
+  OccurrencesTick,
   newEventId,
   SERVICE_POLICY,
   UserDeleted,
@@ -32,13 +33,18 @@ import {
 } from '@serenite/service-kit';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pg from 'pg';
+import type { JoinTokenDeps } from '../../src/application/ports.js';
 import { registerHttp } from '../../src/http/app.js';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
 import { startAuthConsumers } from '../../src/infrastructure/auth-consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createGroupStore } from '../../src/infrastructure/prisma-group-store.js';
+import { createTokenSigner } from '../../src/infrastructure/jose-token-signer.js';
 import { createMembershipStore } from '../../src/infrastructure/prisma-membership-store.js';
+import { createOccurrenceStore } from '../../src/infrastructure/prisma-occurrence-store.js';
 import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
+import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
+import { createTokenIssuing } from '../../src/infrastructure/token-log-participation.js';
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { startProfileStub } from './profile-stub.js';
 import { DEV_SIGNING_KEY, loadSigningKey } from '../../src/infrastructure/signing-key.js';
@@ -126,6 +132,24 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const signing = await loadSigningKey({ GROUPS_SIGNING_KEY: DEV_SIGNING_KEY });
 
   const profile = await startProfileStub(signing.publicJwk);
+  // Tests move the clock to reach windows that real time would make them wait for.
+  let frozen: Date | null = null;
+  const clock = (): Date => frozen ?? new Date();
+  const deps: JoinTokenDeps = {
+    groups: createGroupStore(db),
+    directory: createUserDirectory(db),
+    memberships: createMembershipStore(db),
+    occurrences: createOccurrenceStore(db),
+    eligibility: createEligibilityClient({
+      baseUrl: profile.url,
+      privateKey: signing.privateKey,
+      kid: signing.kid,
+    }),
+    signer: createTokenSigner(signing),
+    issuing: createTokenIssuing(db),
+    clock,
+    newId: newEventId,
+  };
   const app = await createService({
     name: 'groups',
     publicPort: 0,
@@ -134,21 +158,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     sensitiveRoutes: ['/v1/groups/support'],
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
-  registerHttp(app.public, {
-    groups: {
-      groups: createGroupStore(db),
-      directory: createUserDirectory(db),
-      memberships: createMembershipStore(db),
-      eligibility: createEligibilityClient({
-        baseUrl: profile.url,
-        privateKey: signing.privateKey,
-        kid: signing.kid,
-      }),
-      clock: () => new Date(),
-      newId: newEventId,
-    },
-    sql: db,
-  });
+  registerHttp(app.public, { groups: deps, tokens: deps, sql: db });
   registerInternalRoutes(app.internal, signing.publicJwk);
   await app.start();
   const port = (s: typeof app.public) => (s.server.address() as AddressInfo).port;
@@ -184,7 +194,26 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const consumers =
     withConsumers && (await startAuthConsumers({ js: jetstream(admin), db, log, durable }));
 
+  const tickDurable = durable('groups-occurrence-tick');
+  const tickPolicy = SERVICE_POLICY.groups.consume.find((c) => c.filter === OccurrencesTick.type)!;
+  await jsm.consumers.delete(tickPolicy.stream, tickDurable).catch(() => false);
+  await jsm.consumers.add(tickPolicy.stream, {
+    durable_name: tickDurable,
+    ack_policy: AckPolicy.Explicit,
+    filter_subject: tickPolicy.filter,
+    deliver_policy: DeliverPolicy.New,
+  });
+  made.push([tickPolicy.stream, tickDurable]);
+  const ticks = await startTickConsumer({
+    js: jetstream(admin),
+    db,
+    log,
+    deps: () => deps,
+    durable,
+  });
+
   const authSeqs: number[] = [];
+  const tickSeqs: number[] = [];
   const publish = async <T>(
     def: EventDef<T>,
     userId: string,
@@ -197,6 +226,17 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     });
     authSeqs.push(ack.seq);
     return envelope;
+  };
+  const tick = async (): Promise<void> => {
+    const envelope = buildEnvelope(OccurrencesTick, {
+      subject: 'tick',
+      aggregateVersion: Date.now(),
+      data: { at: new Date().toISOString() },
+    });
+    const ack = await jetstream(admin).publish(OccurrencesTick.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    tickSeqs.push(ack.seq);
   };
   const register = (userId: string, fullName: string, version = 1) =>
     publish(UserRegistered, userId, version, {
@@ -254,6 +294,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
 
   async function stop(): Promise<void> {
+    await ticks.stop();
     if (consumers) await consumers.stop();
     await relay.stop();
     await app.stop();
@@ -262,6 +303,8 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     await db.$disconnect();
     for (const [stream, d] of made) await jsm.consumers.delete(stream, d);
     for (const seq of authSeqs) await jsm.streams.deleteMessage('AUTH', seq).catch(() => false);
+    for (const seq of tickSeqs)
+      await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
     for (const [stream, seq] of published) {
       await jsm.streams.deleteMessage(stream, seq).catch(() => false);
     }
@@ -273,7 +316,10 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     db,
     base,
     internalBase,
+    deps,
     profile,
+    setNow: (at: Date | null) => void (frozen = at),
+    tick,
     call,
     admin$,
     register,

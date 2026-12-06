@@ -1,4 +1,5 @@
 import { displayName } from '../domain/display-name.js';
+import type { Schedule } from '../domain/recurrence.js';
 import type { Group, GroupDeps } from './ports.js';
 
 export interface GroupView {
@@ -12,39 +13,48 @@ export interface GroupView {
   memberCount: number;
   hasFacilitator: boolean;
   facilitatorName: string | null;
-  schedule: null;
+  schedule: Schedule | null;
   nextOccurrence: { id: string; startsAt: string; endsAt: string } | null;
   isMember: boolean;
   version: number;
 }
 
+type ViewDeps = Pick<GroupDeps, 'directory' | 'memberships' | 'occurrences' | 'clock'>;
+
 export async function toViews(
-  { directory, memberships }: Pick<GroupDeps, 'directory' | 'memberships'>,
+  { directory, memberships, occurrences, clock }: ViewDeps,
   groups: Group[],
   viewerId?: string,
 ): Promise<GroupView[]> {
-  const [counts, mine] = await Promise.all([
-    memberships.counts(groups.map((g) => g.id)),
+  const ids = groups.map((g) => g.id);
+  const [counts, mine, next] = await Promise.all([
+    memberships.counts(ids),
     viewerId ? memberships.mine(viewerId) : [],
+    occurrences.next(ids, clock()),
   ]);
   const joined = new Set(mine.map((m) => m.groupId));
   return Promise.all(
-    groups.map(async (g) => ({
-      id: g.id,
-      name: g.name,
-      description: g.description,
-      tags: g.tags,
-      minBand: g.minBand,
-      maxBand: g.maxBand,
-      capacity: g.capacity,
-      memberCount: counts.get(g.id) ?? 0,
-      hasFacilitator: g.facilitatorId !== null,
-      facilitatorName:
-        g.facilitatorId === null ? null : displayName(await directory.name(g.facilitatorId)),
-      schedule: null,
-      nextOccurrence: null,
-      isMember: joined.has(g.id),
-      version: g.version,
-    })),
+    groups.map(async (g) => {
+      const o = next.get(g.id);
+      return {
+        id: g.id,
+        name: g.name,
+        description: g.description,
+        tags: g.tags,
+        minBand: g.minBand,
+        maxBand: g.maxBand,
+        capacity: g.capacity,
+        memberCount: counts.get(g.id) ?? 0,
+        hasFacilitator: g.facilitatorId !== null,
+        facilitatorName:
+          g.facilitatorId === null ? null : displayName(await directory.name(g.facilitatorId)),
+        schedule: g.schedule,
+        nextOccurrence: o
+          ? { id: o.id, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString() }
+          : null,
+        isMember: joined.has(g.id),
+        version: g.version,
+      };
+    }),
   );
 }

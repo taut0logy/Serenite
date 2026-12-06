@@ -4,13 +4,15 @@ import {
   type SqlDb,
   type ZodApp,
 } from '@serenite/service-kit';
-import type { JoinDeps } from '../application/ports.js';
+import type { JoinDeps, JoinTokenDeps } from '../application/ports.js';
 import { registerAdminRoutes } from './admin-routes.js';
 import { registerMembershipRoutes } from './membership-routes.js';
 import { registerGroupRoutes } from './group-routes.js';
+import { registerOccurrenceRoutes } from './occurrence-routes.js';
 
 export interface HttpDeps {
   groups: JoinDeps;
+  tokens: JoinTokenDeps;
   sql: SqlDb;
 }
 
@@ -20,4 +22,5 @@ export function registerHttp(app: ZodApp, deps: HttpDeps): void {
   registerGroupRoutes(app, deps.groups);
   registerAdminRoutes(app, deps.groups);
   registerMembershipRoutes(app, deps.groups);
+  registerOccurrenceRoutes(app, deps.tokens);
 }

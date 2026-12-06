@@ -80,6 +80,8 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
         orderBy: { joinedAt: 'asc' },
       })
     ).map(({ groupId, joinedAt }) => ({ groupId, joinedAt })),
+  isActive: async (userId, groupId) =>
+    (await db.membership.count({ where: { userId, groupId, leftAt: null } })) > 0,
   counts: async (groupIds) =>
     new Map(
       (

@@ -7,7 +7,9 @@ import {
   type GroupStore,
   type PendingEvent,
 } from '../application/ports.js';
-import type { SupportGroup } from '../generated/prisma/client.js';
+import { Prisma, type SupportGroup } from '../generated/prisma/client.js';
+import type { Schedule } from '../domain/recurrence.js';
+import { cancelUnstarted, scheduleJson } from './occurrence-rows.js';
 import { endMemberships } from './membership-ending.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -24,6 +26,9 @@ const toGroup = (r: SupportGroup): Group => ({
   facilitatorId: r.facilitatorId,
   facilitatorMissingSince: r.facilitatorMissingSince,
   status: r.status,
+  schedule: r.schedule as Schedule | null,
+  ruleVersion: r.ruleVersion,
+  effectiveFrom: r.effectiveFrom,
   version: r.version,
 });
 
@@ -34,7 +39,7 @@ const emit = async (tx: Tx, id: string, version: number, events: PendingEvent[])
 };
 
 // Locks an active group row and returns it.
-async function lockActive(tx: Tx, id: string): Promise<Group | null> {
+export async function lockActive(tx: Tx, id: string): Promise<Group | null> {
   const rows = await tx.$queryRawUnsafe<unknown[]>(
     "select 1 from support_group where id = $1::uuid and status = 'active' for update",
     id,
@@ -47,9 +52,7 @@ async function lockActive(tx: Tx, id: string): Promise<Group | null> {
 export const createGroupStore = (db: Db | Tx): GroupStore => ({
   create: (g, events) =>
     inTx(db, async (tx) => {
-      await tx.supportGroup.create({
-        data: g,
-      });
+      await tx.supportGroup.create({ data: { ...g, schedule: scheduleJson(g.schedule) } });
       await emit(tx, g.id, g.version, events);
     }),
   update: (id, expectedVersion, patch, events) =>
@@ -96,6 +99,7 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
         data: { status: 'archived', version: group.version + 1 },
       });
       await emit(tx, id, group.version + 1, events(group));
+      await cancelUnstarted(tx, id, now);
       return true;
     }),
   get: async (id) => {
@@ -114,6 +118,12 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
         },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take: limit,
+      })
+    ).map(toGroup),
+  scheduled: async (id) =>
+    (
+      await db.supportGroup.findMany({
+        where: { status: 'active', schedule: { not: Prisma.DbNull }, ...(id && { id }) },
       })
     ).map(toGroup),
   ledBy: async (facilitatorId) =>

@@ -1,6 +1,7 @@
 import type { Band } from '@serenite/assessment-banks';
-import type { EligibilitySnapshot, EventDef } from '@serenite/contracts';
+import type { EligibilitySnapshot, EventDef, JoinTokenClaims } from '@serenite/contracts';
 import type { GroupFacts, Ineligibility } from '@serenite/matching';
+import type { Schedule } from '../domain/recurrence.js';
 
 export type Clock = () => Date;
 
@@ -20,8 +21,17 @@ export type GroupErrorCode =
   | 'group.not_a_facilitator'
   | 'group.invalid_schedule'
   | 'group.not_member'
+  | 'group.facilitator_required'
+  | 'occurrence.not_found'
+  | 'occurrence.cancelled'
+  | 'occurrence.not_open'
+  | 'occurrence.ended'
+  | 'occurrence.overlap'
+  | 'occurrence.past'
+  | 'eligibility.risk_escalated'
   | 'eligibility.assessment_required'
   | 'eligibility.unavailable'
+  | 'auth.forbidden'
   | 'request.invalid';
 
 export class GroupError extends Error {
@@ -69,6 +79,9 @@ export interface Group extends GroupFields {
   facilitatorId: string | null;
   facilitatorMissingSince: Date | null;
   status: 'active' | 'archived';
+  schedule: Schedule | null;
+  ruleVersion: number;
+  effectiveFrom: Date | null;
   version: number;
 }
 
@@ -98,6 +111,82 @@ export interface GroupStore {
   // Active groups in (name, id) order, one page of `limit` rows.
   page(limit: number, cursor?: PageCursor, ids?: string[]): Promise<Group[]>;
   ledBy(facilitatorId: string): Promise<Group[]>;
+  // Active groups that have a rule, all or one.
+  scheduled(id?: string): Promise<Group[]>;
+}
+
+export interface Occurrence {
+  id: string;
+  groupId: string;
+  ruleVersion: number;
+  slotAt: Date;
+  startsAt: Date;
+  endsAt: Date;
+  status: 'scheduled' | 'cancelled';
+  version: number;
+}
+
+export interface OccurrenceCursor {
+  startsAt: Date;
+  id: string;
+}
+
+export interface SeriesChange {
+  groupId: string;
+  expectedRuleVersion: number;
+  schedule: Schedule | null;
+  effectiveFrom: Date;
+  now: Date;
+  rows: Occurrence[];
+}
+
+// Every write locks the group row (or the occurrence row) and enqueues the occurrence events.
+export interface OccurrenceStore {
+  get(id: string): Promise<Occurrence | null>;
+  // Sessions that have not ended, cancelled ones included, soonest first.
+  upcoming(
+    groupId: string,
+    now: Date,
+    limit: number,
+    after?: OccurrenceCursor,
+  ): Promise<Occurrence[]>;
+  next(groupIds: string[], now: Date): Promise<Map<string, Occurrence>>;
+  // Stores slots not stored yet; does nothing when the group's rule version moved on.
+  insertNew(groupId: string, ruleVersion: number, rows: Occurrence[]): Promise<void>;
+  // Cancels unstarted sessions from effectiveFrom, stores the rule and the new rows.
+  // Throws VersionConflictError when the rule version is not the expected one.
+  replaceSeries(change: SeriesChange): Promise<void>;
+  // Both throw VersionConflictError when the row changed since it was read.
+  reschedule(
+    id: string,
+    expectedVersion: number,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<Occurrence>;
+  cancel(id: string, expectedVersion: number): Promise<Occurrence>;
+}
+
+export interface Actor {
+  userId: string;
+  roles: string[];
+}
+
+export interface TokenSigner {
+  sign(claims: JoinTokenClaims): Promise<string>;
+}
+
+export interface JoinTokenLog {
+  record(entry: {
+    jti: string;
+    userId: string;
+    occurrenceId: string;
+    issuedAt: Date;
+  }): Promise<void>;
+}
+
+export interface ParticipationSource {
+  // True when the user was given a token in the last 10 minutes for another overlapping session.
+  activeElsewhere(userId: string, occurrence: Occurrence, now: Date): Promise<boolean>;
 }
 
 export interface DirectoryUpdate {
@@ -146,16 +235,27 @@ export interface MembershipStore {
   leave(userId: string, groupId: string, now: Date): Promise<void>;
   mine(userId: string): Promise<ActiveMembership[]>;
   counts(groupIds: string[]): Promise<Map<string, number>>;
+  isActive(userId: string, groupId: string): Promise<boolean>;
 }
 
 export interface GroupDeps {
   groups: GroupStore;
   directory: UserDirectory;
   memberships: MembershipStore;
+  occurrences: OccurrenceStore;
   clock: Clock;
   newId: () => string;
 }
 
 export interface JoinDeps extends GroupDeps {
   eligibility: EligibilitySource;
+}
+
+export interface JoinTokenDeps extends JoinDeps {
+  signer: TokenSigner;
+  // Runs `fn` under the user's lock, so the overlap check and the log write cannot race.
+  issuing<T>(
+    userId: string,
+    fn: (log: JoinTokenLog & ParticipationSource) => Promise<T>,
+  ): Promise<T>;
 }

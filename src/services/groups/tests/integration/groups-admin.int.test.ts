@@ -101,7 +101,16 @@ test('hostile bodies: seed missing a domain or outside -4..4, maxBand below minB
   const scheduled = await h.admin$(
     'POST',
     '/v1/groups',
-    groupBody({ schedule: { cadence: 'weekly' } }),
+    groupBody({
+      schedule: {
+        cadence: 'weekly',
+        weekday: 1,
+        time: '10:00',
+        durationMinutes: 60,
+        timezone: 'Mars/Olympus',
+        anchorDate: '2026-01-05',
+      },
+    }),
   );
   expect([scheduled.status, await code(scheduled)]).toEqual([422, 'group.invalid_schedule']);
   expect((await h.admin$('GET', '/v1/groups?ids=nope')).status).toBe(400);

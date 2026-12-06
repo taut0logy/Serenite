@@ -15,12 +15,17 @@ const group: Group = {
   facilitatorId: null,
   facilitatorMissingSince: null,
   status: 'active',
+  schedule: null,
+  ruleVersion: 0,
+  effectiveFrom: null,
   version: 1,
 };
 const deps = {
   groups: { get: () => Promise.resolve(group), create: () => Promise.resolve() },
   directory: {},
   memberships: { counts: () => Promise.resolve(new Map()), mine: () => Promise.resolve([]) },
+  occurrences: { next: () => Promise.resolve(new Map()) },
+  clock: () => new Date(),
   newId: () => 'g',
 } as unknown as GroupDeps;
 

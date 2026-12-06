@@ -140,3 +140,19 @@ describe('ordering and windows', () => {
     expect(late).toMatchObject({ hosted: true, endsAt: at(90) });
   });
 });
+
+describe('one open attendance per user', () => {
+  test('two parallel opens for one user leave exactly one open row', async () => {
+    const store = createAttendanceStore(h.db);
+    await createMeetingStore(h.db).ensure(admission({ occurrenceId: 'occ-race' }));
+    const results = await Promise.allSettled(
+      [1, 2].map(() =>
+        store.open(admission({ occurrenceId: 'occ-race', userId: 'u-race' }), T0, []),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const open = await h.db.attendance.count({ where: { userId: 'u-race', leftAt: null } });
+    expect(open).toBe(1);
+    expect(await h.events('u-race')).toHaveLength(1);
+  });
+});

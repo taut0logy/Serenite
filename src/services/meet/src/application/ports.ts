@@ -1,4 +1,10 @@
-import type { EventDef, MeetErrorCode } from '@serenite/contracts';
+import type {
+  EventDef,
+  MeetErrorCode,
+  ServerNotice,
+  ServerReply,
+  TerminalReason,
+} from '@serenite/contracts';
 
 export type Clock = () => Date;
 export type LeftReason =
@@ -128,4 +134,19 @@ export interface Sfu {
   stats(): Promise<SfuStats>;
   ready(): boolean;
   close(): Promise<void>;
+}
+
+export interface PeerChannel {
+  send(message: ServerReply | ServerNotice): void;
+  close(code: number, reason: TerminalReason | MeetErrorCode): void;
+}
+
+export interface Timers {
+  after(ms: number, fn: () => void): () => void;
+}
+
+export interface IceServer {
+  urls: string[];
+  username?: string;
+  credential?: string;
 }

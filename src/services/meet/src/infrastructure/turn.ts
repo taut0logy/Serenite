@@ -1,10 +1,5 @@
+import type { IceServer } from '../application/ports.js';
 import { createHmac, randomBytes } from 'node:crypto';
-
-export interface IceServer {
-  urls: string[];
-  username?: string;
-  credential?: string;
-}
 
 const TTL_SECONDS = 4 * 3600;
 

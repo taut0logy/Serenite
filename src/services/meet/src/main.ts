@@ -12,7 +12,17 @@ import { parseConfig } from './config.js';
 import { createAttendanceStore } from './infrastructure/prisma-attendance-store.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
 import { createMediasoupSfu } from './infrastructure/mediasoup-sfu.js';
+import { randomUUID } from 'node:crypto';
+import { createKeyedLock } from './application/keyed-lock.js';
+import { createRoomRegistry } from './application/room-registry.js';
+import { endRoom } from './application/depart.js';
+import type { MeetDeps } from './application/deps.js';
+import { registerSignaling } from './http/ws-gateway.js';
+import { createJwksJoinTokenVerifier } from './infrastructure/jwks-join-token-verifier.js';
 import { createJtiLedger } from './infrastructure/jti-ledger.js';
+import { createMeetingStore } from './infrastructure/prisma-meeting-store.js';
+import { createSessionPasses } from './infrastructure/session-pass.js';
+import { iceServers } from './infrastructure/turn.js';
 import { createPrisma } from './infrastructure/prisma.js';
 
 const cfg = parseConfig(process.env);
@@ -40,14 +50,43 @@ const app = await createService({
   readiness: [dbReady(db), natsReady(nats), () => Promise.resolve(sfu.ready())],
 });
 registerInternalRoutes(app.internal, sfu);
-await app.start();
 await ensureKitSchema(db);
 
+const clock = () => new Date();
+const ledger = createJtiLedger(db);
+const attendance = createAttendanceStore(db);
+// Rows a dead process left open close here, before any socket is accepted.
+await attendance.closeAllOpen(clock(), 'restart', []);
+const registry = createRoomRegistry(sfu, cfg.subscribe);
+const deps: MeetDeps = {
+  verifier: createJwksJoinTokenVerifier({ jwksUrl: cfg.groupsJwksUrl, clock }),
+  ledger,
+  passes: createSessionPasses(cfg.sessionSecret, clock),
+  meetings: createMeetingStore(db),
+  attendance,
+  registry,
+  locks: createKeyedLock(),
+  timers: {
+    after: (ms, fn) => {
+      const t = setTimeout(fn, ms);
+      t.unref();
+      return () => clearTimeout(t);
+    },
+  },
+  clock,
+  newId: randomUUID,
+  iceServers: (now) => iceServers({ urls: cfg.turnUrls, secret: cfg.turnSecret }, now),
+  graceMs: cfg.reconnectGraceMs,
+};
+sfu.onRoomLost((occurrenceId) => {
+  const room = registry.get(occurrenceId);
+  if (room)
+    void endRoom(deps, room, 'media_failed', 'media_failed', clock()).catch(() => undefined);
+});
+await registerSignaling(app.public, deps);
+await app.start();
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
-const ledger = createJtiLedger(db);
-// Rows a dead process left open close here, so overlap checks never see ghosts.
-await createAttendanceStore(db).closeAllOpen(new Date(), 'restart', []);
 const pruning = setInterval(() => void ledger.prune(new Date()).catch(() => undefined), 600_000);
 
 const shutdown = async (): Promise<void> => {

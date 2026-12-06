@@ -21,6 +21,7 @@ test('buckets are independent and never exceed capacity', () => {
 test('R21 values', () => {
   expect(Object.keys(MEET_BUCKETS).sort()).toEqual([
     'chat',
+    'frame',
     'hand',
     'moderate',
     'poll',

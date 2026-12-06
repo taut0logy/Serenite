@@ -217,7 +217,14 @@ const stateNotice = <N extends string, D extends z.ZodType>(n: N, data: D) =>
 
 export const ServerNotice = z.discriminatedUnion('notice', [
   stateNotice('waiting.list', z.strictObject({ waiting: z.array(WaitingView) })),
-  notice('admitted', z.strictObject({ sessionPass: z.string().min(1), snapshot: RoomSnapshot })),
+  notice(
+    'admitted',
+    z.strictObject({
+      sessionPass: z.string().min(1),
+      snapshot: RoomSnapshot,
+      iceServers: z.array(sfu),
+    }),
+  ),
   stateNotice('peer.joined', PeerView),
   stateNotice('peer.left', peerId),
   stateNotice('peer.updated', PeerView),

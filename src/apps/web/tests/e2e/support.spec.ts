@@ -22,6 +22,10 @@ test('G19 results link leads to /support; G15 thread appears within the poll', a
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await answerUntil(page, 'last');
   await page.getByRole('button', { name: /^(See my results|Try again)$/ }).click();
+  await page
+    .getByRole('button', { name: 'I have seen this, continue' })
+    .click({ timeout: 3_000 })
+    .catch(() => {});
   await page.getByRole('link', { name: 'See your results' }).click();
   await expect(page.getByText(/private one-to-one conversation/)).toBeVisible();
   await page.getByRole('link', { name: 'Open the conversation' }).click();

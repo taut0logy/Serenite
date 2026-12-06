@@ -1,7 +1,8 @@
 import { authedApi } from '@/lib/api';
 import { apiProblem } from '@/features/vault/api-problem';
 
-const QUEUE_LIMIT = 100;
+export const QUEUE_LIMIT = 100;
+export const MESSAGE_WINDOW = 200;
 
 function unwrap<T>({
   data,

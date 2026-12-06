@@ -10,6 +10,7 @@ import { Link } from '@/i18n/navigation';
 import { MessageComposer } from './message-composer';
 import { MessageList } from './message-list';
 import { loadMine, sendMessage } from './support-api';
+import { StaleNote } from './stale-note';
 import { ThreadStatus } from './thread-status';
 import { useLive } from './use-live';
 
@@ -18,7 +19,7 @@ const POLL_MS = 10_000;
 export function MemberThread({ settingUp }: { settingUp: boolean }) {
   const t = useTranslations('support');
   const problem = useProblemMessage();
-  const { state, reload, retry } = useLive(loadMine, POLL_MS);
+  const { state, reload, retry, stale } = useLive(loadMine, POLL_MS);
   const thread = state.status === 'ready' ? state.data : null;
 
   return (
@@ -56,6 +57,7 @@ export function MemberThread({ settingUp }: { settingUp: boolean }) {
         <section className="grid gap-4" aria-label={t('conversation')}>
           <p>{t('visibility')}</p>
           <ThreadStatus thread={thread} viewer="member" />
+          <StaleNote stale={stale} />
           <MessageList thread={thread} />
           {thread.status !== 'closed' && (
             <MessageComposer

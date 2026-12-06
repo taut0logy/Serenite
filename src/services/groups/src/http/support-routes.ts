@@ -30,6 +30,7 @@ const threadView = z.object({
   memberName: z.string(),
   responderName: z.string().nullable(),
   lastResponderMessageAt: z.iso.datetime().nullable(),
+  heldByMe: z.boolean(),
   messages: z.array(
     z.object({
       id: z.uuid(),

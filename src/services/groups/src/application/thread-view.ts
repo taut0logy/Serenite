@@ -10,6 +10,7 @@ export interface ThreadView {
   memberName: string;
   responderName: string | null;
   lastResponderMessageAt: string | null;
+  heldByMe: boolean;
   messages: Array<{
     id: string;
     text: string;
@@ -68,6 +69,7 @@ export async function toView(
     memberName: memberName!,
     responderName,
     lastResponderMessageAt: iso(lastResponderMessageAt),
+    heldByMe: thread.status === 'claimed' && thread.claimedBy === viewerId,
     messages: messages.map((m) => ({
       id: m.id,
       text: m.text,

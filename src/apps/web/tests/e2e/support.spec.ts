@@ -14,6 +14,10 @@ test.beforeEach(() => clearThreads());
 test('G19 results link leads to /support; G15 thread appears within the poll', async ({ page }) => {
   await registerAndSignIn(page, 'g15', '/support');
   await expect(page.getByRole('heading', { name: 'No conversation yet' })).toBeVisible();
+  await page.goto('/support?setup=1');
+  await expect(
+    page.getByRole('heading', { name: 'Your conversation is being set up' }),
+  ).toBeVisible();
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await noHorizontalScroll(page);
 
@@ -172,6 +176,20 @@ test('G20 expiry detour returns to /support; Bangla at 360, resources visible wi
   await page.waitForURL(/\/support$/);
   await expect(page.getByText(/was not kept/)).toBeVisible(POLL);
   await expect(page.getByLabel('Your message')).toHaveValue('');
+
+  await page.getByLabel('Your message').fill('Typed before the poll found the session gone');
+  await page.route('**/v1/groups/support/me*', (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/problem+json',
+      body: '{"code":"auth.expired"}',
+    }),
+  );
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fsupport.*expired=1/, POLL);
+  await page.unroute('**/v1/groups/support/me*');
+  await submitSignIn(page, email, PASSWORD);
+  await page.waitForURL(/\/support$/);
+  await expect(page.getByText(/was not kept/)).toBeVisible(POLL);
 
   await send(page, 'x'.repeat(300));
   await expect(page.getByRole('log').getByText('x'.repeat(300))).toBeVisible();

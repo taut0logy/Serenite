@@ -5950,6 +5950,9 @@
                                 }
                               ]
                             },
+                            "heldByMe": {
+                              "type": "boolean"
+                            },
                             "messages": {
                               "type": "array",
                               "items": {
@@ -6000,6 +6003,7 @@
                             "memberName",
                             "responderName",
                             "lastResponderMessageAt",
+                            "heldByMe",
                             "messages"
                           ],
                           "additionalProperties": false
@@ -6446,6 +6450,9 @@
                         }
                       ]
                     },
+                    "heldByMe": {
+                      "type": "boolean"
+                    },
                     "messages": {
                       "type": "array",
                       "items": {
@@ -6496,6 +6503,7 @@
                     "memberName",
                     "responderName",
                     "lastResponderMessageAt",
+                    "heldByMe",
                     "messages"
                   ],
                   "additionalProperties": false
@@ -6713,6 +6721,9 @@
                         }
                       ]
                     },
+                    "heldByMe": {
+                      "type": "boolean"
+                    },
                     "messages": {
                       "type": "array",
                       "items": {
@@ -6763,6 +6774,7 @@
                     "memberName",
                     "responderName",
                     "lastResponderMessageAt",
+                    "heldByMe",
                     "messages"
                   ],
                   "additionalProperties": false
@@ -7058,6 +7070,9 @@
                         }
                       ]
                     },
+                    "heldByMe": {
+                      "type": "boolean"
+                    },
                     "messages": {
                       "type": "array",
                       "items": {
@@ -7108,6 +7123,7 @@
                     "memberName",
                     "responderName",
                     "lastResponderMessageAt",
+                    "heldByMe",
                     "messages"
                   ],
                   "additionalProperties": false
@@ -7364,6 +7380,9 @@
                         }
                       ]
                     },
+                    "heldByMe": {
+                      "type": "boolean"
+                    },
                     "messages": {
                       "type": "array",
                       "items": {
@@ -7414,6 +7433,7 @@
                     "memberName",
                     "responderName",
                     "lastResponderMessageAt",
+                    "heldByMe",
                     "messages"
                   ],
                   "additionalProperties": false

@@ -577,7 +577,8 @@
       "empty": "No messages yet.",
       "you": "You",
       "team": "Support team",
-      "former": "Former support team member"
+      "former": "Former support team member",
+      "windowFull": "Showing the latest {count} messages."
     },
     "composer": {
       "label": "Your message",
@@ -585,7 +586,7 @@
       "send": "Send",
       "sending": "Sending",
       "retry": "Try sending again",
-      "unsent": "You were signed out, so the message you were writing was not kept. We never save unsent text. Please write it again.",
+      "unsent": "The message you were writing was not kept, for example because you were signed out or left the page. We never save unsent text. Please write it again.",
       "failure": {
         "failed": "Your message was not sent. Your text is still here, so you can try again.",
         "rateLimited": "Messages are coming in quickly. Please wait a minute and try again. Your text is still here.",
@@ -612,7 +613,8 @@
       "open": "Waiting for someone to pick up",
       "claimed": "Picked up by {name}",
       "opened": "Opened {date}",
-      "messages": "{count, plural, one {# message} other {# messages}}"
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "full": "Showing the first {count} conversations."
     },
     "responder": {
       "title": "Conversation",
@@ -625,6 +627,7 @@
       "title": "Not available",
       "body": "This page is for support team members, or the conversation does not exist.",
       "back": "Back to support"
-    }
+    },
+    "stale": "This page may be out of date. We could not refresh it just now and will keep trying."
   }
 }

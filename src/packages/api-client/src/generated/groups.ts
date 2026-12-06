@@ -2332,6 +2332,7 @@ export interface paths {
                                 memberName: string;
                                 responderName: string | null;
                                 lastResponderMessageAt: string | null;
+                                heldByMe: boolean;
                                 messages: {
                                     /** Format: uuid */
                                     id: string;
@@ -2527,6 +2528,7 @@ export interface paths {
                             memberName: string;
                             responderName: string | null;
                             lastResponderMessageAt: string | null;
+                            heldByMe: boolean;
                             messages: {
                                 /** Format: uuid */
                                 id: string;
@@ -2636,6 +2638,7 @@ export interface paths {
                             memberName: string;
                             responderName: string | null;
                             lastResponderMessageAt: string | null;
+                            heldByMe: boolean;
                             messages: {
                                 /** Format: uuid */
                                 id: string;
@@ -2775,6 +2778,7 @@ export interface paths {
                             memberName: string;
                             responderName: string | null;
                             lastResponderMessageAt: string | null;
+                            heldByMe: boolean;
                             messages: {
                                 /** Format: uuid */
                                 id: string;
@@ -2898,6 +2902,7 @@ export interface paths {
                             memberName: string;
                             responderName: string | null;
                             lastResponderMessageAt: string | null;
+                            heldByMe: boolean;
                             messages: {
                                 /** Format: uuid */
                                 id: string;

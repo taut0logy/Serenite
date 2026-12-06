@@ -22,6 +22,7 @@ type Thread = {
   status: string;
   responderName: string | null;
   lastResponderMessageAt: string | null;
+  heldByMe?: boolean;
   messages: Array<{ text: string; from: string; mine: boolean; id: string }>;
 };
 const mine = async (u: string): Promise<Thread | null> =>
@@ -120,6 +121,9 @@ test('member posts while open; responder must hold to post; close by non-holder 
     ['here', 'responder', false],
   ]);
   expect(view.lastResponderMessageAt).not.toBeNull();
+  const held = async (who: string) =>
+    ((await (await as(who, ['responder'], 'GET', `/threads/${id}`)).json()) as Thread).heldByMe;
+  expect([view.heldByMe, await held(a), await held(b)]).toEqual([false, true, false]);
   const tail = await as(u, ['user'], 'GET', `/me?after=${view.messages[0]!.id}`);
   expect(((await tail.json()) as { thread: Thread }).thread.messages.map((m) => m.text)).toEqual([
     'here',

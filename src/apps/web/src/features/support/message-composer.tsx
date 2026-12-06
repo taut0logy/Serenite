@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,6 +32,14 @@ export function MessageComposer({
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const key = useRef<string | null>(null);
+  const typed = useRef('');
+
+  // leaving the page for any reason, such as an expired session, drops unsent text
+  useEffect(() => {
+    const leave = () => typed.current !== '' && markUnsent();
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, []);
 
   const submit = async () => {
     setSending(true);
@@ -40,11 +48,11 @@ export function MessageComposer({
     try {
       await onSend(text.trim(), key.current);
       setText('');
+      typed.current = '';
       key.current = null;
     } catch (cause) {
       // a server answer is cached under its key, so the next attempt needs a new one
       if (cause instanceof ApiProblem) key.current = null;
-      if (cause instanceof ApiProblem && cause.status === 401) markUnsent();
       redirectIfUnauthorized(cause);
       setFailure(failureKey(cause));
     } finally {
@@ -69,6 +77,7 @@ export function MessageComposer({
         disabled={sending}
         onChange={(e) => {
           setText(e.target.value);
+          typed.current = e.target.value;
           key.current = null;
         }}
       />

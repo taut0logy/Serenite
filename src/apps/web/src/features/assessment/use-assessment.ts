@@ -164,7 +164,10 @@ export function useAssessment(userId: string, key: Bytes) {
       if (result.kind === 'failed') throw result.error;
       driver.stop();
       setStoredStands(rebuilt && result.riskEscalated === null);
-      dispatch({ type: 'submitted', riskEscalated: result.riskEscalated ?? localEscalation(session) });
+      dispatch({
+        type: 'submitted',
+        riskEscalated: result.riskEscalated ?? localEscalation(session),
+      });
       if (result.riskEscalated !== null)
         void loadConsent().then(
           ({ consented }) => contribute(session, consented, postContribution),

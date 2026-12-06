@@ -191,3 +191,24 @@ test('facilitators list needs a token; archive builds its event from the locked 
   expect(seen).toMatchObject({ name: 'Latest', version: 2 });
   expect(await store.archive(g.id, new Date(), () => [])).toBe(false);
 });
+
+test('a band edit records or clears the missing-lead time', async () => {
+  const g = await create({ minBand: 'MILD', maxBand: 'MILD' });
+  const missing = async () =>
+    (
+      await h.db.$queryRawUnsafe<Array<{ at: Date | null }>>(
+        'select facilitator_missing_since as at from support_group where id = $1::uuid',
+        g.id,
+      )
+    )[0]!.at;
+  expect(await missing()).toBeNull();
+  const raised = await h.admin$('PATCH', `/v1/groups/${g.id}`, {
+    expectedVersion: 1,
+    maxBand: 'SEVERE',
+  });
+  expect(raised.status).toBe(200);
+  const since = await missing();
+  expect(since).not.toBeNull();
+  await h.admin$('PATCH', `/v1/groups/${g.id}`, { expectedVersion: 2, maxBand: 'MILD' });
+  expect(await missing()).toBeNull();
+});

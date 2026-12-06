@@ -22,6 +22,8 @@ export function rankFor(
       },
       profile: groupProfile(c.group.seed, c.memberVectors, c.memberCount),
     }));
-  const member = { level: user.band, blocked: false, groupCount: mine.size, isMember: false };
+  // An alternative can replace one seat, so a full member still gets proposals.
+  const groupCount = Math.max(0, mine.size - 1);
+  const member = { level: user.band, blocked: false, groupCount, isMember: false };
   return rankGroups(member, user.vector, candidates, { policy: GROUP_POLICY, dims: DOMAINS });
 }

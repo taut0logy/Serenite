@@ -233,6 +233,8 @@ export interface MembershipStore {
     id: string;
     userId: string;
     groupId: string;
+    // Group whose seat is given up in the same transaction, so a full member can swap.
+    replacing?: string;
     now: Date;
     snapshot: EligibilitySnapshot;
     decide: (facts: {

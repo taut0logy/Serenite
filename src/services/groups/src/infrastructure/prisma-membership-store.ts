@@ -21,14 +21,21 @@ const lockGroup = async (tx: Tx, id: string): Promise<boolean> =>
   ).length > 0;
 
 export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
-  join: ({ id, userId, groupId, now, snapshot, decide }) =>
+  join: ({ id, userId, groupId, replacing, now, snapshot, decide }) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
       // A deleted user has no assessment; same refusal as profile's 404.
       if (await tx.purgedUser.findUnique({ where: { userId } })) {
         throw new GroupError('eligibility.assessment_required');
       }
-      if (!(await lockGroup(tx, groupId))) throw new GroupError('group.not_found');
+      const locked = new Map<string, boolean>();
+      for (const gid of [...new Set([groupId, replacing ?? groupId])].sort()) {
+        locked.set(gid, await lockGroup(tx, gid));
+      }
+      if (!locked.get(groupId)) throw new GroupError('group.not_found');
+      if (replacing && replacing !== groupId) {
+        await endMemberships(tx, { groupId: replacing, userId }, 'rematched', now);
+      }
       const group = await tx.supportGroup.findUniqueOrThrow({ where: { id: groupId } });
       const [memberCount, groupCount, isMember] = await Promise.all([
         tx.membership.count({ where: { groupId, leftAt: null } }),

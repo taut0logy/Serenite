@@ -249,3 +249,21 @@ test('risk escalation withdraws a pending suggestion; a proposal in flight behin
   const fresh = await proposed(u, current, alternatives, new Date(Date.now() + 60_000));
   expect(await statusOf(fresh)).toBe('pending');
 });
+
+test('accept with leaveCurrent swaps the seat for a member at the group limit', async () => {
+  const u = eligible();
+  const [current, other, third, target] = await Promise.all([
+    create(),
+    create(),
+    create(),
+    create(),
+  ]);
+  for (const g of [current, other, third]) expect((await join(u, g)).status).toBe(201);
+  const id = await proposed(u, current, [target]);
+  const keep = await accept(u, id, { groupId: target, leaveCurrent: false });
+  expect([keep.status, await code(keep)]).toEqual([409, 'group.limit_reached']);
+  expect((await accept(u, id, { groupId: target, leaveCurrent: true })).status).toBe(200);
+  expect(await active(u, target)).toBe(1);
+  expect(await active(u, current)).toBe(0);
+  expect(await active(u, other)).toBe(1);
+});

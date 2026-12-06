@@ -14,7 +14,12 @@ export async function acceptSuggestion(
   if (!s.alternatives.some((a) => a.groupId === choice.groupId)) {
     throw new GroupError('request.invalid');
   }
-  await joinGroup(deps, userId, choice.groupId).catch((err: unknown) => {
+  await joinGroup(
+    deps,
+    userId,
+    choice.groupId,
+    choice.leaveCurrent ? s.currentGroupId : undefined,
+  ).catch((err: unknown) => {
     if (!(err instanceof JoinRefusedError && err.reason === 'already_member')) throw err;
   });
   if (choice.leaveCurrent) {

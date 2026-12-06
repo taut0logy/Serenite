@@ -13,10 +13,20 @@ interface Closed {
   joined_at: Date;
 }
 
-const record = (tx: Tx, c: Closed, at: Date) =>
+// Strictly above the user's previous attendance event, so ties and clock steps cannot reorder.
+const nextVersion = async (tx: Tx, userId: string, at: Date): Promise<number> => {
+  const [row] = await tx.$queryRawUnsafe<Array<{ v: number | null }>>(
+    "select max((envelope->>'aggregateVersion')::float8) as v from kit.outbox_event where subject = $1 and type = $2",
+    userId,
+    AttendanceRecorded.type,
+  );
+  return Math.max((row?.v ?? 0) + 1, at.getTime());
+};
+
+const record = async (tx: Tx, c: Closed, at: Date) =>
   enqueue(tx, AttendanceRecorded, {
     subject: c.user_id,
-    aggregateVersion: at.getTime(),
+    aggregateVersion: await nextVersion(tx, c.user_id, at),
     data: {
       attendanceId: c.id,
       occurrenceId: c.occurrence_id,
@@ -58,7 +68,7 @@ export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
       });
       await enqueue(tx, AttendanceRecorded, {
         subject: a.userId,
-        aggregateVersion: at.getTime(),
+        aggregateVersion: await nextVersion(tx, a.userId, at),
         data: {
           attendanceId: id,
           occurrenceId: a.occurrenceId,

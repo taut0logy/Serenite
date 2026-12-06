@@ -40,6 +40,10 @@ export const createMeetingStore = (db: Db | Tx): MeetingStore => ({
       ],
       skipDuplicates: true,
     });
+    await db.meeting.updateMany({
+      where: { occurrenceId: a.occurrenceId, startedAt: null },
+      data: { hosted: a.hosted, endsAt: a.ends },
+    });
     return view(await db.meeting.findUniqueOrThrow({ where: { occurrenceId: a.occurrenceId } }));
   },
   async get(occurrenceId) {

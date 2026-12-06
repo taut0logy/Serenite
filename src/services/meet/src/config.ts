@@ -49,7 +49,10 @@ export interface MeetConfig {
 export function parseConfig(env: NodeJS.ProcessEnv): MeetConfig {
   const e = Env.parse(env);
   const production = e.NODE_ENV === 'production';
-  if (production && e.MEET_SESSION_SECRET === EXAMPLE_SESSION_SECRET) {
+  if (
+    !['development', 'test'].includes(e.NODE_ENV ?? '') &&
+    e.MEET_SESSION_SECRET === EXAMPLE_SESSION_SECRET
+  ) {
     throw new Error('MEET_SESSION_SECRET is the example value');
   }
   const announcedAddress = e.MEET_ANNOUNCED_ADDRESS || (production ? '' : '127.0.0.1');

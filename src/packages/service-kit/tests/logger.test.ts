@@ -115,3 +115,11 @@ test('post handlers see the incoming trace after body parsing', async () => {
   await app.close();
   expect(((await res.json()) as { tp?: string }).tp?.split('-')[1]).toBe(tid);
 });
+
+test('join tokens and session passes are redacted', () => {
+  const lines: string[] = [];
+  const log = createLogger({ service: 't', destination: { write: (s: string) => lines.push(s) } });
+  log.info({ joinToken: 'jt1', hello: { sessionPass: 'sp1', pass: 'p1' } }, 'x');
+  const out = lines.join('');
+  for (const v of ['jt1', 'sp1', 'p1']) expect(out).not.toContain(`"${v}"`);
+});

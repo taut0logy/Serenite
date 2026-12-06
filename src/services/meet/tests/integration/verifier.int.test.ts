@@ -75,3 +75,28 @@ describe('join token verification', () => {
     await stub.restart();
   });
 });
+
+describe('join token hardening', () => {
+  test('a tampered signature and a future nbf are refused', async () => {
+    const v = verifier();
+    const token = await stub.mintJoinToken();
+    const [h, p, s] = token.split('.');
+    const flipped = s!.startsWith('A') ? `B${s!.slice(1)}` : `A${s!.slice(1)}`;
+    await refused(v.verify(`${h}.${p}.${flipped}`), 'meet.token_invalid');
+    const payload = Buffer.from(JSON.stringify({ ...stub.claims({}), sub: 'user-2' })).toString(
+      'base64url',
+    );
+    await refused(v.verify(`${h}.${payload}.${s}`), 'meet.token_invalid');
+    const nbf = Math.floor(NOW.getTime() / 1000) + 60;
+    await refused(v.verify(await stub.mintJoinToken({ nbf })), 'meet.token_invalid');
+  });
+
+  test('concurrent consume of one jti has exactly one winner', async () => {
+    const ledger = createJtiLedger(h.db);
+    const jti = '00000000-0000-4000-8000-0000000000aa';
+    const wins = await Promise.all(
+      Array.from({ length: 8 }, () => ledger.consume(jti, new Date(NOW.getTime() + 120_000))),
+    );
+    expect(wins.filter(Boolean)).toHaveLength(1);
+  });
+});

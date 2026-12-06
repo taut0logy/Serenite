@@ -29,7 +29,7 @@ describe('meeting store', () => {
     const meetings = createMeetingStore(h.db);
     const a = admission({ occurrenceId: 'occ-m' });
     const first = await meetings.ensure(a);
-    expect(await meetings.ensure({ ...a, hosted: false })).toEqual(first);
+    expect(await meetings.ensure(a)).toEqual(first);
     expect(first).toMatchObject({ startedAt: null, endedAt: null, version: 0, hosted: true });
 
     await meetings.markStarted('occ-m', at(1), []);
@@ -111,5 +111,32 @@ describe('jti ledger', () => {
     await ledger.consume(fresh, at(10));
     expect(await ledger.prune(at(5))).toBe(1);
     expect(await ledger.consume(fresh, at(10))).toBe(false);
+  });
+});
+
+describe('ordering and windows', () => {
+  test('attendance versions strictly increase per user even on ties and clock steps back', async () => {
+    const a = admission({ occurrenceId: 'occ-v', userId: 'uv' });
+    await createMeetingStore(h.db).ensure(a);
+    const attendance = createAttendanceStore(h.db);
+    const id = await attendance.open(a, at(1), []);
+    await attendance.close(id, at(1), 'left', []);
+    const id2 = await attendance.open(a, at(0), []);
+    await attendance.closeAllOpen(at(0), 'restart', []);
+    expect(id2).toBeDefined();
+    const versions = (await h.events('uv')).map((e) => e.version);
+    expect(versions).toHaveLength(4);
+    versions.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(versions[i]!));
+  });
+
+  test('ensure takes hosted and end time from a newer token until the meeting starts', async () => {
+    const meetings = createMeetingStore(h.db);
+    const a = admission({ occurrenceId: 'occ-e', hosted: false });
+    await meetings.ensure(a);
+    const moved = await meetings.ensure({ ...a, hosted: true, ends: at(90) });
+    expect(moved).toMatchObject({ hosted: true, endsAt: at(90) });
+    await meetings.markStarted('occ-e', at(1), []);
+    const late = await meetings.ensure({ ...a, hosted: false, ends: at(30) });
+    expect(late).toMatchObject({ hosted: true, endsAt: at(90) });
   });
 });

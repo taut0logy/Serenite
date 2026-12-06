@@ -4,6 +4,9 @@ import pino from 'pino';
 export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'password',
   'token',
+  'jointoken',
+  'sessionpass',
+  'pass',
   'encrypteddata',
   'responses',
   'content',

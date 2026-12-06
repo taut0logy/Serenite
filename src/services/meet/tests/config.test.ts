@@ -21,6 +21,10 @@ describe('parseConfig', () => {
     );
     expect(() => parseConfig({ ...prod, MEET_ANNOUNCED_ADDRESS: '' })).toThrow(/ANNOUNCED/);
     expect(() => parseConfig({ ...base, MEET_SESSION_SECRET: 'c2hvcnQ=' })).toThrow();
+    const example = { ...base, MEET_SESSION_SECRET: EXAMPLE_SESSION_SECRET };
+    expect(() => parseConfig(example)).toThrow(/example/);
+    expect(() => parseConfig({ ...example, NODE_ENV: 'staging' })).toThrow(/example/);
+    expect(() => parseConfig({ ...example, NODE_ENV: 'development' })).not.toThrow();
     expect(parseConfig(base).announcedAddress).toBe('127.0.0.1');
   });
 

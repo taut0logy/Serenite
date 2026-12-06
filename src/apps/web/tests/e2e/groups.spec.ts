@@ -10,6 +10,7 @@ import {
   submitSignIn,
 } from './support/flows';
 import {
+  archiveGroup,
   createGroup,
   groupsDb,
   insertSuggestion,
@@ -40,11 +41,13 @@ const body = (name: string, depression: number, capacity = 12) => ({
 
 type Seeded = { id: string; name: string };
 const groups = {} as Record<'a' | 'b' | 'c' | 'd' | 'e', Seeded>;
+const created: string[] = [];
+let admin: BrowserContext;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
-  const context = await browser.newContext({ ...(baseURL && { baseURL }) });
-  const page = await context.newPage();
+  admin = await browser.newContext({ ...(baseURL && { baseURL }) });
+  const page = await admin.newPage();
   const email = newEmail('g-admin');
   await signUpAndVerify(page, email);
   makeAdmin(email);
@@ -58,17 +61,19 @@ test.beforeAll(async ({ browser, baseURL }) => {
     e: body('Epsilon', -2),
   };
   for (const [key, spec] of Object.entries(specs)) {
-    groups[key as keyof typeof groups] = {
-      id: (await createGroup(page, spec)).id,
-      name: spec.name,
-    };
+    const { id } = await createGroup(page, spec);
+    created.push(id);
+    groups[key as keyof typeof groups] = { id, name: spec.name };
   }
-  for (let i = 0; i < 8; i++) await createGroup(page, body(`Filler ${i}`, i - 4));
-  await context.close();
+  for (let i = 0; i < 8; i++)
+    created.push((await createGroup(page, body(`Filler ${i}`, i - 4))).id);
 });
 
-test.afterAll(() => {
-  groupsDb(`update support_group set status = 'archived' where name like 'E2E ${run} %'`);
+// Through the API so the matcher projection drops them too.
+test.afterAll(async () => {
+  const page = admin.pages()[0]!;
+  for (const id of created) await archiveGroup(page, id);
+  await admin.close();
 });
 
 const userId = (email: string) => query('auth', `select id from "user" where email = '${email}'`);
@@ -202,7 +207,7 @@ test.describe('member journeys', () => {
     await page.goto('/groups/mine');
     const card = page
       .locator('[data-slot=card]')
-      .filter({ has: page.getByRole('heading', { name: groups.b.name }) });
+      .filter({ has: page.locator('h3', { hasText: groups.b.name }) });
     await card.getByRole('button', { name: 'Leave group' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText(/seat may be taken/)).toBeVisible();
@@ -316,17 +321,6 @@ test.describe('member journeys', () => {
     await expect(card).toHaveCount(0);
   });
 
-  test('G14 Bangla pages at 360 px without horizontal scroll', async () => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    for (const path of ['/bn/groups', '/bn/groups/mine', `/bn${detail(groups.a)}`]) {
-      await page.goto(path);
-      await expect(page.locator('main h1')).toBeVisible();
-      await page.waitForLoadState('networkidle');
-      await noHorizontalScroll(page);
-    }
-    await expect(page.getByRole('heading', { name: groups.a.name })).toBeVisible();
-  });
-
   test('G3 exit: an escalated latest assessment refuses the join with the paused notice', async () => {
     setLatestEligibility(email, { band: 'MILD', escalated: true });
     await page.goto(detail(groups.b));
@@ -343,6 +337,17 @@ test.describe('member journeys', () => {
     expect(top!.y).toBeLessThan(title!.y);
     await page.goto('/groups');
     await expect(heading(page, 'Group sessions are paused for you', 2)).toBeVisible();
+  });
+
+  test('G14 Bangla pages at 360 px without horizontal scroll', async () => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const path of ['/bn/groups', '/bn/groups/mine', `/bn${detail(groups.a)}`]) {
+      await page.goto(path);
+      await expect(page.locator('main h1')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await noHorizontalScroll(page);
+    }
+    await expect(page.getByRole('heading', { name: groups.a.name })).toBeVisible();
   });
 
   test('G13 an expired session on My groups goes to sign-in with next', async () => {

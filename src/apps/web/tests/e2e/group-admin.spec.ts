@@ -35,7 +35,7 @@ test('G21 plain user sees not-available; G22 admin creates a group with a weekly
 
   const admin = await newAdmin(browser, baseURL);
   const a = admin.page;
-  if ((a.viewportSize()?.width ?? 0) >= 768)
+  if ((a.viewportSize()?.width ?? 0) >= 1024)
     await expect(a.getByRole('link', { name: 'Manage groups' }).first()).toBeVisible();
   await a.getByRole('link', { name: 'Create a group' }).click();
   await expect(a.getByRole('heading', { name: 'Create a group' })).toBeVisible();
@@ -191,7 +191,8 @@ test('G26 facilitator edits following from an occurrence; earlier rows unchanged
   await dialog.getByRole('button', { name: 'Replace sessions' }).click();
   await expect(f.getByText('Schedule saved.')).toBeVisible();
 
-  await expect(sessions(f).nth(2)).toContainText(/7:00\s?PM/);
+  await expect(sessions(f).nth(2)).toContainText('Cancelled');
+  await expect(sessions(f).nth(3)).toContainText(/7:00\s?PM/);
   const after = await sessions(f).allTextContents();
   expect(after.slice(0, 2)).toEqual(before.slice(0, 2));
   expect(after[2]).not.toEqual(before[2]);
@@ -207,6 +208,7 @@ test('G27 cancel one occurrence; G28 archive removes the group from /groups', as
   const { id } = await newGroup(a, name, { schedule: weekly() });
   await a.goto(`/groups/manage/${id}`);
   await expect(sessions(a).nth(2)).toBeVisible();
+  const total = await sessions(a).count();
 
   const first = sessions(a).first();
   await first.getByRole('button', { name: 'Cancel session' }).click();
@@ -231,7 +233,8 @@ test('G27 cancel one occurrence; G28 archive removes the group from /groups', as
   await a.getByRole('dialog').getByRole('button', { name: 'Cancel session' }).click();
   await expect(a.getByText(/already started/)).toBeVisible();
   await expect(a.getByRole('dialog')).toBeHidden();
-  await expect(sessions(a).nth(2).getByRole('button')).toHaveCount(0);
+  // the started row sorts first now; only it and the cancelled one lose their buttons
+  await expect(a.getByRole('button', { name: 'Cancel session' })).toHaveCount(total - 2);
 
   fillMembers(id, 2);
   await a.reload();

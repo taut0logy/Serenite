@@ -24,6 +24,7 @@ export const grantRole = async (
   role: 'facilitator' | 'responder',
 ) => {
   const res = await adminPage.request.post('/v1/auth/admin/set-role', {
+    headers: { origin: new URL(adminPage.url()).origin },
     data: { userId: userId(email), role },
   });
   if (!res.ok()) throw new Error(`set-role ${res.status()}`);
@@ -36,6 +37,13 @@ export const createGroup = async (adminPage: Page, body: object) => {
   });
   if (!res.ok()) throw new Error(`create group ${res.status()} ${await res.text()}`);
   return (await res.json()) as { id: string };
+};
+
+export const archiveGroup = async (adminPage: Page, groupId: string) => {
+  const res = await adminPage.request.delete(`/v1/groups/${groupId}`, {
+    headers: await authed(adminPage),
+  });
+  if (!res.ok()) throw new Error(`archive group ${res.status()}`);
 };
 
 export const setSchedule = async (

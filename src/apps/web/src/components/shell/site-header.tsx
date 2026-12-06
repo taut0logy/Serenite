@@ -13,7 +13,7 @@ export function SiteHeader() {
       <PageContainer className="flex min-h-header items-center gap-2">
         <MobileNav />
         <BrandLink />
-        <nav aria-label={t('label')} className="ml-4 hidden md:block">
+        <nav aria-label={t('label')} className="ml-4 hidden lg:block">
           <NavLinks />
         </nav>
         <div className="ml-auto flex items-center gap-1">

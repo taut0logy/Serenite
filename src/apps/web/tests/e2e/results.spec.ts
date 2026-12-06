@@ -102,7 +102,11 @@ test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failin
   await sent;
 
   await page.goto('/account');
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/calibration/consent') && r.request().method() === 'PUT',
+  );
   await page.getByRole('button', { name: 'Turn off sharing' }).click();
+  await saved;
   await expect(page.getByText('Sharing is off.')).toBeVisible();
   await page.route('**/v1/profile/calibration/consent', (route) =>
     route.request().method() === 'PUT'

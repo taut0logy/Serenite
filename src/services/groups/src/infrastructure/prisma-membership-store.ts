@@ -6,7 +6,7 @@ import {
   pending,
   type MembershipStore,
 } from '../application/ports.js';
-import { VIABILITY_FLOOR } from '../domain/viability.js';
+import { GROUP_VIABILITY_FLOOR } from '@serenite/assessment-banks';
 import { endMemberships, pairVersion } from './membership-ending.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -48,7 +48,7 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       });
       if (reason) throw new JoinRefusedError(reason);
       await tx.membership.create({ data: { id, groupId, userId, joinedAt: now } });
-      if (memberCount + 1 >= VIABILITY_FLOOR) {
+      if (memberCount + 1 >= GROUP_VIABILITY_FLOOR) {
         await tx.supportGroup.update({ where: { id: groupId }, data: { reachedFloor: true } });
       }
       const event = pending(MembershipJoined, {

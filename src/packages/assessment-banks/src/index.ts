@@ -18,7 +18,7 @@ export {
   undoLast,
 } from './session.js';
 export type { HistoryEntry, Session, Step } from './session.js';
-export { GROUP_POLICY } from './group-policy.js';
+export { GROUP_POLICY, GROUP_VIABILITY_FLOOR } from './group-policy.js';
 export { GROUP_SEEDS } from './group-seeds.js';
 export type { GroupSeed } from './group-seeds.js';
 export { toSubmission } from './submission.js';

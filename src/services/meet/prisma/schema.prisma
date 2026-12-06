@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EndReason {
+  facilitator
+  time_up
+
+  @@map("end_reason")
+}
+
+enum AttendanceRole {
+  facilitator
+  participant
+
+  @@map("attendance_role")
+}
+
+enum LeftReason {
+  left
+  disconnected
+  removed
+  paused
+  membership_ended
+  account_deleted
+  replaced
+  meeting_ended
+  time_up
+  facilitator_absent
+  media_failed
+  restart
+
+  @@map("left_reason")
+}
+
+model Meeting {
+  occurrenceId String       @id @map("occurrence_id")
+  groupId      String       @map("group_id")
+  startsAt     DateTime     @map("starts_at") @db.Timestamptz
+  endsAt       DateTime     @map("ends_at") @db.Timestamptz
+  hosted       Boolean
+  startedAt    DateTime?    @map("started_at") @db.Timestamptz
+  endedAt      DateTime?    @map("ended_at") @db.Timestamptz
+  endReason    EndReason?   @map("end_reason")
+  version      Int          @default(0)
+  attendance   Attendance[]
+
+  @@map("meeting")
+}
+
+model Attendance {
+  id           String         @id @db.Uuid
+  occurrenceId String         @map("occurrence_id")
+  userId       String         @map("user_id")
+  role         AttendanceRole
+  joinedAt     DateTime       @map("joined_at") @db.Timestamptz
+  leftAt       DateTime?      @map("left_at") @db.Timestamptz
+  leftReason   LeftReason?    @map("left_reason")
+  meeting      Meeting        @relation(fields: [occurrenceId], references: [occurrenceId])
+
+  @@index([occurrenceId, userId, joinedAt])
+  @@map("attendance")
+}
+
+model UsedJoinToken {
+  jti       String   @id @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("used_join_token")
+}

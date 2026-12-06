@@ -3,3 +3,5 @@ packages:
   - src/services/*
   - src/packages/*
   - infra
+onlyBuiltDependencies:
+  - mediasoup

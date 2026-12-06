@@ -1,0 +1,105 @@
+import { newEventId, AttendanceRecorded, MeetUserPurged } from '@serenite/contracts';
+import { enqueue } from '@serenite/service-kit';
+import type { AttendanceStore, LeftReason, Role } from '../application/ports.js';
+import { enqueueAll } from './prisma-meeting-store.js';
+import { inTx, type Db, type Tx } from './prisma.js';
+
+interface Closed {
+  id: string;
+  occurrence_id: string;
+  group_id: string;
+  user_id: string;
+  role: Role;
+  joined_at: Date;
+}
+
+const record = (tx: Tx, c: Closed, at: Date) =>
+  enqueue(tx, AttendanceRecorded, {
+    subject: c.user_id,
+    aggregateVersion: at.getTime(),
+    data: {
+      attendanceId: c.id,
+      occurrenceId: c.occurrence_id,
+      groupId: c.group_id,
+      userId: c.user_id,
+      role: c.role,
+      joinedAt: c.joined_at.toISOString(),
+      leftAt: at.toISOString(),
+    },
+  });
+
+// The guard on left_at makes a second close a no-op, so each row closes once.
+async function closeRows(tx: Tx, at: Date, reason: LeftReason, id: string | null): Promise<number> {
+  const rows = await tx.$queryRawUnsafe<Closed[]>(
+    `update attendance a set left_at = $1, left_reason = $2::left_reason
+     from meeting m where m.occurrence_id = a.occurrence_id and a.left_at is null
+       and ($3::uuid is null or a.id = $3::uuid)
+     returning a.id, a.occurrence_id, m.group_id, a.user_id, a.role::text as role, a.joined_at`,
+    at,
+    reason,
+    id,
+  );
+  for (const row of rows) await record(tx, row, at);
+  return rows.length;
+}
+
+export const createAttendanceStore = (db: Db | Tx): AttendanceStore => ({
+  open: (a, at, events) =>
+    inTx(db, async (tx) => {
+      const id = newEventId();
+      await tx.attendance.create({
+        data: {
+          id,
+          occurrenceId: a.occurrenceId,
+          userId: a.userId,
+          role: a.role,
+          joinedAt: at,
+        },
+      });
+      await enqueue(tx, AttendanceRecorded, {
+        subject: a.userId,
+        aggregateVersion: at.getTime(),
+        data: {
+          attendanceId: id,
+          occurrenceId: a.occurrenceId,
+          groupId: a.groupId,
+          userId: a.userId,
+          role: a.role,
+          joinedAt: at.toISOString(),
+          leftAt: null,
+        },
+      });
+      await enqueueAll(tx, events);
+      return id;
+    }),
+  close: (id, at, reason, events) =>
+    inTx(db, async (tx) => {
+      const closed = (await closeRows(tx, at, reason, id)) === 1;
+      if (closed) await enqueueAll(tx, events);
+      return closed;
+    }),
+  async lastReason(userId, occurrenceId) {
+    const last = await db.attendance.findFirst({
+      where: { userId, occurrenceId },
+      orderBy: { joinedAt: 'desc' },
+    });
+    return last ? last.leftReason : 'none';
+  },
+  closeAllOpen: (at, reason, events) =>
+    inTx(db, async (tx) => {
+      const n = await closeRows(tx, at, reason, null);
+      if (n > 0) await enqueueAll(tx, events);
+      return n;
+    }),
+  purge: (userId, events) =>
+    inTx(db, async (tx) => {
+      await tx.attendance.deleteMany({ where: { userId } });
+      await tx.$executeRawUnsafe(
+        'delete from kit.outbox_event where subject = $1 and type <> $2',
+        userId,
+        MeetUserPurged.type,
+      );
+      for (const e of events)
+        await enqueue(tx, e.def, { subject: userId, aggregateVersion: 1, data: e.data as never });
+    }),
+});

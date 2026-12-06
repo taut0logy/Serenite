@@ -1,0 +1,86 @@
+import type { EventDef, MeetErrorCode } from '@serenite/contracts';
+
+export type Clock = () => Date;
+export type LeftReason =
+  | 'left'
+  | 'disconnected'
+  | 'removed'
+  | 'paused'
+  | 'membership_ended'
+  | 'account_deleted'
+  | 'replaced'
+  | 'meeting_ended'
+  | 'time_up'
+  | 'facilitator_absent'
+  | 'media_failed'
+  | 'restart';
+export type EndReason = 'facilitator' | 'time_up';
+export type Role = 'facilitator' | 'participant';
+
+export class MeetError extends Error {
+  constructor(readonly code: MeetErrorCode) {
+    super(code);
+    this.name = 'MeetError';
+  }
+}
+
+export interface Admission {
+  userId: string;
+  name: string;
+  role: Role;
+  occurrenceId: string;
+  groupId: string;
+  starts: Date;
+  ends: Date;
+  hosted: boolean;
+  capacity: number;
+}
+
+export interface Meeting {
+  occurrenceId: string;
+  groupId: string;
+  startsAt: Date;
+  endsAt: Date;
+  hosted: boolean;
+  startedAt: Date | null;
+  endedAt: Date | null;
+  endReason: EndReason | null;
+  version: number;
+}
+
+export interface MeetEvent {
+  def: EventDef<never>;
+  subject: string;
+  aggregateVersion: number;
+  data: unknown;
+}
+
+export interface JoinTokenVerifier {
+  verify(token: string): Promise<Admission & { jti: string; expiresAt: Date }>;
+}
+
+export interface JtiLedger {
+  consume(jti: string, expiresAt: Date): Promise<boolean>;
+  prune(now: Date): Promise<number>;
+}
+
+export interface SessionPasses {
+  issue(a: Admission, now: Date): Promise<string>;
+  verify(pass: string): Promise<Admission>;
+}
+
+export interface MeetingStore {
+  ensure(a: Admission): Promise<Meeting>;
+  get(occurrenceId: string): Promise<Meeting | null>;
+  markStarted(occurrenceId: string, at: Date, events: MeetEvent[]): Promise<void>;
+  markEnded(occurrenceId: string, at: Date, reason: EndReason, events: MeetEvent[]): Promise<void>;
+  due(now: Date): Promise<Meeting[]>;
+}
+
+export interface AttendanceStore {
+  open(a: Admission, at: Date, events: MeetEvent[]): Promise<string>;
+  close(id: string, at: Date, reason: LeftReason, events: MeetEvent[]): Promise<boolean>;
+  lastReason(userId: string, occurrenceId: string): Promise<LeftReason | null | 'none'>;
+  closeAllOpen(at: Date, reason: LeftReason, events: MeetEvent[]): Promise<number>;
+  purge(userId: string, events: MeetEvent[]): Promise<void>;
+}

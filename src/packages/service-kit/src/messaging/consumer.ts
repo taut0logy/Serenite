@@ -1,10 +1,23 @@
+import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import type { JetStreamClient, JsMsg } from '@nats-io/jetstream';
 import { headers } from '@nats-io/transport-node';
 import type { EventDef, EventEnvelope } from '@serenite/contracts';
 import type pino from 'pino';
 import type { ReadinessCheck } from '../server.js';
 import type { SqlTx } from './sql.js';
+import { meter } from '../metrics.js';
 import { runWithTraceparent } from '../telemetry.js';
+
+type Outcome = 'ok' | 'duplicate' | 'retry' | 'dead_letter';
+
+const tracer = trace.getTracer('serenite');
+const handled = meter().createCounter('serenite.consumer.messages', {
+  description: 'Consumed messages by outcome',
+});
+const durations = meter().createHistogram('serenite.consumer.duration', {
+  unit: 's',
+  description: 'Time to handle one delivery',
+});
 
 export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   js: JetStreamClient;
@@ -68,30 +81,61 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
 
   const handle = async (msg: JsMsg): Promise<void> => {
     const event = parse(msg);
-    if (typeof event === 'string') return deadLetter(msg, 'schema', event);
+    if (typeof event === 'string') {
+      handled.add(1, { durable, outcome: 'dead_letter' });
+      return deadLetter(msg, 'schema', event);
+    }
+    const started = performance.now();
+    let outcome: Outcome = 'ok';
     try {
       await runWithTraceparent(event.traceparent, () =>
-        db.$transaction(
-          async (tx) => {
-            const rows = await tx.$queryRawUnsafe<unknown[]>(
-              'insert into kit.processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
-              event.id,
-              durable,
-            );
-            if (rows.length > 0) await handler(event, tx);
+        tracer.startActiveSpan(
+          `process ${event.type}`,
+          {
+            kind: SpanKind.CONSUMER,
+            attributes: {
+              'messaging.system': 'nats',
+              'messaging.destination.name': msg.subject,
+              'serenite.durable': durable,
+              'serenite.delivery_count': msg.info.deliveryCount,
+            },
           },
-          timeoutMs === undefined ? undefined : { timeout: timeoutMs },
+          async (span) => {
+            try {
+              await db.$transaction(
+                async (tx) => {
+                  const rows = await tx.$queryRawUnsafe<unknown[]>(
+                    'insert into kit.processed_event (event_id, consumer) values ($1::uuid, $2) on conflict do nothing returning event_id',
+                    event.id,
+                    durable,
+                  );
+                  if (rows.length === 0) outcome = 'duplicate';
+                  else await handler(event, tx);
+                },
+                timeoutMs === undefined ? undefined : { timeout: timeoutMs },
+              );
+            } catch (err) {
+              span.setStatus({ code: SpanStatusCode.ERROR });
+              throw err;
+            } finally {
+              span.end();
+            }
+          },
         ),
       );
       msg.ack();
     } catch (err) {
       log.error({ err, id: event.id, durable }, 'event handler failed');
-      if (msg.info.deliveryCount >= maxDeliver) {
+      outcome = msg.info.deliveryCount >= maxDeliver ? 'dead_letter' : 'retry';
+      if (outcome === 'dead_letter') {
         await deadLetter(msg, 'handler', err instanceof Error ? err.message : String(err));
       } else {
         // The server redelivers a plain nak at once, ignoring the consumer backoff.
         msg.nak(backoffMs[Math.min(msg.info.deliveryCount, backoffMs.length) - 1]);
       }
+    } finally {
+      handled.add(1, { durable, outcome });
+      durations.record((performance.now() - started) / 1000, { durable });
     }
   };
 

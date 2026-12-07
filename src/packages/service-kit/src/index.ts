@@ -13,3 +13,4 @@ export * from './messaging/consumer.js';
 export * from './idempotency.js';
 export * from './logger.js';
 export * from './telemetry.js';
+export * from './metrics.js';

@@ -13,6 +13,7 @@ import {
 import type { Problem } from '@serenite/contracts';
 import type pino from 'pino';
 import { createLogger } from './logger.js';
+import { registerHttpMetrics } from './metrics.js';
 import { AppError, clientStatus, isValidation, toProblem } from './errors.js';
 
 export type ZodApp = FastifyInstance<
@@ -62,6 +63,7 @@ function build(logger: pino.Logger, sensitive: string[]): ZodApp {
     else if (clientStatus(err) !== undefined && !isValidation(err)) req.log.warn(err);
     return send(reply, problem);
   });
+  registerHttpMetrics(app);
   app.setNotFoundHandler((req, reply) =>
     send(reply, toProblem(new AppError('not_found', 404), req.url)),
   );

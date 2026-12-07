@@ -20,7 +20,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"**/integration/**\"",
-    "test:int": "vitest run tests/integration --no-file-parallelism --passWithNoTests",
+    "test:int": "tsc -p tsconfig.build.json && vitest run tests/integration --no-file-parallelism --passWithNoTests",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {

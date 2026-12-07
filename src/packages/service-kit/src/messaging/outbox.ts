@@ -2,6 +2,7 @@ import type { JetStreamClient } from '@nats-io/jetstream';
 import { buildEnvelope, type EventDef, type EventEnvelope } from '@serenite/contracts';
 import type pino from 'pino';
 import type { SqlDb, SqlTx } from './sql.js';
+import { observeOutbox } from '../metrics.js';
 import { currentTraceparent } from '../telemetry.js';
 
 export async function enqueue<T>(
@@ -38,6 +39,7 @@ export function startOutboxRelay(opts: {
   pollMs?: number;
 }): { stop(): Promise<void> } {
   const { db, js, log, batchSize = 100, pollMs = 1000 } = opts;
+  observeOutbox(db);
   let stopped = false;
   let wake: (() => void) | undefined;
 

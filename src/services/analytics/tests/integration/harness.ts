@@ -143,6 +143,8 @@ export async function startAnalytics(name: string) {
       ack_policy: AckPolicy.Explicit,
       filter_subject: filter,
       deliver_policy: DeliverPolicy.New,
+      max_deliver: 5,
+      backoff: [1, 1, 1, 1].map((s) => s * 1_000_000_000),
     });
   }
   const consumers = await startConsumers({ js: adminJs, db, pseudo, log, durables });

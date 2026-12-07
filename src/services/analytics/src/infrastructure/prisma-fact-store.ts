@@ -72,8 +72,8 @@ export const createFactStore = (tx: Tx): FactStore => {
         f.policyVersion,
         f.version,
       ),
-    membershipLeft: (f) =>
-      run(
+    async membershipLeft(f) {
+      const closed = await tx.$executeRawUnsafe(
         `update membership_fact set left_day = $3::date, left_reason = $4, version = $5
          where pid = $1 and group_id = $2 and left_day is null`,
         f.pid,
@@ -81,7 +81,15 @@ export const createFactStore = (tx: Tx): FactStore => {
         f.leftDay,
         f.reason,
         f.version,
-      ),
+      );
+      if (closed > 0) return true;
+      const known = await tx.$queryRawUnsafe<unknown[]>(
+        'select 1 from membership_fact where pid = $1 and group_id = $2 limit 1',
+        f.pid,
+        f.groupId,
+      );
+      return known.length > 0;
+    },
     occurrence: (f) =>
       run(
         `insert into occurrence_dim (occurrence_id, group_id, starts_at, status, version)

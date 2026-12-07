@@ -30,7 +30,7 @@ test('an older research consent version after a newer one is ignored', async () 
   expect(row).toEqual({ consented: false, version: 5 });
 });
 
-test('membership joined then left; a replayed joined does not reopen it; missing placement is unknown', async () => {
+test('membership joined then left; a replayed joined does not reopen it; a left ahead of its joined closes it on retry; missing placement is unknown', async () => {
   const [{ user, group }, other] = [newIds(), newIds()];
   const pid = h.pseudo.user(user);
   const joined = (userId: string) =>
@@ -54,8 +54,13 @@ test('membership joined then left; a replayed joined does not reopen it; missing
   });
   await waitFor(async () => (await h.count('membership_fact', 'left_day is not null')) === 1);
   await joined(user);
+  await h.send(MembershipLeft, {
+    subject: group,
+    aggregateVersion: 2,
+    data: { groupId: group, userId: other.user, leftAt: T, reason: 'left' },
+  });
   await joined(other.user);
-  await waitFor(async () => (await h.count('membership_fact')) === 2);
+  await waitFor(async () => (await h.count('membership_fact', 'left_day is not null')) === 2);
   const rows = await h.rows<Record<string, unknown>>(
     `select to_char(joined_day, 'YYYY-MM-DD') joined, to_char(left_day, 'YYYY-MM-DD') "left",
        left_reason, placement, policy_version from membership_fact where pid = $1`,

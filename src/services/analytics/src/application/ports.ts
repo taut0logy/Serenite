@@ -45,7 +45,7 @@ export interface FactStore {
     leftDay: string;
     reason: string;
     version: number;
-  }): Promise<void>;
+  }): Promise<boolean>;
   occurrence(f: {
     occurrenceId: string;
     groupId: string;

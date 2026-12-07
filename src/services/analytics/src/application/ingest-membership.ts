@@ -18,11 +18,13 @@ export const ingestJoined = async ({ store, pseudo }: Deps, e: Event<typeof Memb
 export const ingestLeft = async ({ store, pseudo }: Deps, e: Event<typeof MembershipLeft>) => {
   const pid = pseudo.user(e.data.userId);
   if (await store.isPurged(pid)) return;
-  await store.membershipLeft({
+  const known = await store.membershipLeft({
     pid,
     groupId: e.data.groupId,
     leftDay: utcDay(e.data.leftAt),
     reason: e.data.reason,
     version: e.aggregateVersion,
   });
+  // The left durable can run ahead of the joined one on replay; redelivery waits for the join.
+  if (!known) throw new Error('analytics.membership_not_joined');
 };

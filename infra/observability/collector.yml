@@ -43,6 +43,10 @@ processors:
     actions:
       - { key: url.full, action: delete }
       - { key: url.query, action: delete }
+      - { key: url.path, action: delete }
+      - { key: http.target, action: delete }
+      - { key: http.request.header.*, action: delete }
+      - { key: http.response.header.*, action: delete }
       - { key: db.statement, action: delete }
       - { key: db.query.text, action: delete }
       - { key: enduser.id, action: delete }

@@ -51,6 +51,8 @@ export async function remove(
   if (actor === data.peerId) throw new MeetError('meet.forbidden');
   await room.serial(async () => {
     if (!room.state.peers.has(data.peerId)) return;
+    const userId = room.state.peers.get(data.peerId)?.userId;
+    if (userId) room.denied.add(userId);
     room.terminate(data.peerId, 'removed');
     await removeNow(deps, room, data.peerId, 'removed', now);
   });

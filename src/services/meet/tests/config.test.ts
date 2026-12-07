@@ -6,7 +6,6 @@ const base = {
   DATABASE_URL: 'postgres://meet:x@127.0.0.1:5432/meet',
   NATS_URL: 'nats://127.0.0.1:4222',
   NATS_PASSWORD: 'x',
-  AUTH_JWKS_URL: 'http://127.0.0.1:4010/v1/auth/jwks',
   GROUPS_JWKS_URL: 'http://127.0.0.1:4041/.well-known/jwks.json',
   MEET_SESSION_SECRET: secret,
 };

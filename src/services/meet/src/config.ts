@@ -14,7 +14,6 @@ const Env = z.object({
   DATABASE_URL: text,
   NATS_URL: text,
   NATS_PASSWORD: text,
-  AUTH_JWKS_URL: z.url(),
   GROUPS_JWKS_URL: z.url(),
   MEET_SESSION_SECRET: base64,
   MEET_ANNOUNCED_ADDRESS: z.string().optional(),
@@ -32,7 +31,6 @@ export interface MeetConfig {
   databaseUrl: string;
   natsUrl: string;
   natsPassword: string;
-  authJwksUrl: string;
   groupsJwksUrl: string;
   sessionSecret: Uint8Array;
   announcedAddress: string;
@@ -67,7 +65,6 @@ export function parseConfig(env: NodeJS.ProcessEnv): MeetConfig {
     databaseUrl: e.DATABASE_URL,
     natsUrl: e.NATS_URL,
     natsPassword: e.NATS_PASSWORD,
-    authJwksUrl: e.AUTH_JWKS_URL,
     groupsJwksUrl: e.GROUPS_JWKS_URL,
     sessionSecret: new Uint8Array(Buffer.from(e.MEET_SESSION_SECRET, 'base64')),
     announcedAddress,

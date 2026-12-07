@@ -67,6 +67,7 @@ describe('moderation', () => {
     expect(k.conn.channel.last('terminal')?.data).toEqual({ reason: 'removed' });
     expect(k.conn.channel.closed?.code).toBe(4403);
     expect(w.rows.find((r) => r.userId === 'u1')?.reason).toBe('removed');
+    expect(w.room().denied.has('u1')).toBe(true);
     expect(f.conn.channel.last('peer.left')?.data).toEqual({ peerId: peer });
     await code(w.hello(w.newConn(), { sessionPass: pass }), 'meet.session_invalid');
   });

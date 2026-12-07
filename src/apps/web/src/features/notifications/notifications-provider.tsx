@@ -13,6 +13,7 @@ import { RT_PATH, type NotificationKind } from '@serenite/contracts';
 import { authClient } from '@/features/auth/auth-client';
 import { accessToken } from '@/lib/api';
 import { summary } from './notifications-api';
+import { keepOwnSubscription, pushSupport } from './push';
 import { createRealtimeClient } from './realtime-client';
 
 export type LiveNotification = { id: string; kind: NotificationKind };
@@ -69,6 +70,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (!userId) return;
     void refresh();
+    if (pushSupport() === 'supported') void keepOwnSubscription(userId).catch(() => undefined);
     const client = createRealtimeClient({
       url: socketUrl(),
       token: accessToken,

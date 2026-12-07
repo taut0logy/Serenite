@@ -73,14 +73,22 @@ function savedDevice(): SavedDevice | null {
   }
 }
 
-export const needsRegistration = (
+export const ownsSubscription = (
   saved: SavedDevice | null,
   endpoint: string,
   userId: string,
-): boolean => !saved?.id || saved.endpoint !== endpoint || saved.userId !== userId;
+): boolean => !!saved?.id && saved.endpoint === endpoint && saved.userId === userId;
 
-export const deviceIsCurrent = (endpoint: string, userId: string): boolean =>
-  !needsRegistration(savedDevice(), endpoint, userId);
+// Push is opt-in per person: a subscription left by someone else on this browser is dropped.
+export async function keepOwnSubscription(userId: string): Promise<boolean> {
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return false;
+  if (ownsSubscription(savedDevice(), subscription.endpoint, userId)) return true;
+  await subscription.unsubscribe();
+  forgetDevice();
+  return false;
+}
 
 export const deviceIdFor = (endpoint: string): string | null => {
   const saved = savedDevice();
@@ -88,11 +96,3 @@ export const deviceIdFor = (endpoint: string): string | null => {
 };
 
 export const storedDeviceId = (): string | null => savedDevice()?.id ?? null;
-
-export async function currentSubscription() {
-  const registration = await navigator.serviceWorker.getRegistration('/');
-  const { endpoint, keys } = (await registration?.pushManager.getSubscription())?.toJSON() ?? {};
-  return endpoint && keys?.p256dh && keys.auth
-    ? { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } }
-    : null;
-}

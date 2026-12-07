@@ -6,12 +6,11 @@ import { ApiProblem } from '@/features/vault/api-problem';
 import { pushKey, registerDevice, removeDevice } from './notifications-api';
 import {
   PushDenied,
-  currentSubscription,
   deviceIdFor,
-  deviceIsCurrent,
   disablePush,
   enablePush,
   forgetDevice,
+  keepOwnSubscription,
   pushSupport,
   rememberDevice,
   storedDeviceId,
@@ -33,13 +32,7 @@ export function usePushPanel() {
     if (support !== 'supported') return setState(support);
     try {
       setKey(await pushKey());
-      const device = await currentSubscription();
-      if (device && Notification.permission === 'granted') {
-        if (!deviceIsCurrent(device.endpoint, userId)) {
-          rememberDevice(device.endpoint, await registerDevice(device), userId);
-        }
-        return setState('on');
-      }
+      if (await keepOwnSubscription(userId)) return setState('on');
       setState(Notification.permission === 'denied' ? 'denied' : 'off');
     } catch (error) {
       const gone = error instanceof ApiProblem && error.code === 'notify.push_unavailable';

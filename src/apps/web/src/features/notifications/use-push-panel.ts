@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { authClient } from '@/features/auth/auth-client';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { pushKey, registerDevice, removeDevice } from './notifications-api';
 import {
   PushDenied,
-  currentEndpoint,
+  currentSubscription,
   deviceIdFor,
+  deviceIsCurrent,
   disablePush,
   enablePush,
   forgetDevice,
@@ -23,19 +25,27 @@ export function usePushPanel() {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const userId = authClient.useSession().data?.user.id ?? null;
+
   const detect = useCallback(async () => {
+    if (!userId) return;
     const support = pushSupport();
     if (support !== 'supported') return setState(support);
     try {
       setKey(await pushKey());
-      const endpoint = await currentEndpoint();
-      if (endpoint && deviceIdFor(endpoint)) return setState('on');
+      const device = await currentSubscription();
+      if (device && Notification.permission === 'granted') {
+        if (!deviceIsCurrent(device.endpoint, userId)) {
+          rememberDevice(device.endpoint, await registerDevice(device), userId);
+        }
+        return setState('on');
+      }
       setState(Notification.permission === 'denied' ? 'denied' : 'off');
     } catch (error) {
       const gone = error instanceof ApiProblem && error.code === 'notify.push_unavailable';
       setState(gone ? 'unavailable' : 'error');
     }
-  }, []);
+  }, [userId]);
   useEffect(() => void detect(), [detect]);
 
   const guarded = async (run: () => Promise<PanelState>) => {
@@ -51,9 +61,10 @@ export function usePushPanel() {
 
   const enable = () =>
     guarded(async () => {
+      if (!userId) throw new Error('not signed in');
       const device = await enablePush(key);
       try {
-        rememberDevice(device.endpoint, await registerDevice(device));
+        rememberDevice(device.endpoint, await registerDevice(device), userId);
       } catch (error) {
         await disablePush().catch(() => undefined);
         throw error;

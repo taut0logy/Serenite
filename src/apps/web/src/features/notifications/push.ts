@@ -54,21 +54,33 @@ export async function disablePush(): Promise<string | null> {
   return subscription.endpoint;
 }
 
-export const rememberDevice = (endpoint: string, id: string) =>
-  localStorage.setItem(DEVICE_KEY, JSON.stringify({ endpoint, id }));
+interface SavedDevice {
+  endpoint?: string;
+  id?: string;
+  userId?: string;
+}
+
+export const rememberDevice = (endpoint: string, id: string, userId: string) =>
+  localStorage.setItem(DEVICE_KEY, JSON.stringify({ endpoint, id, userId }));
 
 export const forgetDevice = () => localStorage.removeItem(DEVICE_KEY);
 
-function savedDevice(): { endpoint?: string; id?: string } | null {
+function savedDevice(): SavedDevice | null {
   try {
-    return JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as {
-      endpoint?: string;
-      id?: string;
-    } | null;
+    return JSON.parse(localStorage.getItem(DEVICE_KEY) ?? 'null') as SavedDevice | null;
   } catch {
     return null;
   }
 }
+
+export const needsRegistration = (
+  saved: SavedDevice | null,
+  endpoint: string,
+  userId: string,
+): boolean => !saved?.id || saved.endpoint !== endpoint || saved.userId !== userId;
+
+export const deviceIsCurrent = (endpoint: string, userId: string): boolean =>
+  !needsRegistration(savedDevice(), endpoint, userId);
 
 export const deviceIdFor = (endpoint: string): string | null => {
   const saved = savedDevice();
@@ -77,7 +89,10 @@ export const deviceIdFor = (endpoint: string): string | null => {
 
 export const storedDeviceId = (): string | null => savedDevice()?.id ?? null;
 
-export async function currentEndpoint(): Promise<string | null> {
+export async function currentSubscription() {
   const registration = await navigator.serviceWorker.getRegistration('/');
-  return (await registration?.pushManager.getSubscription())?.endpoint ?? null;
+  const { endpoint, keys } = (await registration?.pushManager.getSubscription())?.toJSON() ?? {};
+  return endpoint && keys?.p256dh && keys.auth
+    ? { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } }
+    : null;
 }

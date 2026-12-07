@@ -38,7 +38,7 @@
     "more": "Show more",
     "moreFailed": "We could not load more notifications. Please try again.",
     "text": {
-      "session_reminder_24h": "Your group meets tomorrow.",
+      "session_reminder_24h": "Your group has a session coming up.",
       "session_reminder_15m": "Your group session starts very soon.",
       "session_live": "Your group session is live now.",
       "reassess_due": "It is time for your next check-in.",

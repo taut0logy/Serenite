@@ -228,7 +228,7 @@ importers:
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node':
-        specifier: ^0.302.0
+        specifier: 0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@serenite/contracts':
         specifier: workspace:*

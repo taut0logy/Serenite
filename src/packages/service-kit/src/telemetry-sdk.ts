@@ -49,4 +49,4 @@ const list = (provider as { _activeSpanProcessor?: { _spanProcessors?: unknown[]
 if (!list) throw new Error('telemetry: tracer provider shape changed, spans cannot be scrubbed');
 list.unshift(scrubProcessor);
 
-process.once('SIGTERM', () => void sdk.shutdown());
+process.once('SIGTERM', () => void sdk.shutdown().catch(() => undefined));

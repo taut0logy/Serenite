@@ -3,12 +3,22 @@ import {
   connectNats,
   createLogger,
   createService,
+  createUserTokenVerifier,
   dbReady,
   ensureKitSchema,
   natsReady,
+  SessionDenylist,
   startOutboxRelay,
+  subscribeRevocations,
+  userAuth,
   type ReadinessCheck,
 } from '@serenite/service-kit';
+import { createRemoteJWKSet } from 'jose';
+import { registerHttp } from './http/app.js';
+import { parseAllowHosts } from './domain/push-endpoint.js';
+import { createDeviceStore } from './infrastructure/prisma-device-store.js';
+import { createInboxReader } from './infrastructure/prisma-inbox-reader.js';
+import { createPreferenceStore } from './infrastructure/prisma-preference-store.js';
 import { AUTH_EMAIL, startAuthEmailConsumer } from './infrastructure/auth-email-consumer.js';
 import { startConsumers } from './infrastructure/consumers.js';
 import { startDispatcher } from './infrastructure/dispatcher.js';
@@ -30,11 +40,12 @@ const db = createPrisma(env('DATABASE_URL'));
 const mail = new SmtpMailSender(env('SMTP_URL'), env('MAIL_FROM'));
 const DEFAULT_PUSH_HOSTS =
   'fcm.googleapis.com,updates.push.services.mozilla.com,*.push.apple.com,*.notify.windows.com';
+const pushHosts = parseAllowHosts(process.env['NOTIFY_PUSH_HOSTS'] || DEFAULT_PUSH_HOSTS);
 const vapid = loadVapid(process.env);
 const push = vapid
   ? createWebPushSender({
       vapid,
-      allowHosts: (process.env['NOTIFY_PUSH_HOSTS'] || DEFAULT_PUSH_HOSTS).split(','),
+      allowHosts: pushHosts,
       log,
     })
   : null;
@@ -44,6 +55,7 @@ const nats = connectNats({
   pass: env('NATS_PASSWORD'),
   service: 'notify',
 });
+const denylist = new SessionDenylist();
 let consumerReady: ReadinessCheck = () => Promise.resolve(false);
 
 await ensureKitSchema(db);
@@ -53,6 +65,21 @@ const app = await createService({
   internalPort: 4021,
   logger: log,
   readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
+  sensitiveRoutes: ['/v1/notifications/devices'],
+});
+userAuth(
+  app.public,
+  createUserTokenVerifier({
+    keys: createRemoteJWKSet(new URL(env('AUTH_JWKS_URL'))),
+    denylist,
+  }),
+);
+registerHttp(app.public, {
+  inbox: createInboxReader(db),
+  preferences: createPreferenceStore(db),
+  devices: createDeviceStore(db),
+  allowHosts: pushHosts,
+  vapidPublicKey: vapid?.publicKey ?? null,
 });
 await app.start();
 
@@ -72,6 +99,7 @@ const dispatcher = startDispatcher(
   { everyMs: Number(process.env['NOTIFY_DISPATCH_MS'] || 1000), log },
 );
 const relay = startOutboxRelay({ db, js, log, pollMs: 200 });
+const revocations = subscribeRevocations(nc, denylist, log);
 consumerReady = async () => (await emailConsumer.ready()) && (await consumers.ready());
 
 const shutdown = async (): Promise<void> => {
@@ -79,6 +107,7 @@ const shutdown = async (): Promise<void> => {
   await consumers.stop();
   await emailConsumer.stop();
   await relay.stop();
+  revocations.unsubscribe();
   await app.stop();
   await nc.drain();
   await db.$disconnect();

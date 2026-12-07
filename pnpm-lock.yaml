@@ -472,6 +472,9 @@ importers:
       '@serenite/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
       nodemailer:
         specifier: ^10.6.3
         version: 10.6.3
@@ -484,6 +487,9 @@ importers:
       web-push:
         specifier: ^3.6.7
         version: 3.6.7
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@nats-io/transport-node':
         specifier: ^3.5.0

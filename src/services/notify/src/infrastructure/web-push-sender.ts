@@ -1,4 +1,5 @@
 import webpush from 'web-push';
+import { parseAllowHosts, parsePushEndpoint } from '../domain/push-endpoint.js';
 import type { PushSender } from '../application/ports.js';
 import type { Vapid } from './vapid-key.js';
 
@@ -12,36 +13,17 @@ export interface WebPushConfig {
 
 const TIMEOUT_MS = 10_000;
 
-const hostAllowed = (host: string, allow: string[]): boolean =>
-  allow.some((a) => (a.startsWith('*.') ? host.endsWith(a.slice(1)) : host === a));
-
 export function createWebPushSender(cfg: WebPushConfig): PushSender {
   const doFetch = cfg.fetch ?? fetch;
-  const allow = cfg.allowHosts.map((h) => h.trim().toLowerCase()).filter((h) => h.length > 2);
+  const allow = parseAllowHosts(cfg.allowHosts.join(','));
   const refuse = (code: string) => {
     cfg.log?.warn({ code }, 'push endpoint refused');
     return 'failed' as const;
   };
   return {
     async send(device, payload, opts) {
-      let url: URL;
-      try {
-        url = new URL(device.endpoint);
-      } catch {
-        return refuse('endpoint_not_allowed');
-      }
-      const scheme =
-        url.protocol === 'https:' || (cfg.allowHttpForTests && url.protocol === 'http:');
-      const plainPort = cfg.allowHttpForTests || url.port === '';
-      if (
-        !scheme ||
-        !plainPort ||
-        url.username ||
-        url.password ||
-        !hostAllowed(url.hostname, allow)
-      ) {
-        return refuse('endpoint_not_allowed');
-      }
+      const url = parsePushEndpoint(device.endpoint, allow, cfg.allowHttpForTests);
+      if (!url) return refuse('endpoint_not_allowed');
       let details: ReturnType<typeof webpush.generateRequestDetails>;
       try {
         details = webpush.generateRequestDetails(

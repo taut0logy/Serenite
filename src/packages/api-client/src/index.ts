@@ -3,8 +3,9 @@ import type { paths as AuthPaths } from './generated/auth.js';
 import type { paths as ProfilePaths } from './generated/profile.js';
 import type { paths as GroupsPaths } from './generated/groups.js';
 import type { paths as MatcherPaths } from './generated/matcher.js';
+import type { paths as NotifyPaths } from './generated/notify.js';
 
-export type { AuthPaths, ProfilePaths, GroupsPaths, MatcherPaths, AuthPaths as paths };
+export type { AuthPaths, ProfilePaths, GroupsPaths, MatcherPaths, NotifyPaths, AuthPaths as paths };
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -17,6 +18,7 @@ export function createApiClient(opts: ApiClientOptions): {
   profile: Client<ProfilePaths>;
   groups: Client<GroupsPaths>;
   matcher: Client<MatcherPaths>;
+  notify: Client<NotifyPaths>;
 } {
   const { token } = opts;
   const make = <P extends object>(): Client<P> => {
@@ -40,5 +42,6 @@ export function createApiClient(opts: ApiClientOptions): {
     profile: make<ProfilePaths>(),
     groups: make<GroupsPaths>(),
     matcher: make<MatcherPaths>(),
+    notify: make<NotifyPaths>(),
   };
 }

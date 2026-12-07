@@ -10,7 +10,7 @@
     }
   },
   "scripts": {
-    "generate": "openapi-typescript ../../services/auth/openapi.json -o src/generated/auth.ts && openapi-typescript ../../services/profile/openapi.json -o src/generated/profile.ts && openapi-typescript ../../services/groups/openapi.json -o src/generated/groups.ts && openapi-typescript ../../services/matcher/openapi.json -o src/generated/matcher.ts",
+    "generate": "openapi-typescript ../../services/auth/openapi.json -o src/generated/auth.ts && openapi-typescript ../../services/profile/openapi.json -o src/generated/profile.ts && openapi-typescript ../../services/groups/openapi.json -o src/generated/groups.ts && openapi-typescript ../../services/matcher/openapi.json -o src/generated/matcher.ts && openapi-typescript ../../services/notify/openapi.json -o src/generated/notify.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests",
     "build": "tsc -p tsconfig.build.json"

@@ -168,3 +168,50 @@ export interface TaskStore {
   claimDue(now: Date, work: (task: DueTask, tx: TaskTx) => Promise<TaskUpdate>): Promise<boolean>;
   deleteOlder(cut: { notificationsBefore: Date; tasksFinishedBefore: Date }): Promise<void>;
 }
+
+export type NotifyErrorCode =
+  'notify.version_conflict' | 'notify.validation' | 'notify.push_endpoint' | 'notify.not_found';
+
+export class NotifyError extends Error {
+  constructor(readonly code: NotifyErrorCode) {
+    super(code);
+  }
+}
+
+export interface InboxItem {
+  id: string;
+  kind: NotificationKind;
+  ref: NotificationRef;
+  createdAt: Date;
+  readAt: Date | null;
+}
+
+export interface InboxReader {
+  list(userId: string, limit: number, cursor?: string): Promise<InboxItem[]>;
+  unread(userId: string, cap: number): Promise<number>;
+  markRead(userId: string, ids: string[] | 'all'): Promise<void>;
+}
+
+export interface PreferenceStore {
+  get(userId: string): Promise<Preferences>;
+  save(userId: string, prefs: Preferences, expectedVersion: number): Promise<boolean>;
+}
+
+export interface DeviceSummary {
+  id: string;
+  kind: 'webpush';
+  createdAt: Date;
+  lastSuccessAt: Date | null;
+}
+
+export interface NewDevice {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export interface DeviceStore {
+  list(userId: string): Promise<DeviceSummary[]>;
+  upsert(userId: string, device: NewDevice, max: number): Promise<string>;
+  remove(userId: string, id: string): Promise<boolean>;
+}

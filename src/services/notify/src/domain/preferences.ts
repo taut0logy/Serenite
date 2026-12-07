@@ -49,3 +49,19 @@ export function planChannels(kind: NotificationKind, prefs: Preferences, now: Da
     push: spec.push && chosen.push && !quiet,
   };
 }
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const ZONES = new Set<string>(['UTC', ...Intl.supportedValuesOf('timeZone')]);
+
+export type PreferencesError = 'timezone' | 'quiet_hours' | 'staff_category';
+
+export function checkPreferences(
+  prefs: Pick<Preferences, 'quietHours' | 'timeZone'>,
+  staffCategorySent: boolean,
+  isStaff: boolean,
+): PreferencesError | null {
+  if (!ZONES.has(prefs.timeZone)) return 'timezone';
+  const q = prefs.quietHours;
+  if (q && !(HHMM.test(q.start) && HHMM.test(q.end))) return 'quiet_hours';
+  return staffCategorySent && !isStaff ? 'staff_category' : null;
+}

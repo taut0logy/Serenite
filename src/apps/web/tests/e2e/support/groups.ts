@@ -94,3 +94,22 @@ export const insertSuggestion = (
      values (gen_random_uuid(), '${userId(email)}', '${currentGroupId}', '${trigger}',
        '${JSON.stringify(alternatives)}', '${JSON.stringify(domains)}', 'pending', now())`,
   );
+
+export const escalateMember = (email: string) => {
+  setLatestEligibility(email, { band: 'MILD', escalated: true });
+  escalateInMatcher(email);
+};
+
+export const claimAsResponder = async (responderPage: Page, threadId: string) => {
+  const res = await responderPage.request.post(`/v1/groups/support/threads/${threadId}/claim`, {
+    headers: await authed(responderPage),
+  });
+  if (!res.ok()) throw new Error(`claim failed: ${res.status()}`);
+};
+
+export const notifyItems = async (page: Page) => {
+  const res = await page.request.get('/v1/notifications?limit=50', {
+    headers: await authed(page),
+  });
+  return ((await res.json()) as { items: { kind: string; readAt: string | null }[] }).items;
+};

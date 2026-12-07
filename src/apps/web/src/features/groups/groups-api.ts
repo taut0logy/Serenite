@@ -49,6 +49,13 @@ export const leaveGroup = async (id: string) =>
     await authedApi.groups.DELETE('/v1/groups/{id}/members/me', { params: { path: { id } } }),
   );
 
+export const mintJoinToken = async (occurrenceId: string) =>
+  unwrap(
+    await authedApi.groups.POST('/v1/groups/occurrences/{id}/join-token', {
+      params: { path: { id: occurrenceId } },
+    }),
+  );
+
 export const loadSuggestion = async () =>
   unwrap(await authedApi.groups.GET('/v1/groups/suggestions/me'));
 

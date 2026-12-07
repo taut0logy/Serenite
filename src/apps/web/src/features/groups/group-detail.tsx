@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
 import { Button } from '@/components/ui/button';
+import { SessionButton } from '@/features/meeting/session-button';
 import { Link } from '@/i18n/navigation';
 import { GroupFacts } from './group-facts';
 import { loadGroup } from './groups-api';
@@ -58,6 +59,7 @@ export function GroupDetail({ id }: { id: string }) {
       </h1>
       <p className="[overflow-wrap:anywhere]">{data.description}</p>
       <GroupFacts group={data} />
+      <SessionButton group={data} />
       {data.isMember ? (
         <div className="grid gap-3">
           <p role="status" className="font-medium">

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { authClient } from '@/features/auth/auth-client';
 import { markSigningOut } from '@/features/auth/unauthorized';
+import { clearAllPasses } from '@/features/meeting/session-pass-store';
 import { useRouter } from '@/i18n/navigation';
 
 export function useSignOut() {
@@ -15,8 +16,10 @@ export function useSignOut() {
       ({ error }) => !error,
       () => false,
     );
-    if (ok) router.replace('/');
-    else {
+    if (ok) {
+      clearAllPasses();
+      router.replace('/');
+    } else {
       markSigningOut(false);
       toast.error(t('signOutFailed'));
     }

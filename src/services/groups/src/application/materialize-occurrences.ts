@@ -24,7 +24,6 @@ export const planOccurrences = (
     endReason: null,
   }));
 
-// Idempotent: slots already stored, cancelled or moved ones included, are left alone.
 export async function materializeOccurrences(
   deps: GroupDeps,
   now: Date,

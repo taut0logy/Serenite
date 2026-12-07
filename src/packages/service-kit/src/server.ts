@@ -38,7 +38,6 @@ export interface ServiceOptions {
   internalPort: number;
   readiness?: ReadinessCheck[];
   logger?: pino.Logger;
-  // Prefixes whose request and response bodies must never reach logs or error detail.
   sensitiveRoutes?: string[];
 }
 

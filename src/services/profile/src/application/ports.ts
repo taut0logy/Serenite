@@ -31,8 +31,6 @@ export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
   ({ def, data: def.data.parse(data) }) as unknown as PendingEvent;
 
 export interface AssessmentStore {
-  // Stores the assessment, drops the draft and enqueues the events atomically.
-  // Returns false, storing nothing, when the user already submitted this sitting.
   save(assessment: NewAssessment, events: PendingEvent[]): Promise<boolean>;
 }
 
@@ -61,7 +59,6 @@ export interface AssessmentRow {
 }
 
 export interface AssessmentReader {
-  // Newest first; only rows with seq below `before` when given.
   page(userId: string, limit: number, before?: number): Promise<AssessmentRow[]>;
 }
 
@@ -74,7 +71,6 @@ export interface DraftRecord {
 
 export interface DraftStore {
   get(userId: string): Promise<DraftRecord | null>;
-  // Compare-and-set on version; throws DraftConflictError or AlreadySubmittedError.
   put(
     userId: string,
     draft: { sittingId: string; expectedVersion: number; blob: string },
@@ -91,7 +87,6 @@ export class DraftConflictError extends Error {
 }
 
 export interface UserDataPurge {
-  // Deletes everything held for the user and enqueues the events atomically.
   purge(userId: string, events: PendingEvent[]): Promise<void>;
 }
 
@@ -102,7 +97,6 @@ export interface ConsentState {
 
 export interface ConsentStore {
   get(userId: string): Promise<ConsentState>;
-  // Enqueues `event` only when the value changes, with the row version as aggregateVersion.
   set(userId: string, consented: boolean, now: Date, event: PendingEvent): Promise<ConsentState>;
 }
 
@@ -114,11 +108,9 @@ export interface Contribution {
 }
 
 export interface ContributionStore {
-  // Stores nothing when the respondent key already has rows; returns the number added.
   add(contribution: Contribution): Promise<number>;
 }
 
 export interface TextClassifier {
-  // The chosen option index, or null when unclear or the provider fails.
   classify(text: string, options: readonly string[]): Promise<number | null>;
 }

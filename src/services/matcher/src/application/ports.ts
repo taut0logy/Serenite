@@ -90,12 +90,10 @@ export interface NewProposal {
   createdAt: Date;
 }
 
-// Bound to one consumer transaction.
 export interface RematchStore {
   memberships(userId: string): Promise<Array<{ groupId: string; basis: Basis }>>;
   hasOpen(userId: string): Promise<boolean>;
   cooldownUntil(userId: string, trigger: Trigger): Promise<Date | null>;
-  // Stores the proposal and its events together; false when the user already has one open.
   propose(proposal: NewProposal, events: PendingEvent[]): Promise<boolean>;
   findOpen(id: string): Promise<{ userId: string; trigger: Trigger } | null>;
   close(id: string, status: 'accepted' | 'dismissed' | 'withdrawn', now: Date): Promise<void>;

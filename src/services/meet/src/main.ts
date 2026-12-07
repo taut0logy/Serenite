@@ -88,7 +88,6 @@ const deps: MeetDeps = {
   facilitatorAbsenceMs: cfg.facilitatorAbsenceMs,
   log: (fields, msg) => log.warn(fields, msg),
 };
-// Rows a dead process left open close here, before any socket is accepted.
 await reconcileOnBoot(deps, clock());
 watchRoomLoss(deps, sfu);
 await registerSignaling(app.public, deps);

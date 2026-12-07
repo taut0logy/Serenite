@@ -7,6 +7,6 @@ export const isAlreadySubmitted = (error: unknown): boolean =>
 export const rejectsBody = (error: unknown): boolean =>
   (error as { status?: unknown } | null)?.status === 422;
 
-// Start-over discards the draft, so it is offered only for a rejected body with no risk disclosure.
+// Start-over discards the draft, so only a rejected body with no risk disclosure offers it.
 export const canStartOver = (error: unknown, riskDetected: boolean): boolean =>
   rejectsBody(error) && !riskDetected;

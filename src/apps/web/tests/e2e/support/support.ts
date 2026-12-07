@@ -6,7 +6,6 @@ const userId = (email: string) => query('auth', `select id from "user" where ema
 
 export const clearThreads = () => sql('groups', 'delete from support_thread');
 
-// Same effect as the escalation event, without a whole sitting.
 export const openThread = (email: string): string =>
   query(
     'groups',

@@ -5,7 +5,6 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { provisionMessaging } from '../../src/admin.js';
 import { connectAdmin } from '../helpers/nats.js';
 
-// Test-only names, so the dev and CI streams and durables stay untouched.
 const policy: Record<string, ServicePolicy> = {
   tprofile: {
     publish: ['tprofile.>'],

@@ -89,7 +89,6 @@ export async function startScheduler(name: string) {
   });
   const published: Array<[string, number]> = [];
   const js = jetstream(nc);
-  // Records what the relay published so the shared stream can be cleaned afterwards.
   const recording = {
     publish: async (...args: Parameters<JetStreamClient['publish']>) => {
       const ack = await js.publish(...args);

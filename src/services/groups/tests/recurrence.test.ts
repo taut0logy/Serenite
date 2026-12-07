@@ -40,7 +40,6 @@ test('biweekly parity holds from the anchor regardless of the window start', () 
 
 test('biweekly counts whole weeks from the anchor week, not from the anchor day', () => {
   const rule = { ...weekly, cadence: 'biweekly' as const, weekday: 1, anchorDate: '2026-01-02' };
-  // Friday anchor: the Monday after it is in the odd week, so the first slot is a week later
   expect(days(slots(rule, ...range('2026-01-01T00:00:00Z', '2026-02-10T00:00:00Z')))).toEqual([
     '2026-01-12',
     '2026-01-26',

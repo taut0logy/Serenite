@@ -2,7 +2,6 @@ import { SupportMessage } from '@serenite/contracts';
 import { GroupError, pending, type Actor, type SupportDeps } from './ports.js';
 import { isStaff } from './thread-view.js';
 
-// The member writes to their own open or claimed thread; only the holder writes as a responder.
 export async function postMessage(deps: SupportDeps, actor: Actor, threadId: string, text: string) {
   const { id, createdAt } = await deps.support.post(
     {

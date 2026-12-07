@@ -1,4 +1,4 @@
-// Overlapping loads can answer out of order; only a response newer than the last one applied counts.
+// Loads can answer out of order; only a response newer than the last applied counts.
 export function latestOnly() {
   let issued = 0;
   let applied = 0;

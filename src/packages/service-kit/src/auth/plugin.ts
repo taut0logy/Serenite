@@ -64,7 +64,6 @@ export const requireService =
   };
 
 export function registerJwksRoute(app: FastifyInstance, publicJwks: JWK[]): void {
-  // Never serve a private key by mistake.
   app.get('/.well-known/jwks.json', () => ({
     keys: publicJwks.map((k) => ({ ...k, d: undefined })),
   }));

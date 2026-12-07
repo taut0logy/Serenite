@@ -16,7 +16,6 @@ export interface EvaluateDeps {
   newId: () => string;
 }
 
-// Proposes at most one placement change; the caller holds the user's lock when it can.
 export async function evaluateRematch(
   deps: EvaluateDeps,
   userId: string,
@@ -77,7 +76,6 @@ export async function evaluateRematch(
         openProposal,
         cooldownUntil: await deps.rematch.cooldownUntil(userId, trigger),
         now,
-        // Includes the user's own vector in the group's centroid.
         currentScore: matchScore(
           user.vector,
           groupProfile(group.seed, current.memberVectors, current.memberCount),

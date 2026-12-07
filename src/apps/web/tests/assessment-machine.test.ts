@@ -24,7 +24,6 @@ const run = (state: State, ...actions: Action[]) => actions.reduce(reduce, state
 const started = () =>
   run(initialState, { type: 'start', sittingId: 's1', session: createSession(7) });
 
-// Answers 0 (and "no" to the trauma gate) until the predicate holds or the sitting is finished.
 function advance(state: State, until: (s: State) => boolean = () => false): State {
   for (let i = 0; i < 200 && !until(state) && state.phase === 'running'; i++) {
     const step = nextStep(state.session as Session);

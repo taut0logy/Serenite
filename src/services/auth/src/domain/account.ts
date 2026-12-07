@@ -32,6 +32,5 @@ export interface Reauth {
 export const isFreshSession = (createdAt: Date, now: Date): boolean =>
   now.getTime() - createdAt.getTime() < FRESH_SESSION_MS;
 
-// Accounts without a password prove themselves with a recent sign-in instead.
 export const reauthenticated = (r: Reauth, password: string | undefined, now: Date): boolean =>
   r.hasPassword ? password !== undefined : isFreshSession(r.sessionCreatedAt, now);

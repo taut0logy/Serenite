@@ -43,7 +43,6 @@ test('purge: directory row, facilitator assignment, idempotency and outbox rows 
     id: string;
   };
   await h.admin$('PUT', `/v1/groups/${group.id}/facilitator`, { userId: u });
-  // The user's own request leaves a kit idempotency row; a stray outbox row stands for later services.
   await h.call(['admin'], 'POST', '/v1/groups', groupBody({ name: 'by-u' }), u);
   await h.db.$executeRawUnsafe(
     `insert into kit.outbox_event (id, type, subject, envelope, published_at)
@@ -71,7 +70,7 @@ test('purge: directory row, facilitator assignment, idempotency and outbox rows 
   expect(led.data).toMatchObject({ facilitatorId: null });
   expect(led.version).toBe(3);
 
-  // Consumers are sequential: once the second deletion is handled, the replay of the first has been too.
+  // Consumers are sequential: once the second deletion is handled, the first replay was too.
   const replay = await h.remove(u);
   await waitFor(() => processed(replay.id));
   const late = await h.rename(u, 'Back Again', 9_999_999_999_999);

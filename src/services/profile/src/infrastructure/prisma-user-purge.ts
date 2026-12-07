@@ -3,7 +3,7 @@ import type { UserDataPurge } from '../application/ports.js';
 import type { Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
 
-// Runs inside the consumer's transaction; kit rows hold replayed bodies and full envelopes; unpublished ones go too so none outlives the user.
+// Runs in the consumer's transaction; kit rows hold replayed bodies and envelopes.
 export const createUserPurge = (tx: Tx): UserDataPurge => ({
   async purge(userId, events) {
     await lockUser(tx, userId);

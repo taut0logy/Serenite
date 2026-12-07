@@ -83,7 +83,6 @@ const proposed = (userId: string) =>
     userId,
   );
 
-// A member whose basis is MINIMAL in a group far from them, with a better group available.
 async function placed(over: { current?: Parameters<typeof groupData>[1] } = {}) {
   const [u, current, better] = [newId('user'), randomUUID(), randomUUID()];
   await group(current, { seed: FAR, ...over.current });

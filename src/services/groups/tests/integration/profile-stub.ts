@@ -7,7 +7,6 @@ import { createLocalJWKSet, type JWK } from 'jose';
 
 export type StubAnswer = EligibilitySnapshot | 'none' | 'error' | 'slow';
 
-// Stands in for profile: checks the service token against groups' key, answers per user.
 export async function startProfileStub(groupsJwk: JWK) {
   const answers = new Map<string, StubAnswer>();
   const verify = createServiceTokenVerifier({

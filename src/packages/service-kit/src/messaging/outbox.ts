@@ -42,7 +42,6 @@ export function startOutboxRelay(opts: {
   let wake: (() => void) | undefined;
 
   // Only a subject's oldest pending row is claimable, so replicas keep per-subject order.
-  // One transaction per row, so a slow publish never holds a long transaction over the batch.
   const publishNext = (): Promise<boolean> =>
     db.$transaction(
       async (tx) => {
@@ -84,7 +83,6 @@ export function startOutboxRelay(opts: {
       } catch (err) {
         log.error({ err }, 'outbox cycle failed');
       }
-      // A full batch means more rows may be waiting; skip the sleep.
       if (n < batchSize && !stopped) {
         await new Promise<void>((resolve) => {
           wake = resolve;

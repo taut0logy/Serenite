@@ -6,7 +6,6 @@ const hasLivePeer = (deps: MeetDeps, userId: string): boolean => {
   return !!found && found.room.state.peers.has(found.peerId);
 };
 
-// A leftover open row with no admitted peer is stale: close it once and retry.
 export async function openAttendance(deps: MeetDeps, a: Admission, now: Date): Promise<string> {
   try {
     return await deps.attendance.open(a, now, []);

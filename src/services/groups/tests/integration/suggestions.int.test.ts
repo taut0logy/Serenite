@@ -60,7 +60,6 @@ const resolved = async (u: string) =>
     .filter((e) => e.type === 'groups.rematch.resolved.v1')
     .map((e) => e.data as { proposalId: string; outcome: string; groupId: string | null });
 
-// A member of `current` with a proposal to move to `alternative`, stored by the consumer.
 async function proposed(
   u: string,
   current: string,

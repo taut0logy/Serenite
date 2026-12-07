@@ -25,7 +25,6 @@ const isPlain = (v: unknown): v is Record<string, unknown> => {
   return proto === Object.prototype || proto === null;
 };
 
-// Other class instances are left alone; errors get the same allow-list as the err serializer.
 function scrub(value: unknown, seen: WeakSet<object>): unknown {
   if (value instanceof Error) return err(value);
   if (Array.isArray(value) || isPlain(value)) {

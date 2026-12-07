@@ -14,7 +14,6 @@ const Ping = defineEvent({
   data: z.object({ n: z.number() }),
 });
 
-// A consumer whose message iterator ends at once, as if the server dropped it.
 const fakeJs = (filter: string) =>
   ({
     consumers: {
@@ -27,7 +26,6 @@ const fakeJs = (filter: string) =>
     },
   }) as unknown as JetStreamClient;
 
-// A Prisma-like tx with extra methods must reach the handler without casts.
 interface RichTx extends SqlTx {
   thing: { create(): Promise<void> };
 }

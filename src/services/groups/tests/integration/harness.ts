@@ -117,7 +117,6 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   );
   const db = createPrisma(dbUrl);
   await ensureKitSchema(db);
-  // Captured so a test can prove what never reaches a log line.
   const logs: string[] = [];
   const log = createLogger({
     service: 'groups',
@@ -133,7 +132,6 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   });
   const published: Array<[string, number]> = [];
   const js = jetstream(nc);
-  // Records what the relay published so the shared streams can be cleaned afterwards.
   const recording = {
     publish: async (...args: Parameters<JetStreamClient['publish']>) => {
       const ack = await js.publish(...args);
@@ -149,7 +147,6 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const signing = await loadSigningKey({ GROUPS_SIGNING_KEY: DEV_SIGNING_KEY });
 
   const profile = await startProfileStub(signing.publicJwk);
-  // Tests move the clock to reach windows that real time would make them wait for.
   let frozen: Date | null = null;
   const clock = (): Date => frozen ?? new Date();
   const deps: JoinTokenDeps = {
@@ -294,7 +291,6 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     authSeqs.push(ack.seq);
     return envelope;
   };
-  // Stands in for matcher's proposal.
   const propose = async (data: z.infer<typeof RematchProposed.data>) => {
     const envelope = buildEnvelope(RematchProposed, {
       subject: data.userId,
@@ -319,7 +315,6 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     riskSeqs.push(ack.seq);
     return envelope;
   };
-  // Stands in for meet; the subject is the aggregate id.
   const meet = async <T>(def: EventDef<T>, subject: string, aggregateVersion: number, data: T) => {
     const envelope = buildEnvelope(def, { subject, aggregateVersion, data });
     const ack = await jetstream(admin).publish(def.type, JSON.stringify(envelope), {

@@ -39,7 +39,6 @@ test('V2 V3 V4 V5 passphrase setup, abandon, unlock, wrong passphrase, recovery 
   await fillPassphrase(page, PASSPHRASE);
   await recoveryWords(page);
 
-  // V2: leaving before the phrase is confirmed saves nothing
   await page.goto(VAULT_PATH);
   await expect(page.getByRole('radio')).toHaveCount(2);
 

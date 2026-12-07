@@ -107,7 +107,6 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
   });
   const published: Array<[string, number]> = [];
   const js = jetstream(nc);
-  // Records what the relay published so the shared streams can be cleaned afterwards.
   const recording = {
     publish: async (...args: Parameters<JetStreamClient['publish']>) => {
       const ack = await js.publish(...args);
@@ -136,7 +135,6 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
     logger: log,
     sensitiveRoutes: ['/v1/auth'],
   });
-  // The JWKS URL needs the port, which is only known once the app listens.
   const keys: { remote?: JWTVerifyGetKey } = {};
   const verifier = createUserTokenVerifier({ keys: (...args) => keys.remote!(...args), denylist });
   userAuth(app.public, verifier);
@@ -258,7 +256,6 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
   const accessToken = async (cookie: string): Promise<string> =>
     ((await (await getToken(cookie)).json()) as { token: string }).token;
 
-  // Real providers are out of scope, so a social-only user is written straight to the tables.
   async function socialSession(
     email: string,
     ageMs = 0,

@@ -24,8 +24,6 @@ export async function rankPriorities(page: Page) {
 
 type Stop = 'finish' | 'priorities' | 'crisis';
 
-// Answers with the first (or last) option until the stop condition shows.
-// 'varied' alternates first and last so the answers are not one long run.
 export async function answerUntil(
   page: Page,
   pick: 'first' | 'last' | 'varied',

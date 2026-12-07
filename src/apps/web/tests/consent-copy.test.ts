@@ -16,7 +16,6 @@ const strings = (c: typeof en.results.consent) => [
   ...Object.values(c.points),
 ];
 
-// One distinctive phrase per required disclosure; dropping a point fails its language.
 const REQUIRED = {
   en: {
     noAccountId: /without your account id/,

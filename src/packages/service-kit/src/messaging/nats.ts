@@ -2,7 +2,6 @@ import { connect, type NatsConnection } from '@nats-io/transport-node';
 import { inboxPrefix, type ServiceName } from '@serenite/contracts';
 import type { ReadinessCheck } from '../server.js';
 
-// Retries forever; callers must not block HTTP startup on it.
 export function connectNats(opts: {
   servers: string;
   user: string;
@@ -20,8 +19,6 @@ export function connectNats(opts: {
   });
 }
 
-// Not ready until the connection resolves, then while open and not between a
-// disconnect and the next reconnect. Accepting the promise lets HTTP start first.
 export function natsReady(conn: NatsConnection | Promise<NatsConnection>): ReadinessCheck {
   let nc: NatsConnection | undefined;
   let up = true;

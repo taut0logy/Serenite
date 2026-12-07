@@ -5,7 +5,6 @@ export const NOISE_LEVELS = [
   { label: 'Severe', sd: 1 },
 ] as const;
 
-// Domain order: depression, anxiety, trauma, sleep, social, selfWorth.
 export const THETA_CORRELATION: readonly (readonly number[])[] = [
   [1.0, 0.6, 0.35, 0.45, 0.4, 0.55],
   [0.6, 1.0, 0.35, 0.45, 0.4, 0.4],

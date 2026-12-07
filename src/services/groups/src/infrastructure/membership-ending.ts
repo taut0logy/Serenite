@@ -5,7 +5,7 @@ import type { LeftReason } from '../generated/prisma/client.js';
 import type { Tx } from './prisma.js';
 import { withdrawPending } from './prisma-suggestion-store.js';
 
-// Version is per (group, user): a join is 2n-1 and the matching leave 2n for the n-th row of the pair.
+// Version per (group, user): join is 2n-1, its matching leave 2n.
 export const pairVersion = async (tx: Tx, groupId: string, userId: string): Promise<number> =>
   tx.membership.count({ where: { groupId, userId } });
 

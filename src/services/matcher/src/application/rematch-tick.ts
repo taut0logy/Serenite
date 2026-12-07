@@ -1,4 +1,4 @@
-// Each user is evaluated in its own transaction, so a redelivered tick only repeats idempotent work.
+// One transaction per user, so a redelivered tick only repeats idempotent work.
 export async function rematchTick(deps: {
   users: () => Promise<string[]>;
   evaluateOne: (userId: string) => Promise<void>;

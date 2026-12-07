@@ -25,7 +25,6 @@ test('paper agreement within Monte Carlo error', { timeout: 600_000 }, () => {
   for (let i = 0; i < 4; i++) {
     const g = nums(got[start + 1 + i]!.slice(10));
     const r = nums(ref[start + 1 + i]!.slice(10));
-    // columns: noise, bias, rmse, pearson, spearman, median items, cap%, se
     within([g[1]!, g[2]!, g[3]!, g[4]!, g[7]!], [r[1]!, r[2]!, r[3]!, r[4]!, r[7]!], 0.01);
     within([g[5]!], [r[5]!], 1);
     within([g[6]!], [r[6]!], 0.5);

@@ -70,7 +70,6 @@ test.beforeAll(async ({ browser, baseURL }) => {
     created.push((await createGroup(page, body(`Filler ${i}`, i - 4))).id);
 });
 
-// Through the API so the matcher projection drops them too.
 test.afterAll(async () => {
   const page = admin.pages()[0]!;
   for (const id of created) await archiveGroup(page, id);

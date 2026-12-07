@@ -1,6 +1,5 @@
 import { ROLES, type Role } from '@serenite/contracts';
 
-// Better Auth's admin plugin stores roles as one comma-separated string.
 export const parseRoles = (stored: string): Role[] =>
   stored
     .split(',')

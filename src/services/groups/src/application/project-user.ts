@@ -19,7 +19,6 @@ export const projectName = async (
   await deps.directory.apply({ userId, name: { value, version } });
 };
 
-// Takes a user off every group they lead, as when their role or account goes.
 export async function releaseFacilitator(deps: ProjectDeps, userId: string): Promise<void> {
   for (const group of await deps.groups.ledBy(userId)) {
     const patch = vacancy(group, deps.clock());

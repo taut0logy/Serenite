@@ -28,7 +28,6 @@ const snapshot = (userId: string, riskEscalated = false): EligibilitySnapshot =>
 const mint = (userId: string, occurrenceId: string) =>
   h.call(['user'], 'POST', `/v1/groups/occurrences/${occurrenceId}/join-token`, undefined, userId);
 
-// A MILD group needs no lead; its first session and a member who may join it.
 async function setup(over: Record<string, unknown> = {}) {
   const g = await makeGroup(h, { maxBand: 'MILD', ...over });
   const [occ] = await occurrences(h, g.id);

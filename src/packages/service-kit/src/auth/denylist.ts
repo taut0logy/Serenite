@@ -1,4 +1,3 @@
-// Revoked session ids, kept only until the tokens they cover would expire anyway.
 export class SessionDenylist {
   private readonly entries = new Map<string, number>();
 

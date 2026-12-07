@@ -4,7 +4,6 @@ export interface Window {
   endsAt: Date;
 }
 
-// Groups whose windows overlap another group's; touching ends do not overlap.
 export function conflicts(occurrences: Window[]): Map<string, string[]> {
   const found = new Map<string, Set<string>>();
   for (const a of occurrences) {

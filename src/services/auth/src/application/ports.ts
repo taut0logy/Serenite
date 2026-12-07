@@ -22,7 +22,6 @@ export interface UserPurge {
 
 export interface KeyVault {
   find(userId: string): Promise<StoredKey | null>;
-  // Returns false, storing nothing, on a lower version or a disallowed mode change.
   save(userId: string, key: StoredKey, allowModeChange: boolean): Promise<boolean>;
 }
 

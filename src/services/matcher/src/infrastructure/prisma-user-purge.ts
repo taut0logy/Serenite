@@ -3,7 +3,7 @@ import type { UserDataPurge } from '../application/ports.js';
 import type { Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
 
-// Runs inside the consumer's transaction; the tombstone keeps a replay from re-emitting or resurrecting.
+// Runs in the consumer transaction; the tombstone blocks re-emitting or resurrecting on replay.
 export const createUserPurge = (tx: Tx): UserDataPurge => ({
   async purge(userId, events) {
     await lockUser(tx, userId);

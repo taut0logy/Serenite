@@ -56,7 +56,6 @@ export const draftCount = (email: string) =>
     ),
   );
 
-// Stands in for a vault reset: the stored draft no longer opens under the user's key.
 export const corruptDraft = (email: string) =>
   sql(
     'profile',

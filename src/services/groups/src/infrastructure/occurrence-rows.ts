@@ -38,7 +38,6 @@ export async function insertRows(tx: Tx, rows: Occurrence[]): Promise<void> {
   await emit(tx, created.map(toOccurrence), occurrenceScheduled);
 }
 
-// Cancels sessions that have not started and sit at or after `from`; moved ones count by either time.
 export async function cancelUnstarted(
   tx: Tx,
   groupId: string,

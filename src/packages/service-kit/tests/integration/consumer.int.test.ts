@@ -33,8 +33,6 @@ const db: SqlDb = pgAsSqlDb(pool);
 let nc: NatsConnection;
 let js: JetStreamClient;
 let jsm: JetStreamManager;
-// A fresh durable per test gives each one its own dlq subject and dedup ids,
-// so the shared DLQ stream is never deleted, only purged of this test's subject.
 let durable = '';
 let base: {
   js: JetStreamClient;

@@ -4,7 +4,6 @@ import { toViews, type GroupView } from './group-view.js';
 import { planOccurrences } from './materialize-occurrences.js';
 import { GroupError, type Actor, type GroupDeps } from './ports.js';
 
-// `from` is 'now' (replace everything unstarted) or an occurrence id (replace it and what follows).
 export async function editSchedule(
   deps: GroupDeps,
   actor: Actor,

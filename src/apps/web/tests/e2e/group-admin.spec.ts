@@ -233,7 +233,6 @@ test('G27 cancel one occurrence; G28 archive removes the group from /groups', as
   await a.getByRole('dialog').getByRole('button', { name: 'Cancel session' }).click();
   await expect(a.getByText(/already started/)).toBeVisible();
   await expect(a.getByRole('dialog')).toBeHidden();
-  // the started row sorts first now; only it and the cancelled one lose their buttons
   await expect(a.getByRole('button', { name: 'Cancel session' })).toHaveCount(total - 2);
 
   fillMembers(id, 2);

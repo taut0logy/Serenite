@@ -3,7 +3,6 @@ import { rankGroups } from '@serenite/matching';
 import { groupProfile } from '../domain/group-profile.js';
 import type { RecommendationCandidate, UserProfileRow } from './ports.js';
 
-// Groups the user is not in, eligible and best first; recommendations and rematch share it.
 export function rankFor(
   user: UserProfileRow,
   mine: ReadonlySet<string>,

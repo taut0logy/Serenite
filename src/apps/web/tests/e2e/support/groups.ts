@@ -17,7 +17,6 @@ export const bearer = async (page: Page): Promise<string> => {
 
 const authed = async (page: Page) => ({ authorization: `Bearer ${await bearer(page)}` });
 
-// Through auth's admin API so roles.changed reaches groups.
 export const grantRole = async (
   adminPage: Page,
   email: string,
@@ -59,7 +58,6 @@ export const setSchedule = async (
   if (!res.ok()) throw new Error(`set schedule ${res.status()}`);
 };
 
-// Edits the user's latest assessment row, which the eligibility snapshot reads.
 export const setLatestEligibility = (
   email: string,
   {

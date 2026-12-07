@@ -12,13 +12,11 @@ import {
   type GroupPatch,
 } from './ports.js';
 
-// A band edit can make a leaderless group need a lead, or stop needing one.
 const vacancySince = (group: Group, maxBand: Band, now: Date): Date | null =>
   group.facilitatorId === null && requiresLead({ maxLevel: maxBand }, GROUP_POLICY)
     ? (group.facilitatorMissingSince ?? now)
     : null;
 
-// Applies a patch to an active group and returns the stored state.
 export async function applyPatch(
   deps: GroupDeps,
   id: string,

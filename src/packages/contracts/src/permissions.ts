@@ -45,9 +45,7 @@ export const SERVICE_NAMES = [
 
 export type ServiceName = (typeof SERVICE_NAMES)[number];
 
-// durable pins the consumer name: NATS cannot wildcard a name prefix, so
-// without it any reader of a stream could pull from another service's consumer.
-// subscribe lists core (non-durable) subscriptions.
+// durable pins the consumer name, as NATS cannot wildcard a name prefix.
 export interface ServicePolicy {
   publish: string[];
   subscribe: string[];

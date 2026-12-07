@@ -32,7 +32,6 @@ export class SubmissionRejected extends Error {
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && new Set(a).size === a.length && b.every((x) => a.includes(x));
 
-// The server derives band and risk from the anchors; the client only claims them.
 export function verifySubmission(input: SubmissionInput): Outcome {
   if (input.parameterSetId !== PARAMETER_SET_ID) {
     throw new SubmissionRejected('assessment.unknown_parameter_set');

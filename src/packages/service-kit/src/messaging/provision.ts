@@ -66,7 +66,6 @@ export async function ensureConsumer(
   await jsm.consumers.update(row.stream, row.durable, config);
 }
 
-// Admin only: services never call this, their NATS users cannot create streams.
 export async function provisionMessaging(
   jsm: JetStreamManager,
   policy: Record<string, ServicePolicy> = SERVICE_POLICY,

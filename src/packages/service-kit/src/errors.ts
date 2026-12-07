@@ -14,7 +14,6 @@ export class AppError extends Error {
 export const isValidation = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && 'validation' in err;
 
-// Fastify's own 4xx errors (bad JSON, 413, 415) carry a statusCode.
 export const clientStatus = (err: unknown): number | undefined => {
   const status = (err as { statusCode?: unknown } | null)?.statusCode;
   return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500

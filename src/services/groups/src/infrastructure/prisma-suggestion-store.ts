@@ -45,7 +45,6 @@ const toSuggestion = (r: {
   domains: r.domains as string[],
 });
 
-// A proposal made before a later escalation was computed for a member who is now paused.
 const escalatedSince = async (tx: Db | Tx, userId: string, at: Date): Promise<boolean> => {
   const thread = await tx.supportThread.findUnique({ where: { memberId: userId } });
   return thread !== null && thread.lastEscalatedAt >= at;
@@ -56,7 +55,6 @@ export const createSuggestionStore = (db: Db | Tx): SuggestionStore => ({
     inTx(db, async (tx) => {
       await lockUser(tx, s.userId);
       if (await tx.rematchSuggestion.findUnique({ where: { id: s.id } })) return;
-      // The matcher drops its own rows for a deleted user.
       if (await tx.purgedUser.findUnique({ where: { userId: s.userId } })) return;
       const [seat, held] = await Promise.all([
         tx.membership.count({

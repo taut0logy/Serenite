@@ -4,7 +4,6 @@ const userId = (email: string) => query('auth', `select id from "user" where ema
 
 const profileUser = (email: string) => `'${userId(email)}'`;
 
-// Copies the user's latest assessment so history has enough rows to paginate.
 export const cloneAssessments = (email: string, count: number) =>
   sql(
     'profile',

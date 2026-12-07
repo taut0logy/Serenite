@@ -34,7 +34,6 @@ const falls = (rule: Schedule, date: string): boolean => {
   return rule.cadence === 'weekly' || (weekStart(date) - weekStart(rule.anchorDate)) % 14 === 0;
 };
 
-// UTC starts with from <= slot < to.
 export function slots(rule: Schedule, from: Date, to: Date): Date[] {
   const last = localDate(to, rule.timezone);
   const out: Date[] = [];

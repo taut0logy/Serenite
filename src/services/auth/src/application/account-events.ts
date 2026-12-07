@@ -47,7 +47,6 @@ export const rolesChanged = (
     aggregateVersion: updatedAt.getTime(),
   });
 
-// Deletion outranks every earlier user-aggregate version (epoch ms).
 export const userDeleted = (events: EventPublisher, clock: Clock, userId: string): Promise<void> =>
   events.publish(UserDeleted, {
     subject: userId,
@@ -61,7 +60,6 @@ export const emailRequested = (
   email: EmailRequest,
 ): Promise<void> => events.publish(EmailRequested, { subject: userId, data: email });
 
-// Services keep the id denylisted only while tokens issued for it can still be valid.
 export const sessionRevoked = (
   events: EventPublisher,
   clock: Clock,

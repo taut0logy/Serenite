@@ -14,8 +14,6 @@ import { KIT_DDL } from '../../src/messaging/sql.js';
 import { connectAdmin } from '../helpers/nats.js';
 import { pgAsSqlDb, testDatabaseUrl } from '../helpers/pg.js';
 
-// Runs the real profile and matcher NATS users against the real matcher durable.
-// That durable is shared with dev and CI, so only this test's messages are removed.
 const Completed = defineEvent({
   service: 'profile',
   aggregate: 'assessment',
@@ -55,7 +53,6 @@ async function waitFor(cond: () => boolean | Promise<boolean>): Promise<void> {
   }
   throw new Error('timeout');
 }
-// unset start means setup never recorded it, so there is nothing of ours to drop
 async function dropSince(stream: string, after: number | undefined): Promise<void> {
   if (after === undefined) return;
   const last = await lastSeq(stream);
@@ -68,7 +65,6 @@ beforeAll(async () => {
   admin = await connectAdmin();
   jsm = await jetstreamManager(admin);
   await provisionMessaging(jsm);
-  // the durable is shared, so never eat someone else's events
   if ((await pending()) > 0) throw new Error(`${DURABLE} has pending messages; drain it first`);
   profileSeq = await lastSeq('PROFILE');
   dlqSeq = await lastSeq('DLQ');
@@ -98,7 +94,6 @@ test('service users relay, consume, retry and dead-letter on the real durable', 
   });
   expect(await consumer.ready()).toBe(true);
 
-  // relay publishes as profile; matcher fails once, gets a redelivery, then acks
   await db.$transaction((tx) =>
     enqueue(tx, Completed, { subject: 'a-1', aggregateVersion: 1, data: { probe: 'x' } }),
   );
@@ -107,7 +102,6 @@ test('service users relay, consume, retry and dead-letter on the real durable', 
   await waitFor(async () => (await pending()) === 0);
   await relay.stop();
 
-  // a schema failure is dead-lettered by matcher and terminated
   await jetstream(profile).publish(Completed.type, JSON.stringify({ bad: true }));
   await waitFor(async () => (await lastSeq('DLQ')) > (dlqSeq ?? 0));
   await waitFor(async () => (await pending()) === 0);

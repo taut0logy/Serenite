@@ -19,7 +19,6 @@ interface Vectors {
 const v = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8')) as Vectors;
 const b = (s: string) => Buffer.from(s, 'base64url');
 
-// FORMAT.md re-implemented with node:crypto only
 function nodeOpen(key: Buffer, blob: Buffer, aad: Buffer): Buffer {
   const d = createDecipheriv('aes-256-gcm', key, blob.subarray(1, 13));
   d.setAAD(aad);

@@ -107,7 +107,6 @@ export async function startMatcher(name: string) {
   });
   const published: Array<[string, number]> = [];
   const js = jetstream(nc);
-  // Records what the relay published so the shared streams can be cleaned afterwards.
   const recording = {
     publish: async (...args: Parameters<JetStreamClient['publish']>) => {
       const ack = await js.publish(...args);
@@ -155,7 +154,6 @@ export async function startMatcher(name: string) {
       deliver_policy: DeliverPolicy.New,
     });
   }
-  // Fixed once a test moves time; real time before that.
   let fixed: Date | null = null;
   const clock = (): Date => fixed ?? new Date();
   const advance = (ms: number): void => void (fixed = new Date(clock().getTime() + ms));

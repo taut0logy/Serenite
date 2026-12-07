@@ -28,14 +28,12 @@ export const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 export const nameOf = async (deps: SupportDeps, userId: string | null): Promise<string | null> =>
   userId === null ? null : displayName(await deps.directory.name(userId));
 
-// Staff never work their own thread.
 export async function notOwn(deps: SupportDeps, actor: Actor, id: string): Promise<void> {
   if ((await deps.support.get(id))?.memberId === actor.userId) {
     throw new GroupError('support.own_thread');
   }
 }
 
-// The member and staff see a thread; to anyone else it does not exist.
 export async function readable(
   deps: SupportDeps,
   actor: Actor,

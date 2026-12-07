@@ -3,7 +3,6 @@ import { z } from 'zod';
 export const ROLES = ['user', 'facilitator', 'responder', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
-// RFC 9457 problem details with a stable machine code.
 export const problemSchema = z.object({
   type: z.string(),
   title: z.string(),

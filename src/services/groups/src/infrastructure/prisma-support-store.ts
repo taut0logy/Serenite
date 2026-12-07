@@ -11,7 +11,7 @@ import { lockUser } from './user-lock.js';
 const WINDOW = 200;
 const RATE = { count: 20, windowMs: 60_000 };
 
-// The subject is the member so the member's purge removes the events; the version never trails the wall clock.
+// The subject is the member so a purge removes the events.
 const emit = async (tx: Tx, memberId: string, at: Date, events: PendingEvent[]): Promise<void> => {
   const aggregateVersion = Math.max(at.getTime(), Date.now());
   for (const { def, data } of events) {

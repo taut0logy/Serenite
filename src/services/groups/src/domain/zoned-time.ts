@@ -21,7 +21,6 @@ const formatter = (timeZone: string) =>
     second: '2-digit',
   });
 
-// Wall-clock fields of an instant in the zone, read back as if they were UTC.
 const wallAsUtc = (instant: Date, timeZone: string): number => {
   const p = Object.fromEntries(
     formatter(timeZone)
@@ -42,7 +41,6 @@ export const weekdayOf = (date: string): number => new Date(dayNumber(date) * DA
 export const localDate = (instant: Date, timeZone: string): string =>
   new Date(wallAsUtc(instant, timeZone)).toISOString().slice(0, 10);
 
-// A nonexistent local time moves forward by the gap; an ambiguous one takes the earlier instant.
 export function zonedToUtc(date: string, time: string, timeZone: string): Date {
   const wall = Date.parse(`${date}T${time}:00Z`);
   const before = offsetMs(new Date(wall - DAY_MS), timeZone);

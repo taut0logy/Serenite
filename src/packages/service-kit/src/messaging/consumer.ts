@@ -6,7 +6,6 @@ import type { ReadinessCheck } from '../server.js';
 import type { SqlTx } from './sql.js';
 import { runWithTraceparent } from '../telemetry.js';
 
-// Tx is the db's transaction client (e.g. Prisma's), handed to the handler as is.
 export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   js: JetStreamClient;
   db: { $transaction<R>(fn: (tx: Tx) => Promise<R>, options?: { timeout?: number }): Promise<R> };
@@ -15,7 +14,6 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   def: EventDef<T>;
   handler: (event: EventEnvelope<T>, tx: Tx) => Promise<void>;
   log: pino.Logger;
-  // For handlers that do their work in their own transactions.
   timeoutMs?: number;
 }): Promise<{ stop(): Promise<void>; ready: ReadinessCheck }> {
   const { js, db, stream, durable, def, handler, log, timeoutMs } = opts;

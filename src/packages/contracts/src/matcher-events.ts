@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { defineEvent } from './events.js';
 
 const id = z.string().min(1);
-// Same keys as DOMAINS in assessment-banks; the UI maps them to plain-language labels.
 const domain = z.enum(['depression', 'anxiety', 'trauma', 'sleep', 'social', 'selfWorth']);
 
 export const RematchProposed = defineEvent({

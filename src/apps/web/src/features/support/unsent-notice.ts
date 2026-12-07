@@ -6,7 +6,6 @@ const KEY = 'support.unsent';
 
 export const markUnsent = () => sessionStorage.setItem(KEY, '1');
 
-// A message is never stored; after a sign-in detour the page says it was lost.
 export function useUnsentNotice(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {

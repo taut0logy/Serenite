@@ -24,7 +24,6 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
   join: ({ id, userId, groupId, replacing, now, snapshot, decide }) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
-      // A deleted user has no assessment; same refusal as profile's 404.
       if (await tx.purgedUser.findUnique({ where: { userId } })) {
         throw new GroupError('eligibility.assessment_required');
       }

@@ -49,7 +49,6 @@ export const ensureKitSchema = (db: SqlDb): Promise<void> =>
     }
   });
 
-// Fails until ensureKitSchema has run, so a service is never ready without its kit tables.
 export const dbReady =
   (db: SqlDb): ReadinessCheck =>
   async () => {

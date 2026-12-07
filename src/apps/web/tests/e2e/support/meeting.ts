@@ -29,7 +29,7 @@ const opened: Browser[] = [];
 const CHANNEL = process.env['PW_CHANNEL'];
 const FAKE_MEDIA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 
-// Each peer gets its own browser: peers in one browser share the fake camera and steal it from each other.
+// Peers need separate browsers: they would share and steal the fake camera.
 export const closeOpened = () => Promise.all(opened.splice(0).map((b) => b.close()));
 
 export async function enterAs(
@@ -52,7 +52,6 @@ export async function enterAs(
   return page;
 }
 
-// Members need a latest assessment for the groups eligibility check.
 export const withAssessment = (email: string, escalated = false) => {
   const id = query('auth', `select id from "user" where email = '${email}'`);
   sql(
@@ -93,7 +92,6 @@ export async function receivesMedia(page: Page) {
     .toBe(true);
 }
 
-// Joins from the lobby and returns once the page left it.
 export const pressJoin = (page: Page) =>
   page.getByRole('button', { name: 'Join', exact: true }).click();
 

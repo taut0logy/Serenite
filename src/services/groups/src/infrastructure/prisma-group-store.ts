@@ -38,7 +38,6 @@ const emit = async (tx: Tx, id: string, version: number, events: PendingEvent[])
   }
 };
 
-// Locks an active group row and returns it.
 export async function lockActive(tx: Tx, id: string): Promise<Group | null> {
   const rows = await tx.$queryRawUnsafe<unknown[]>(
     "select 1 from support_group where id = $1::uuid and status = 'active' for update",

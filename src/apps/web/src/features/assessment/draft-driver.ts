@@ -26,7 +26,6 @@ const failure = (error: unknown) => {
   return { type: 'failed', ...(status ? { status } : {}), ...(code ? { code } : {}) } as const;
 };
 
-// Runs the pure sync machine: timers, the one save in flight, and flush waiters.
 export function createDraftDriver(io: DriverIo) {
   let state: SyncState = syncAt(0);
   let latest: Draft | null = null;

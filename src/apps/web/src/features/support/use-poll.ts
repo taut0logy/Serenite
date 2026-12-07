@@ -8,7 +8,6 @@ interface Page {
   removeEventListener: (type: 'visibilitychange', listener: () => void) => void;
 }
 
-// One request in flight; waits while the page is hidden and runs at once when it shows again.
 export function startPoll(load: () => Promise<void>, intervalMs: number, page: Page): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let inFlight = false;
@@ -24,7 +23,6 @@ export function startPoll(load: () => Promise<void>, intervalMs: number, page: P
     try {
       await load();
     } catch {
-      // the next tick tries again
     } finally {
       inFlight = false;
       schedule();

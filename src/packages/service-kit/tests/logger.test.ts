@@ -97,7 +97,6 @@ test('cause chains stop at depth 5', () => {
 
 test('post handlers see the incoming trace after body parsing', async () => {
   const tid = '4bf92f3577b34da6a3ce929d0e0e4736';
-  // Mimics instrumentation-http: run the request in the extracted context and bind the request.
   const app = Fastify({
     serverFactory: (handler) =>
       createServer((req, res) => {

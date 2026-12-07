@@ -6,7 +6,6 @@ export const createKeyVault = (db: Db): KeyVault => ({
     const row = await db.wrappedKey.findUnique({ where: { userId } });
     if (!row) return null;
     const { version, managedKey, managedKeyId, passphraseWrapped, recoveryWrapped, salt } = row;
-    // The table's check constraint guarantees the fields of the row's mode are set.
     return row.mode === 'managed'
       ? { mode: 'managed', version, keyId: managedKeyId!, sealed: managedKey! }
       : {

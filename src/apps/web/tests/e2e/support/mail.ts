@@ -14,7 +14,6 @@ export async function mailCount(email: string, subject: RegExp): Promise<number>
   return (await messagesTo(email)).filter((m) => subject.test(m.Subject)).length;
 }
 
-// Newest mail to the address whose subject matches, with the first link that matches `link`.
 export async function mailedLink(email: string, subject: RegExp, link: RegExp): Promise<string> {
   let found = '';
   await expect

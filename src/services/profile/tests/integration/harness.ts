@@ -114,7 +114,6 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
   });
   const published: Array<[string, number]> = [];
   const js = jetstream(nc);
-  // Records what the relay published so the shared streams can be cleaned afterwards.
   const recording = {
     publish: async (...args: Parameters<JetStreamClient['publish']>) => {
       const ack = await js.publish(...args);

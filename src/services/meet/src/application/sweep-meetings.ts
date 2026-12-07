@@ -1,7 +1,6 @@
 import type { MeetDeps } from './deps.js';
 import { endMeetingNow } from './end-meeting.js';
 
-// Longest credential life (a 4 h session pass) plus margin.
 const REVOCATION_KEEP_MS = (4 * 60 + 15) * 60_000;
 
 export async function sweepMeetings(deps: MeetDeps, now: Date): Promise<void> {

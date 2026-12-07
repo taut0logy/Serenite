@@ -3,7 +3,6 @@ import { encryptJson, type Bytes } from '@serenite/crypto';
 import { responsesContext, type Pending } from './context';
 import { isAlreadySubmitted } from './problem-message';
 
-// Item answers in the order given, from the per-domain lists and the history.
 export function answeredSequence(session: Session) {
   const queues = new Map<Domain, number>();
   return session.history.flatMap((entry) => {

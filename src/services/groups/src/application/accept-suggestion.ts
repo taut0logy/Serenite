@@ -3,7 +3,6 @@ import { joinGroup } from './join-group.js';
 import { leaveGroup } from './leave-group.js';
 import { GroupError, JoinRefusedError, type SuggestionDeps } from './ports.js';
 
-// A retry after a partial accept finds the join or the leave already done and carries on.
 export async function acceptSuggestion(
   deps: SuggestionDeps,
   userId: string,

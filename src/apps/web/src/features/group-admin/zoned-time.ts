@@ -31,7 +31,6 @@ export const isTimeZone = (timeZone: string): boolean => {
   }
 };
 
-// Wall time in a zone to the instant; a gap moves forward, a repeated hour takes the earlier one.
 export function zonedInstant(date: string, time: string, timeZone: string): Date {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   const [h, min] = time.split(':').map(Number) as [number, number];

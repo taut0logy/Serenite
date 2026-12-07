@@ -16,3 +16,16 @@ export class TokenRejected extends Error {
     super(expired ? 'token_expired' : 'token_invalid');
   }
 }
+
+export interface RtSocket {
+  isOpen(): boolean;
+  send(text: string): void;
+  close(code: number, reason: string): void;
+  terminate(): void;
+  ping(): void;
+}
+
+export interface Timers {
+  after(ms: number, fn: () => void): () => void;
+  every(ms: number, fn: () => void): () => void;
+}

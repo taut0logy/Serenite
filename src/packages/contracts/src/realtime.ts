@@ -9,6 +9,7 @@ export const RT_CLOSE = {
   replaced: 4409,
   rateLimited: 4429,
   goingAway: 1001,
+  unavailable: 1013,
 } as const;
 
 export const RT_LIMITS = {
@@ -32,7 +33,8 @@ export type RtCloseReason =
   | 'user_mismatch'
   | 'account_deleted'
   | 'replaced'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'unavailable';
 
 export const RtClientFrame = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('auth'), token: z.string().min(1).max(4096) }),

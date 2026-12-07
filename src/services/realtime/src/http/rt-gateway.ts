@@ -10,7 +10,7 @@ import type { ZodApp } from '@serenite/service-kit';
 import type { ConnectionRegistry } from '../application/connection-registry.js';
 import { authenticate } from '../application/authenticate.js';
 import type { RtChannel, VerifiedToken } from '../application/ports.js';
-import { isExpired, reauthAt } from '../domain/auth-window.js';
+import { reauthAt } from '../domain/auth-window.js';
 import { createFrameLimiter, overCap } from '../domain/socket-limits.js';
 
 interface Socket {
@@ -83,10 +83,10 @@ function handle(socket: Socket, deps: RtDeps, pre: { n: number }, sockets: Set<S
     if (counted) pre.n--;
     counted = false;
   };
-  const authTimer = setTimeout(
-    () => closeWith(RT_CLOSE.protocol, 'auth_timeout' satisfies RtCloseReason),
-    limits.authTimeoutMs,
-  );
+  const authTimer = setTimeout(() => {
+    closeWith(RT_CLOSE.protocol, 'auth_timeout' satisfies RtCloseReason);
+    socket.terminate();
+  }, limits.authTimeoutMs);
   authTimer.unref();
   const pingTimer = setInterval(() => {
     if (Date.now() - seenAt > limits.silentMs) return socket.terminate();
@@ -103,9 +103,7 @@ function handle(socket: Socket, deps: RtDeps, pre: { n: number }, sockets: Set<S
       reauthAt(exp, now).getTime() - now.getTime(),
     );
     expiryTimer = setTimeout(
-      () => {
-        if (isExpired(exp, clock())) closeWith(RT_CLOSE.unauthorized, 'token_expired');
-      },
+      () => closeWith(RT_CLOSE.unauthorized, 'token_expired' satisfies RtCloseReason),
       Math.max(exp.getTime() - now.getTime(), 0),
     );
     reauthTimer.unref();
@@ -116,8 +114,9 @@ function handle(socket: Socket, deps: RtDeps, pre: { n: number }, sockets: Set<S
     let result;
     try {
       result = await authenticate(deps.verify, token, who);
-    } catch {
-      return closeWith(1013, 'unavailable');
+    } catch (err) {
+      log({ err: (err as Error).name }, 'realtime verifier unavailable');
+      return closeWith(RT_CLOSE.unavailable, 'unavailable' satisfies RtCloseReason);
     }
     if ('close' in result) return closeWith(RT_CLOSE.unauthorized, result.close);
     if (socket.readyState !== socket.OPEN) return;

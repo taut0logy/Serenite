@@ -27,7 +27,7 @@ const shown = (rows: Array<{ dim: string; value: bigint | null }>) =>
 
 test('weekly nulls a whole family when one cell is under the minimum; daily carries no suppressed metric', async () => {
   const dir = new URL('../../prisma/migrations/', import.meta.url);
-  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_report_suppression'))!;
+  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_report_families'))!;
   const sql = readFileSync(new URL(`${name}/migration.sql`, dir), 'utf8');
   expect(sql).toContain(`< ${MIN_CELL}`);
   for (const m of SUPPRESSED_METRICS) expect(sql).toContain(`'${m}'`);
@@ -40,6 +40,12 @@ test('weekly nulls a whole family when one cell is under the minimum; daily carr
   await put('2026-06-08', 'policy_retention', 'v1:direct:joined', 9);
   await put('2026-06-08', 'policy_retention', 'v1:direct:active_28d', 2);
   await put('2026-06-08', 'policy_retention', 'v1:rematch:joined', 8);
+  await put('2026-06-08', 'retention', 'joined', 17);
+  await put('2026-06-08', 'retention', 'active_28d', 2);
+  await put('2026-06-08', 'policy_attendance', 'v1:direct:attended', 2);
+  await put('2026-06-08', 'policy_attendance', 'v1:rematch:attended', 7);
+  await put('2026-06-08', 'attendance', 'attended', 9);
+  await put('2026-06-08', 'attendance', 'held', 6);
   const daily = await h.rows<{ metric: string; dim: string; value: bigint }>(
     "select metric, dim, value from report.daily where day = '2026-06-08'",
   );
@@ -56,13 +62,21 @@ test('weekly nulls a whole family when one cell is under the minimum; daily carr
     ['MILD', 5],
     ['MODERATE', 7],
   ]);
-  const policy = await h.rows<{ dim: string; value: bigint | null }>(
-    "select dim, value from report.weekly where metric = 'policy_retention' order by dim",
+  const split = await h.rows<{ metric: string; dim: string; value: bigint | null }>(
+    `select metric, dim, value from report.weekly
+     where metric in ('retention', 'policy_retention', 'attendance', 'policy_attendance')
+     order by metric, dim`,
   );
-  expect(shown(policy)).toEqual([
-    ['v1:direct:active_28d', null],
-    ['v1:direct:joined', null],
-    ['v1:rematch:joined', 8],
+  expect(split.map((r) => [r.metric, ...shown([r])[0]!])).toEqual([
+    ['attendance', 'attended', null],
+    ['attendance', 'held', 6],
+    ['policy_attendance', 'v1:direct:attended', null],
+    ['policy_attendance', 'v1:rematch:attended', null],
+    ['policy_retention', 'v1:direct:active_28d', null],
+    ['policy_retention', 'v1:direct:joined', 9],
+    ['policy_retention', 'v1:rematch:joined', 8],
+    ['retention', 'active_28d', null],
+    ['retention', 'joined', 17],
   ]);
 });
 

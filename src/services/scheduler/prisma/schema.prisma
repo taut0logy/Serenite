@@ -39,3 +39,9 @@ model Job {
   @@index([status, dueAt])
   @@map("job")
 }
+
+model PurgedUser {
+  userId String @id @map("user_id")
+
+  @@map("purged_user")
+}

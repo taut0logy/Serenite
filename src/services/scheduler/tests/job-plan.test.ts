@@ -42,11 +42,13 @@ const spec = (version: number): JobSpec => ({
 });
 
 test('decideUpsert ignores equal or older versions and updates newer ones', () => {
-  const existing = { version: 5, status: 'done' as const };
+  const existing = { version: 5, status: 'done' as const, dueAt: at('2026-12-07T10:00:00Z') };
   expect(decideUpsert(null, spec(1))).toBe('insert');
   expect(decideUpsert(existing, spec(4))).toBe('ignore');
   expect(decideUpsert(existing, spec(5))).toBe('ignore');
   expect(decideUpsert(existing, spec(6))).toBe('update');
+  expect(decideUpsert({ ...existing, dueAt: new Date(0) }, spec(6))).toBe('update');
+  expect(decideUpsert({ ...existing, dueAt: spec(6).dueAt }, spec(6))).toBe('ignore');
 });
 
 test('fireOutcome: a session job past its start expires with no event; a tick re-arms to the next slot', () => {

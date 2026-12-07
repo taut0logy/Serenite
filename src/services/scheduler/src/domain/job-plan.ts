@@ -68,12 +68,17 @@ export const sessionJobs = (
     };
   });
 
+export const sessionKeys = (occurrenceId: string): Array<{ key: string; kind: JobKind }> =>
+  SESSION_OFFSETS.map(({ kind, offset }) => ({ key: `session:${offset}:${occurrenceId}`, kind }));
+
 export const decideUpsert = (
-  existing: { version: number; status: JobStatus } | null,
+  existing: { version: number; status: JobStatus; dueAt: Date } | null,
   incoming: JobSpec,
 ): 'insert' | 'update' | 'ignore' => {
   if (!existing) return 'insert';
-  return incoming.version <= existing.version ? 'ignore' : 'update';
+  if (incoming.version <= existing.version) return 'ignore';
+  const sameTime = existing.dueAt.getTime() === incoming.dueAt.getTime();
+  return existing.status === 'done' && sameTime ? 'ignore' : 'update';
 };
 
 export interface FireOutcome {

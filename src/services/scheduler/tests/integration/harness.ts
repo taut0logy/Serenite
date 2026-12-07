@@ -11,7 +11,12 @@ import {
   type JetStreamClient,
 } from '@nats-io/jetstream';
 import { connect } from '@nats-io/transport-node';
-import type { EventEnvelope } from '@serenite/contracts';
+import {
+  buildEnvelope,
+  SERVICE_POLICY,
+  type EventDef,
+  type EventEnvelope,
+} from '@serenite/contracts';
 import {
   connectNats,
   createLogger,
@@ -21,6 +26,7 @@ import {
 } from '@serenite/service-kit';
 import pg from 'pg';
 import { registerInternalRoutes } from '../../src/http/internal-routes.js';
+import { startConsumers } from '../../src/infrastructure/consumers.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createJobStore } from '../../src/infrastructure/prisma-job-store.js';
 import { startRunner } from '../../src/infrastructure/runner.js';
@@ -124,6 +130,37 @@ export async function startScheduler(name: string) {
     return seen;
   };
 
+  const adminJs = jetstream(admin);
+  const durables: Record<string, string> = {};
+  for (const { stream, filter, durable } of SERVICE_POLICY.scheduler.consume) {
+    durables[filter] = `${dbName}_${durable}`;
+    await jsm.consumers.add(stream, {
+      durable_name: durables[filter],
+      ack_policy: AckPolicy.Explicit,
+      filter_subject: filter,
+      deliver_policy: DeliverPolicy.New,
+    });
+  }
+  const consumers = await startConsumers({ js: adminJs, db, store, log, durables });
+  const sent: Array<[string, number]> = [];
+  async function send<T>(
+    def: EventDef<T>,
+    args: { subject: string; aggregateVersion: number; data: T },
+  ): Promise<EventEnvelope<T>> {
+    const envelope = buildEnvelope(def, args);
+    const ack = await adminJs.publish(def.type, JSON.stringify(envelope), {
+      msgID: envelope.id,
+    });
+    sent.push([ack.stream, ack.seq]);
+    return envelope;
+  }
+  async function resend<T>(def: EventDef<T>, envelope: EventEnvelope<T>): Promise<void> {
+    const ack = await adminJs.publish(def.type, JSON.stringify(envelope), {
+      msgID: `${envelope.id}-again`,
+    });
+    sent.push([ack.stream, ack.seq]);
+  }
+
   const runners: Array<{ stop(): Promise<void> }> = [];
   const startRunners = (count: number): void => {
     for (let i = 0; i < count; i++) {
@@ -140,24 +177,43 @@ export async function startScheduler(name: string) {
     db.$queryRawUnsafe<T[]>(sql, ...args);
   const reset = async (): Promise<void> => {
     await stopRunners();
-    await db.$executeRawUnsafe('truncate job');
+    await db.$executeRawUnsafe('truncate job, purged_user');
   };
 
   async function stop(): Promise<void> {
     await stopRunners();
+    await consumers.stop();
     await relay.stop();
     await app.stop();
     await nc.drain();
     await db.$disconnect();
     await jsm.consumers.delete('SCHEDULER', reader.name).catch(() => false);
-    for (const [stream, seq] of published) {
+    for (const durable of Object.values(durables)) {
+      const stream = SERVICE_POLICY.scheduler.consume.find(
+        (c) => durables[c.filter] === durable,
+      )!.stream;
+      await jsm.consumers.delete(stream, durable).catch(() => false);
+    }
+    for (const [stream, seq] of [...sent, ...published]) {
       await jsm.streams.deleteMessage(stream, seq).catch(() => false);
     }
     await admin.close();
     await asSuperuser('postgres', `drop database if exists ${dbName} with (force)`);
   }
 
-  return { db, store, internal, events, rows, startRunners, stopRunners, reset, stop };
+  return {
+    db,
+    store,
+    internal,
+    events,
+    rows,
+    send,
+    resend,
+    startRunners,
+    stopRunners,
+    reset,
+    stop,
+  };
 }
 
 export type Harness = Awaited<ReturnType<typeof startScheduler>>;

@@ -28,11 +28,20 @@ const COLUMNS = 'key, kind, due_at, payload, status, version, attempts';
 export const createJobStore = (db: Db): JobStore => {
   const upsert = async (spec: JobSpec): Promise<'insert' | 'update' | 'ignore'> =>
     db.$transaction(async (tx) => {
+      if (spec.kind === 'reassess') {
+        const purged = await tx.$queryRawUnsafe<unknown[]>(
+          'select 1 from purged_user where user_id = $1',
+          spec.payload['userId'],
+        );
+        if (purged.length > 0) return 'ignore';
+      }
       const [existing] = await tx.$queryRawUnsafe<
-        Array<{ version: bigint; status: Job['status'] }>
-      >('select version, status from job where key = $1 for update', spec.key);
+        Array<{ version: bigint; status: Job['status']; due_at: Date }>
+      >('select version, status, due_at from job where key = $1 for update', spec.key);
       const decision = decideUpsert(
-        existing ? { ...existing, version: Number(existing.version) } : null,
+        existing
+          ? { status: existing.status, version: Number(existing.version), dueAt: existing.due_at }
+          : null,
         spec,
       );
       if (decision === 'ignore') return decision;
@@ -62,13 +71,19 @@ export const createJobStore = (db: Db): JobStore => {
 
   return {
     upsert,
-    cancel: (keys, version) =>
-      db.$executeRawUnsafe(
-        `update job set status = 'cancelled', version = $2, updated_at = now()
-         where key = any($1::text[]) and version < $2 and status <> 'cancelled'`,
-        keys,
-        version,
-      ),
+    cancel: async (jobs, version) => {
+      for (const { key, kind } of jobs) {
+        await db.$executeRawUnsafe(
+          `insert into job (key, kind, due_at, payload, status, version)
+           values ($1, $2::job_kind, now(), '{}'::jsonb, 'cancelled', $3)
+           on conflict (key) do update set status = 'cancelled', version = excluded.version,
+           updated_at = now() where job.version < excluded.version`,
+          key,
+          kind,
+          version,
+        );
+      }
+    },
     claimDue: (now, fire) =>
       db.$transaction(async (tx) => {
         const [row] = await tx.$queryRawUnsafe<Row[]>(
@@ -95,6 +110,15 @@ export const createJobStore = (db: Db): JobStore => {
     deleteUser: (userId, events) =>
       db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe('delete from job where key = $1', `reassess:${userId}`);
+        await tx.$executeRawUnsafe(
+          "delete from kit.outbox_event where subject = $1 and type <> 'scheduler.user.purged.v1'",
+          userId,
+        );
+        const first = await tx.$executeRawUnsafe(
+          'insert into purged_user (user_id) values ($1) on conflict do nothing',
+          userId,
+        );
+        if (first === 0) return;
         for (const { def, ...args } of events) await enqueue(tx, def, args);
       }),
     async summary(now) {

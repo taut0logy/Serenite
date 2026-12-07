@@ -21,9 +21,11 @@ export interface Fired {
 
 export interface JobStore {
   upsert(spec: JobSpec): Promise<'insert' | 'update' | 'ignore'>;
-  cancel(keys: string[], version: number): Promise<number>;
+  // Upserts cancelled tombstones, so an older scheduled event arriving later still loses.
+  cancel(jobs: Array<{ key: string; kind: JobKind }>, version: number): Promise<void>;
   // Claims one due job, applies the outcome and enqueues its event in one transaction.
   claimDue(now: Date, fire: (job: Job) => Fired): Promise<boolean>;
+  // Emits the events only the first time the user is purged.
   deleteUser(userId: string, events: PendingEvent[]): Promise<void>;
   summary(now: Date): Promise<Record<JobKind, { pending: number; overdue: number }>>;
 }

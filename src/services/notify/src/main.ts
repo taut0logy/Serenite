@@ -12,7 +12,7 @@ import {
 import { AUTH_EMAIL, startAuthEmailConsumer } from './infrastructure/auth-email-consumer.js';
 import { startConsumers } from './infrastructure/consumers.js';
 import { createPrisma } from './infrastructure/prisma.js';
-import { projectionHandlers } from './infrastructure/projection-handlers.js';
+import { notifyHandlers } from './infrastructure/trigger-handlers.js';
 import { SmtpMailSender } from './infrastructure/smtp-mail-sender.js';
 
 const env = (key: string): string => {
@@ -52,7 +52,7 @@ const emailConsumer = await startAuthEmailConsumer({
   log,
   ...(process.env['DEV_ORIGIN'] && { devOrigin: process.env['DEV_ORIGIN'] }),
 });
-const consumers = await startConsumers({ js, db, log }, projectionHandlers());
+const consumers = await startConsumers({ js, db, log }, notifyHandlers({ log }));
 const relay = startOutboxRelay({ db, js, log, pollMs: 200 });
 consumerReady = async () => (await emailConsumer.ready()) && (await consumers.ready());
 

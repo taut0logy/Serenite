@@ -1,4 +1,5 @@
-import type { EventDef } from '@serenite/contracts';
+import type { EventDef, NotificationKind, NotificationRef } from '@serenite/contracts';
+import type { Preferences } from '../domain/preferences.js';
 import type { Member } from '../domain/recipients.js';
 export interface OutgoingMail {
   to: string;
@@ -89,4 +90,33 @@ export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
 export interface UserDataPurge {
   // Emits the events only the first time a user is purged.
   purge(userId: string, events: PendingEvent[]): Promise<void>;
+}
+
+export interface InboxRow {
+  userId: string;
+  kind: NotificationKind;
+  ref: NotificationRef;
+  dedupeKey: string;
+  createdAt: Date;
+}
+
+export interface ChannelPlan {
+  email: boolean;
+  pushDevices: string[];
+}
+
+export interface InboxStore {
+  // Returns the ids of rows newly inserted; a repeated dedupe key is skipped.
+  create(rows: InboxRow[], plan: (row: InboxRow) => ChannelPlan): Promise<string[]>;
+}
+
+export interface DeliveryTarget {
+  prefs: Preferences;
+  hasEmail: boolean;
+  deviceIds: string[];
+}
+
+// Only users with a recipient row appear in the result.
+export interface TargetDirectory {
+  load(userIds: string[]): Promise<Map<string, DeliveryTarget>>;
 }

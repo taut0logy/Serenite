@@ -26,7 +26,7 @@ ENV NODE_ENV=production INTERNAL_PORT=${INTERNAL_PORT}
 WORKDIR /app
 COPY --from=build /out ./
 # the Prisma schema engine is written into its own package directory on first use
-RUN chown -R node:node /app/node_modules/.pnpm/@prisma+engines*/node_modules/@prisma/engines
+RUN find /app/node_modules/.pnpm -path '*/@prisma/engines' -prune -exec chown -R node:node {} +
 COPY --chmod=755 infra/docker/entrypoint.sh /entrypoint.sh
 USER node
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

@@ -19,7 +19,7 @@ http:
     rl-recommendations:
       rateLimit: { average: 60, period: 1m, burst: 30 }
     rl-meet-ws:
-      rateLimit: { average: 20, period: 1m, burst: 10 }
+      rateLimit: { average: 60, period: 1m, burst: 30 }
     rl-meet:
       rateLimit: { average: 60, period: 1m, burst: 30 }
     meet-ws-inflight:

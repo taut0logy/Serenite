@@ -66,7 +66,7 @@ Edge limits per client IP in `deploy.dynamic.yml`, on top of auth's own limits (
 | `/v1/groups/support*` (crisis support)       | none at edge   |       |
 | everything else under `/v1/groups/*`         | 120 per minute | 60    |
 | `/v1/recommendations*`                       | 60 per minute  | 30    |
-| `GET /v1/meet/ws`                            | 20 per minute  | 10    |
+| `GET /v1/meet/ws`                            | 60 per minute  | 30    |
 | everything else under `/v1/meet/*`           | 60 per minute  | 30    |
 
 Edge buckets are per connecting address. Behind a shared TLS proxy every user shares one bucket unless the proxy is listed in `trustedIPs` (with `ipStrategy.depth` on the limiters); size the limits for that or set both. Crisis support is deliberately not limited at the edge: groups limits messages per sender and thread (20 per minute) in the database, so other users cannot throttle a person in crisis.

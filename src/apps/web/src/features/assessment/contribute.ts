@@ -23,5 +23,6 @@ export async function contribute(
     if (responses.length === 0) return;
     await send({ respondentKey: crypto.randomUUID(), parameterSetId: PARAMETER_SET_ID, responses });
   } catch {
+    // swallowed on purpose
   }
 }

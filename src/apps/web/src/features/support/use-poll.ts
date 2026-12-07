@@ -23,6 +23,7 @@ export function startPoll(load: () => Promise<void>, intervalMs: number, page: P
     try {
       await load();
     } catch {
+      // the next tick tries again
     } finally {
       inFlight = false;
       schedule();

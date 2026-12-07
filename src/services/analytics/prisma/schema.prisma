@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OccurrenceStatus {
+  scheduled
+  cancelled
+  held
+  ended
+
+  @@map("occurrence_status")
+}
+
+model Member {
+  pid       String   @id
+  signupDay DateTime @map("signup_day") @db.Date
+
+  @@map("member")
+}
+
+model Consent {
+  pid       String  @id
+  consented Boolean
+  version   Int
+
+  @@map("consent")
+}
+
+model AssessmentFact {
+  aKey         String   @id @map("a_key")
+  pid          String
+  completedDay DateTime @map("completed_day") @db.Date
+  band         String
+  dueDay       DateTime @map("due_day") @db.Date
+
+  @@index([pid])
+  @@map("assessment_fact")
+}
+
+model MembershipFact {
+  pid           String
+  groupId       String    @map("group_id")
+  joinedDay     DateTime  @map("joined_day") @db.Date
+  leftDay       DateTime? @map("left_day") @db.Date
+  leftReason    String?   @map("left_reason")
+  placement     String    @default("unknown")
+  policyVersion String    @default("unknown") @map("policy_version")
+  version       BigInt
+
+  @@id([pid, groupId, joinedDay])
+  @@index([groupId])
+  @@map("membership_fact")
+}
+
+model GroupDim {
+  groupId  String @id @map("group_id")
+  status   String
+  capacity Int
+  version  BigInt
+
+  @@map("group_dim")
+}
+
+model OccurrenceDim {
+  occurrenceId String           @id @map("occurrence_id")
+  groupId      String           @map("group_id")
+  startsAt     DateTime         @map("starts_at") @db.Timestamptz
+  status       OccurrenceStatus
+  startedAt    DateTime?        @map("started_at") @db.Timestamptz
+  endedAt      DateTime?        @map("ended_at") @db.Timestamptz
+  version      BigInt
+
+  @@index([groupId])
+  @@map("occurrence_dim")
+}
+
+model AttendanceFact {
+  pid          String
+  occurrenceId String   @map("occurrence_id")
+  groupId      String   @map("group_id")
+  role         String
+  day          DateTime @db.Date
+
+  @@id([pid, occurrenceId])
+  @@map("attendance_fact")
+}
+
+model RematchFact {
+  pKey    String   @id @map("p_key")
+  pid     String
+  outcome String
+  day     DateTime @db.Date
+
+  @@index([pid])
+  @@map("rematch_fact")
+}
+
+model PurgedUser {
+  pid String @id
+
+  @@map("purged_user")
+}
+
+model DailyMetric {
+  day    DateTime @db.Date
+  metric String
+  dim    String   @default("")
+  value  BigInt
+
+  @@id([day, metric, dim])
+  @@map("daily_metric")
+}
+
+model ExportLog {
+  id      String   @id
+  at      DateTime @db.Timestamptz
+  fromDay DateTime @map("from_day") @db.Date
+  toDay   DateTime @map("to_day") @db.Date
+  members Int
+
+  @@map("export_log")
+}

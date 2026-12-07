@@ -1,0 +1,76 @@
+import type { EventDef, EventEnvelope } from '@serenite/contracts';
+
+export type Event<D> = D extends EventDef<infer T> ? EventEnvelope<T> : never;
+
+export interface Pseudonymize {
+  user(userId: string): string;
+  ref(kind: 'assessment' | 'proposal', id: string): string;
+}
+
+export interface PendingEvent {
+  def: EventDef<never>;
+  subject: string;
+  aggregateVersion: number;
+  data: never;
+}
+
+export const pending = <T>(
+  def: EventDef<T>,
+  args: { subject: string; aggregateVersion: number; data: T },
+): PendingEvent => ({ ...args, def, data: def.data.parse(args.data) }) as unknown as PendingEvent;
+
+export interface FactStore {
+  isPurged(pid: string): Promise<boolean>;
+  member(f: { pid: string; signupDay: string }): Promise<void>;
+  consent(f: { pid: string; consented: boolean; version: number }): Promise<void>;
+  assessment(f: {
+    key: string;
+    pid: string;
+    completedDay: string;
+    band: string;
+    dueDay: string;
+  }): Promise<void>;
+  group(f: { groupId: string; status: string; capacity: number; version: number }): Promise<void>;
+  membershipJoined(f: {
+    pid: string;
+    groupId: string;
+    joinedDay: string;
+    placement: string;
+    policyVersion: string;
+    version: number;
+  }): Promise<void>;
+  membershipLeft(f: {
+    pid: string;
+    groupId: string;
+    leftDay: string;
+    reason: string;
+    version: number;
+  }): Promise<void>;
+  occurrence(f: {
+    occurrenceId: string;
+    groupId: string;
+    startsAt: string;
+    status: 'scheduled' | 'cancelled';
+    version: number;
+  }): Promise<void>;
+  meeting(f: {
+    occurrenceId: string;
+    groupId: string;
+    at: string;
+    phase: 'started' | 'ended';
+  }): Promise<void>;
+  attendance(f: {
+    pid: string;
+    occurrenceId: string;
+    groupId: string;
+    role: string;
+    day: string;
+  }): Promise<void>;
+  rematch(f: { key: string; pid: string; outcome: string; day: string }): Promise<void>;
+  purge(pid: string, events: PendingEvent[]): Promise<void>;
+}
+
+export interface Deps {
+  store: FactStore;
+  pseudo: Pseudonymize;
+}

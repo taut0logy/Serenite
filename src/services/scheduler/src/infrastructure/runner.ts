@@ -1,9 +1,9 @@
 import type pino from 'pino';
-import type { JobStore } from '../application/ports.js';
+import type { JobStore, Signals } from '../application/ports.js';
 import { runDue } from '../application/run-due.js';
 
 export function startRunner(
-  deps: { store: JobStore; at: string; log: pino.Logger; clock?: () => Date },
+  deps: { store: JobStore; at: string; signals: Signals; log: pino.Logger; clock?: () => Date },
   pollMs: number,
 ): { stop(): Promise<void> } {
   const clock = deps.clock ?? (() => new Date());

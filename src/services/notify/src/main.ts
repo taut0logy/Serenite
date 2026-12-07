@@ -24,6 +24,7 @@ import { AUTH_EMAIL, startAuthEmailConsumer } from './infrastructure/auth-email-
 import { startConsumers } from './infrastructure/consumers.js';
 import { startDispatcher } from './infrastructure/dispatcher.js';
 import { createPrisma } from './infrastructure/prisma.js';
+import { notifySignals } from './infrastructure/metrics.js';
 import { createTaskStore } from './infrastructure/prisma-task-store.js';
 import { loadVapid } from './infrastructure/vapid-key.js';
 import { createWebPushSender } from './infrastructure/web-push-sender.js';
@@ -94,12 +95,14 @@ const emailConsumer = await startAuthEmailConsumer({
   log,
   ...(process.env['DEV_ORIGIN'] && { devOrigin: process.env['DEV_ORIGIN'] }),
 });
-const consumers = await startConsumers({ js, db, log }, notifyHandlers({ log }));
+const signals = notifySignals();
+const consumers = await startConsumers({ js, db, log }, notifyHandlers({ log, signals }));
 const dispatcher = startDispatcher(
   {
     tasks: createTaskStore(db, log),
     mail,
     push,
+    signals,
     origin: checkPublicOrigin(env('PUBLIC_ORIGIN'), process.env['DEV_ORIGIN']),
   },
   { everyMs: Number(process.env['NOTIFY_DISPATCH_MS'] || 1000), log },

@@ -6,10 +6,15 @@ import { notifyHandlers } from '../../src/infrastructure/trigger-handlers.js';
 import { startNotify, waitFor, type Harness } from './harness.js';
 
 let h: Harness;
+let unreached = 0;
 const NOW = new Date('2026-12-07T23:00:00Z');
 beforeAll(async () => {
   h = await startNotify('notify_int_triggers', {
-    rows: notifyHandlers({ clock: () => NOW, log: pino({ level: 'silent' }) }),
+    rows: notifyHandlers({
+      clock: () => NOW,
+      log: pino({ level: 'silent' }),
+      signals: { delivery: () => undefined, escalationUnreached: () => void unreached++ },
+    }),
   });
 }, 60_000);
 afterAll(async () => {
@@ -83,6 +88,15 @@ test('support.opened with no responder alerts the admins', async () => {
   await waitFor(async () => (await rows('support_request')).length === 1);
   expect((await rows('support_request'))[0]!.userId).toBe(admin);
   expect(other).not.toBe(admin);
+});
+
+test('notify: support.opened with no responder and no admin reports escalationUnreached once', async () => {
+  unreached = 0;
+  await user();
+  await opened(id());
+  await waitFor(() => Promise.resolve(unreached > 0));
+  expect(unreached).toBe(1);
+  expect(await rows('support_request')).toHaveLength(0);
 });
 
 test('session 15m reminder reaches members and the facilitator but not a paused member or a member who left', async () => {

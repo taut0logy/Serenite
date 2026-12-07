@@ -9,6 +9,13 @@ export interface OutgoingMail {
   text: string;
 }
 
+export type DeliveryResult = 'sent' | 'retry' | 'failed' | 'expired' | 'gone';
+
+export interface Signals {
+  delivery(channel: 'email' | 'push', result: DeliveryResult): void;
+  escalationUnreached(): void;
+}
+
 export interface MailSender {
   send(m: OutgoingMail): Promise<{ messageId: string }>;
 }

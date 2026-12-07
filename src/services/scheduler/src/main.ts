@@ -14,6 +14,7 @@ import { startConsumers } from './infrastructure/consumers.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { createJobStore } from './infrastructure/prisma-job-store.js';
+import { observeJobs, schedulerSignals } from './infrastructure/metrics.js';
 import { startRunner } from './infrastructure/runner.js';
 
 const log = createLogger({ service: 'scheduler', level: process.env['LOG_LEVEL'] ?? 'info' });
@@ -44,7 +45,11 @@ const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const consumers = await startConsumers({ js: jetstream(nc), db, store, log });
 consumerReady = consumers.ready;
-const runner = startRunner({ store, at: config.dailyAt, log }, config.pollMs);
+observeJobs(store, () => new Date());
+const runner = startRunner(
+  { store, at: config.dailyAt, log, signals: schedulerSignals() },
+  config.pollMs,
+);
 
 const shutdown = async (): Promise<void> => {
   await runner.stop();

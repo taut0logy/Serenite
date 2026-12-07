@@ -54,7 +54,7 @@ test('a due job publishes exactly one event even with two runners polling the sa
   expect(row!.status).toBe('done');
 });
 
-test('a job that cannot fire is expired and does not starve later jobs', async () => {
+test('scheduler: a job whose fire throws reports fireFailed with its kind and is expired', async () => {
   const userId = `u-${Date.now()}`;
   await h.store.upsert(
     job({ key: 'session:15m:bad', kind: 'session_15m', dueAt: new Date(Date.now() - 5000) }),
@@ -66,6 +66,7 @@ test('a job that cannot fire is expired and does not starve later jobs', async (
     "select status from job where key = 'session:15m:bad'",
   );
   expect(bad!.status).toBe('expired');
+  expect(h.failures).toEqual(['session_15m']);
 });
 
 test('a tick job overdue by three days fires once and re-arms to the next slot', async () => {

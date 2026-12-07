@@ -11,6 +11,7 @@ import {
 import { parseConfig } from './config.js';
 import { createAttendanceStore } from './infrastructure/prisma-attendance-store.js';
 import { registerInternalRoutes } from './http/internal-routes.js';
+import { observeSfu } from './infrastructure/metrics.js';
 import { createMediasoupSfu } from './infrastructure/mediasoup-sfu.js';
 import { randomUUID } from 'node:crypto';
 import { createKeyedLock } from './application/keyed-lock.js';
@@ -44,6 +45,8 @@ const sfu = await createMediasoupSfu({
   announcedAddress: cfg.announcedAddress,
   logLevel: 'warn',
 });
+
+observeSfu(sfu);
 
 const live: { consumers?: Awaited<ReturnType<typeof startMeetConsumers>> } = {};
 const app = await createService({

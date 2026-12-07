@@ -50,6 +50,7 @@ function harness(t: DueTask, over: { mail?: () => Promise<unknown>; push?: PushR
   const deps = {
     tasks,
     origin: 'https://serenite.test',
+    signals: { delivery: () => undefined, escalationUnreached: () => undefined },
     mail: {
       send: async () => {
         sent.push('mail');

@@ -1,21 +1,24 @@
 import { staffRecipients } from '../domain/recipients.js';
 import { createNotifications } from './create-notifications.js';
 import type { TriggerDeps } from './on-reminder-due.js';
+import type { Signals } from './ports.js';
 
 export interface SupportLog {
   error(obj: Record<string, unknown>, msg: string): void;
 }
 
 export async function onSupportOpened(
-  deps: TriggerDeps & { log: SupportLog },
+  deps: TriggerDeps & { log: SupportLog; signals: Pick<Signals, 'escalationUnreached'> },
   e: { threadId: string; memberId: string },
   version: number,
   now: Date,
 ): Promise<void> {
   const responders = (await deps.store.usersWithRole('responder')).filter((u) => u !== e.memberId);
   const userIds = staffRecipients(responders, await deps.store.usersWithRole('admin'));
-  if (userIds.length === 0)
+  if (userIds.length === 0) {
     deps.log.error({ threadId: e.threadId }, 'support opened with no staff');
+    deps.signals.escalationUnreached();
+  }
   await createNotifications(
     deps,
     {

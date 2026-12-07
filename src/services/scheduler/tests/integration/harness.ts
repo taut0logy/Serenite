@@ -160,11 +160,20 @@ export async function startScheduler(name: string) {
     sent.push([ack.stream, ack.seq]);
   }
 
+  const failures: string[] = [];
   const runners: Array<{ stop(): Promise<void> }> = [];
   const startRunners = (count: number): void => {
     for (let i = 0; i < count; i++) {
       runners.push(
-        startRunner({ store: createJobStore(createPrisma(dbUrl)), at: DAILY_AT, log }, 100),
+        startRunner(
+          {
+            store: createJobStore(createPrisma(dbUrl)),
+            at: DAILY_AT,
+            log,
+            signals: { fireFailed: (kind) => void failures.push(kind) },
+          },
+          100,
+        ),
       );
     }
   };
@@ -176,6 +185,7 @@ export async function startScheduler(name: string) {
     db.$queryRawUnsafe<T[]>(sql, ...args);
   const reset = async (): Promise<void> => {
     await stopRunners();
+    failures.length = 0;
     await db.$executeRawUnsafe('truncate job, purged_user');
   };
 
@@ -208,6 +218,7 @@ export async function startScheduler(name: string) {
     rows,
     send,
     resend,
+    failures,
     startRunners,
     stopRunners,
     reset,

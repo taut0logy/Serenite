@@ -14,6 +14,7 @@ import { createHmacPseudonymizer } from './infrastructure/hmac-pseudonymizer.js'
 import { createPrisma } from './infrastructure/prisma.js';
 import { createRollupStore } from './infrastructure/prisma-rollup-store.js';
 import { ensureReaderGrants } from './infrastructure/reader-grants.js';
+import { observeRollupAge } from './infrastructure/metrics.js';
 import { startRollupLoop } from './infrastructure/rollup-loop.js';
 
 const log = createLogger({ service: 'analytics', level: process.env['LOG_LEVEL'] ?? 'info' });
@@ -43,12 +44,20 @@ const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const pseudo = createHmacPseudonymizer(config.pseudonymKey);
 const consumers = await startConsumers({ js: jetstream(nc), db, pseudo, log });
 consumerReady = consumers.ready;
+let lastRollup: Date | null = null;
+observeRollupAge(
+  () => lastRollup,
+  () => new Date(),
+);
 const rollup = startRollupLoop(
   {
     store: createRollupStore(db),
     lookbackDays: config.lookbackDays,
     onFamilyFailed: (family, err) => log.error({ err, family }, 'rollup family failed'),
-    onSuccess: (at) => log.debug({ at }, 'rollup done'),
+    onSuccess: (at) => {
+      lastRollup = at;
+      log.debug({ at }, 'rollup done');
+    },
   },
   config.rollupMs,
 );

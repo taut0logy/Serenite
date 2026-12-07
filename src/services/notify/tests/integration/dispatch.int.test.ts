@@ -29,6 +29,7 @@ let h: Harness;
 let db: Db;
 let stub: Awaited<ReturnType<typeof startPushStub>>;
 let deps: DispatchDeps;
+const reported: string[] = [];
 
 const log = pino(
   { level: 'info' },
@@ -100,6 +101,10 @@ beforeAll(async () => {
       log,
     }),
     origin: 'https://serenite.test',
+    signals: {
+      delivery: (channel, result) => void reported.push(`${channel}:${result}`),
+      escalationUnreached: () => undefined,
+    },
   };
 }, 60_000);
 
@@ -108,6 +113,7 @@ beforeEach(async () => {
   stub.requests.length = 0;
   stub.answers.length = 0;
   logs.length = 0;
+  reported.length = 0;
 });
 
 afterAll(async () => {
@@ -179,6 +185,16 @@ test('stub answers 503 then 201: retried and sent once', async () => {
   await drain();
   expect(stub.requests).toHaveLength(2);
   expect(await taskOf(s.task.id)).toMatchObject({ status: 'sent', attempts: 1 });
+});
+
+test('notify: a 410 from the push stub reports push gone; a 503 reports retry', async () => {
+  await seed('reassess_due', 'push', { endpoint: `${stub.origin}/gone-signal` });
+  stub.answers.push(410);
+  await dispatch(deps, new Date());
+  await seed('reassess_due', 'push', { endpoint: `${stub.origin}/flaky-signal` });
+  stub.answers.push(503);
+  await dispatch(deps, new Date());
+  expect(reported).toEqual(['push:gone', 'push:retry']);
 });
 
 test('an endpoint on a host outside the allow list or on a private address is never requested', async () => {

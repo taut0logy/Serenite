@@ -6,6 +6,7 @@ import {
   SupportMessage,
   type EventEnvelope,
 } from '@serenite/contracts';
+import type { Signals } from '../application/ports.js';
 import { onMeetingStarted } from '../application/on-meeting-started.js';
 import { onRematchProposed } from '../application/on-rematch.js';
 import { onReminderDue, type TriggerDeps } from '../application/on-reminder-due.js';
@@ -39,7 +40,11 @@ const after = <T>(
       : row,
   );
 
-export function notifyHandlers(opts: { clock?: () => Date; log: SupportLog }): ConsumerRow[] {
+export function notifyHandlers(opts: {
+  clock?: () => Date;
+  log: SupportLog;
+  signals: Signals;
+}): ConsumerRow[] {
   const clock = opts.clock ?? (() => new Date());
   const deps = (tx: Tx): TriggerDeps => ({
     store: createProjectionStore(tx),
@@ -51,7 +56,12 @@ export function notifyHandlers(opts: { clock?: () => Date; log: SupportLog }): C
       projectionHandlers(),
       'notify-support-opened',
       (e: EventEnvelope<typeof SupportOpened.data._output>, tx) =>
-        onSupportOpened({ ...deps(tx), log: opts.log }, e.data, e.aggregateVersion, clock()),
+        onSupportOpened(
+          { ...deps(tx), log: opts.log, signals: opts.signals },
+          e.data,
+          e.aggregateVersion,
+          clock(),
+        ),
     ),
     'notify-support-claimed',
     (e: EventEnvelope<typeof SupportClaimed.data._output>, tx) =>

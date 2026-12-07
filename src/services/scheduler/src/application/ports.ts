@@ -28,3 +28,7 @@ export interface JobStore {
   deleteUser(userId: string, events: PendingEvent[]): Promise<void>;
   summary(now: Date): Promise<Record<JobKind, { pending: number; overdue: number }>>;
 }
+
+export interface Signals {
+  fireFailed(kind: JobKind): void;
+}

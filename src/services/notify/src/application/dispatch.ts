@@ -4,9 +4,11 @@ import { KIND_SPEC } from '../domain/kinds.js';
 import {
   MailError,
   type DeliveryLog,
+  type DeliveryResult,
   type MailSender,
   type PushDevice,
   type PushSender,
+  type Signals,
   type TaskStore,
   type TaskTx,
   type DueTask,
@@ -22,6 +24,7 @@ export interface DispatchDeps {
   mail: MailSender;
   push: PushSender | null;
   origin: string;
+  signals: Signals;
 }
 
 export const retry = (task: { attempts: number }, now: Date, code: string): TaskUpdate => {
@@ -110,11 +113,20 @@ async function sendPush(
   }
 }
 
+const resultOf = (u: TaskUpdate): DeliveryResult =>
+  u.status === 'pending'
+    ? 'retry'
+    : u.status === 'failed' && u.errorCode === 'gone'
+      ? 'gone'
+      : u.status;
+
 export function dispatch(deps: DispatchDeps, now: Date): Promise<boolean> {
   return deps.tasks.claimDue(now, async (task, tx) => {
-    if (now.getTime() - task.createdAt.getTime() > KIND_SPEC[task.kind].lifetimeMs) {
-      return { status: 'expired' };
-    }
-    return (task.channel === 'email' ? sendEmail : sendPush)(deps, task, tx, now);
+    const expired = now.getTime() - task.createdAt.getTime() > KIND_SPEC[task.kind].lifetimeMs;
+    const update: TaskUpdate = expired
+      ? { status: 'expired' }
+      : await (task.channel === 'email' ? sendEmail : sendPush)(deps, task, tx, now);
+    deps.signals.delivery(task.channel, resultOf(update));
+    return update;
   });
 }

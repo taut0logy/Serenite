@@ -18,12 +18,13 @@ import { ThreadStatus } from './thread-status';
 import { useLive } from './use-live';
 
 const POLL_MS = 10_000;
+const KINDS = ['support_request', 'support_message'] as const;
 
 export function ResponderThread({ threadId }: { threadId: string }) {
   const t = useTranslations('support.responder');
   const problem = useProblemMessage();
   const fetcher = useCallback(() => loadThread(threadId), [threadId]);
-  const { state, reload, retry, stale } = useLive(fetcher, POLL_MS);
+  const { state, reload, retry, stale } = useLive(fetcher, POLL_MS, KINDS);
   const [notice, setNotice] = useState<string | null>(null);
 
   const back = (

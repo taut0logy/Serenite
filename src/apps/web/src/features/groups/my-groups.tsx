@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
 import { Button } from '@/components/ui/button';
+import { useNotificationEvent } from '@/features/notifications/use-notification-event';
 import { Link } from '@/i18n/navigation';
 import { loadMine, loadSuggestion, loadSupportThread } from './groups-api';
 import { MembershipRow } from './membership-row';
@@ -11,6 +12,8 @@ import { PausedNotice } from './paused-notice';
 import { groupProblemKey, problemCode } from './problem-message';
 import { SuggestionCard } from './suggestion-card';
 import { useLoad } from './use-load';
+
+const LIVE = ['session_live'] as const;
 
 export function MyGroups() {
   const t = useTranslations('groups');
@@ -21,6 +24,8 @@ export function MyGroups() {
     void mine.reload(true);
     void suggestion.reload(true);
   };
+
+  useNotificationEvent(LIVE, () => void mine.reload(true));
 
   if (mine.status === 'loading') return <LoadingStatus />;
   if (mine.status === 'failed' || !mine.data)

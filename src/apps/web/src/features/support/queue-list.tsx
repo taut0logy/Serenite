@@ -11,12 +11,13 @@ import { StaleNote } from './stale-note';
 import { useLive } from './use-live';
 
 const POLL_MS = 30_000;
+const KINDS = ['support_request', 'support_message'] as const;
 
 export function QueueList() {
   const t = useTranslations('support.queue');
   const problem = useProblemMessage();
   const format = useFormatter();
-  const { state, retry, stale } = useLive(loadQueue, POLL_MS);
+  const { state, retry, stale } = useLive(loadQueue, POLL_MS, KINDS);
 
   if (state.status === 'loading') return <LoadingStatus />;
   if (state.status === 'failed') {

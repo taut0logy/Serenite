@@ -15,11 +15,12 @@ import { ThreadStatus } from './thread-status';
 import { useLive } from './use-live';
 
 const POLL_MS = 10_000;
+const KINDS = ['support_claimed', 'support_reply'] as const;
 
 export function MemberThread({ settingUp }: { settingUp: boolean }) {
   const t = useTranslations('support');
   const problem = useProblemMessage();
-  const { state, reload, retry, stale } = useLive(loadMine, POLL_MS);
+  const { state, reload, retry, stale } = useLive(loadMine, POLL_MS, KINDS);
   const thread = state.status === 'ready' ? state.data : null;
 
   return (

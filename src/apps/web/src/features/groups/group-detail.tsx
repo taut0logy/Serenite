@@ -6,6 +6,7 @@ import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
 import { Button } from '@/components/ui/button';
 import { SessionButton } from '@/features/meeting/session-button';
+import { useNotificationEvent } from '@/features/notifications/use-notification-event';
 import { Link } from '@/i18n/navigation';
 import { GroupFacts } from './group-facts';
 import { loadGroup } from './groups-api';
@@ -15,10 +16,13 @@ import { groupProblemKey, groupProblemNext, problemCode } from './problem-messag
 import { ProblemNotice } from './problem-notice';
 import { useLoad } from './use-load';
 
+const LIVE = ['session_live'] as const;
+
 export function GroupDetail({ id }: { id: string }) {
   const t = useTranslations('groups');
   const run = useCallback(() => loadGroup(id), [id]);
   const group = useLoad(run);
+  useNotificationEvent(LIVE, () => void group.reload(true));
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [refusal, setRefusal] = useState<unknown>(null);

@@ -59,9 +59,7 @@ test('a job that cannot fire is expired and does not starve later jobs', async (
   await h.store.upsert(
     job({ key: 'session:15m:bad', kind: 'session_15m', dueAt: new Date(Date.now() - 5000) }),
   );
-  await h.store.upsert(
-    job({ key: `reassess:${userId}`, kind: 'reassess', payload: { userId } }),
-  );
+  await h.store.upsert(job({ key: `reassess:${userId}`, kind: 'reassess', payload: { userId } }));
   h.startRunners(1);
   await waitFor(async () => (await h.events()).some((e) => e.subject === userId));
   const [bad] = await h.rows<{ status: string }>(

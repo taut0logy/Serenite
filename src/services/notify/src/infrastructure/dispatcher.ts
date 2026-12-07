@@ -17,8 +17,8 @@ export function startDispatcher(
       let busy = false;
       try {
         busy = await dispatch(deps, clock());
-        if (Date.now() - lastSweep >= HOUR) {
-          lastSweep = Date.now();
+        if (clock().getTime() - lastSweep >= HOUR) {
+          lastSweep = clock().getTime();
           await sweep(deps.tasks, clock());
         }
       } catch (err) {

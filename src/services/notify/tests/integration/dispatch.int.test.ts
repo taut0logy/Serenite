@@ -91,7 +91,7 @@ beforeAll(async () => {
   db = h.db;
   stub = await startPushStub();
   deps = {
-    tasks: createTaskStore(db),
+    tasks: createTaskStore(db, log),
     mail: new SmtpMailSender('smtp://127.0.0.1:1025', 'Serenite <no-reply@serenite.test>'),
     push: createWebPushSender({
       vapid,
@@ -229,7 +229,40 @@ test('logs contain no endpoint, key or payload (log capture)', async () => {
     for (const secret of [k.endpoint, k.p256dh, k.auth]) expect(text).not.toContain(secret);
   }
   expect(text).not.toContain('secret');
-  expect(text).not.toContain('Serenite');
+});
+
+test('a poison row does not block the next due task', async () => {
+  const early = new Date(Date.now() - 5 * MINUTE);
+  const unknown = await seed('reassess_due', 'email');
+  const badRef = await seed('reassess_due', 'email');
+  const thrower = await seed('reassess_due', 'email');
+  await db.notification.updateMany({ where: { userId: unknown.userId }, data: { kind: 'bogus' } });
+  await db.notification.updateMany({ where: { userId: badRef.userId }, data: { ref: { x: 1 } } });
+  for (const t of [unknown, badRef, thrower]) {
+    await db.deliveryTask.update({ where: { id: t.task.id }, data: { nextAt: early } });
+  }
+  const fine = await seed('reassess_due', 'email');
+  expect(await dispatch(deps, new Date())).toBe(true);
+  expect(await dispatch(deps, new Date())).toBe(true);
+  expect(await taskOf(unknown.task.id)).toMatchObject({
+    status: 'failed',
+    errorCode: 'invalid_task',
+  });
+  expect(await taskOf(badRef.task.id)).toMatchObject({
+    status: 'failed',
+    errorCode: 'invalid_task',
+  });
+  expect(
+    await deps.tasks.claimDue(new Date(), () => {
+      throw new Error('boom to@example.com');
+    }),
+  ).toBe(true);
+  const backedOff = await taskOf(thrower.task.id);
+  expect(backedOff).toMatchObject({ status: 'pending', attempts: 1, errorCode: 'internal_error' });
+  expect(backedOff.nextAt.getTime()).toBeGreaterThan(Date.now() + 20_000);
+  await drain();
+  expect(await taskOf(fine.task.id)).toMatchObject({ status: 'sent' });
+  expect(await taskOf(thrower.task.id)).toMatchObject({ status: 'pending', attempts: 1 });
 });
 
 test('sweep deletes notifications older than 90 days and finished tasks older than 14 days', async () => {

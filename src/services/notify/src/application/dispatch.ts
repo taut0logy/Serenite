@@ -24,7 +24,7 @@ export interface DispatchDeps {
   origin: string;
 }
 
-const retry = (task: DueTask, now: Date, code: string): TaskUpdate => {
+export const retry = (task: { attempts: number }, now: Date, code: string): TaskUpdate => {
   const delay = BACKOFF_MS[task.attempts];
   return delay === undefined
     ? { status: 'failed', errorCode: code }
@@ -115,7 +115,6 @@ export function dispatch(deps: DispatchDeps, now: Date): Promise<boolean> {
     if (now.getTime() - task.createdAt.getTime() > KIND_SPEC[task.kind].lifetimeMs) {
       return { status: 'expired' };
     }
-    const send = task.channel === 'email' ? sendEmail : sendPush;
-    return send(deps, task, tx, now).catch(() => retry(task, now, 'internal_error'));
+    return (task.channel === 'email' ? sendEmail : sendPush)(deps, task, tx, now);
   });
 }

@@ -17,7 +17,7 @@ const hostAllowed = (host: string, allow: string[]): boolean =>
 
 export function createWebPushSender(cfg: WebPushConfig): PushSender {
   const doFetch = cfg.fetch ?? fetch;
-  const allow = cfg.allowHosts.map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const allow = cfg.allowHosts.map((h) => h.trim().toLowerCase()).filter((h) => h.length > 2);
   const refuse = (code: string) => {
     cfg.log?.warn({ code }, 'push endpoint refused');
     return 'failed' as const;

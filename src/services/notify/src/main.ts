@@ -68,7 +68,7 @@ const emailConsumer = await startAuthEmailConsumer({
 });
 const consumers = await startConsumers({ js, db, log }, notifyHandlers({ log }));
 const dispatcher = startDispatcher(
-  { tasks: createTaskStore(db), mail, push, origin: env('PUBLIC_ORIGIN') },
+  { tasks: createTaskStore(db, log), mail, push, origin: env('PUBLIC_ORIGIN') },
   { everyMs: Number(process.env['NOTIFY_DISPATCH_MS'] || 1000), log },
 );
 const relay = startOutboxRelay({ db, js, log, pollMs: 200 });

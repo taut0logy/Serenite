@@ -29,6 +29,10 @@ test('vapid: subject must be mailto or https; empty disables push except in prod
   const key = pem('ec', 'prime256v1');
   expect(() => loadVapid(env(key, 'http://x.test'))).toThrow();
   expect(() => loadVapid({ NOTIFY_VAPID_PRIVATE_KEY: key })).toThrow();
+  expect(loadVapid({ NOTIFY_VAPID_SUBJECT: 'mailto:ops@serenite.test' })).toBeNull();
+  expect(() =>
+    loadVapid({ NODE_ENV: 'production', NOTIFY_VAPID_SUBJECT: 'mailto:ops@serenite.test' }),
+  ).toThrow();
   expect(loadVapid({})).toBeNull();
   expect(() => loadVapid({ NODE_ENV: 'production' })).toThrow();
 });

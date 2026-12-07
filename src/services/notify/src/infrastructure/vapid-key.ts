@@ -9,11 +9,11 @@ export interface Vapid {
 export function loadVapid(env: Record<string, string | undefined>): Vapid | null {
   const encoded = env['NOTIFY_VAPID_PRIVATE_KEY'];
   const subject = env['NOTIFY_VAPID_SUBJECT'];
-  if (!encoded && !subject) {
-    if (env['NODE_ENV'] === 'production') throw new Error('NOTIFY_VAPID_* must be set');
+  if (!encoded) {
+    if (env['NODE_ENV'] === 'production') throw new Error('NOTIFY_VAPID_PRIVATE_KEY must be set');
     return null;
   }
-  if (!encoded || !subject) throw new Error('NOTIFY_VAPID_PRIVATE_KEY and _SUBJECT go together');
+  if (!subject) throw new Error('NOTIFY_VAPID_SUBJECT must be set with the key');
   if (!/^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s/]+\S*)$/.test(subject)) {
     throw new Error('NOTIFY_VAPID_SUBJECT must be a mailto: or https: URL');
   }

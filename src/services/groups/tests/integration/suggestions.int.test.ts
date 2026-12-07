@@ -135,6 +135,8 @@ test('accept joins through every eligibility check and optionally leaves the cur
   expect(await active(u, current)).toBe(0);
   const left = (await h.events(u)).filter((e) => e.type === 'groups.membership.left.v1');
   expect(left.map((e) => e.data['reason'])).toEqual(['rematched']);
+  const joined = (await h.events(u)).filter((e) => e.type === 'groups.membership.joined.v1');
+  expect(joined.map((e) => e.data['placement'])).toEqual(['direct', 'rematch']);
   expect(await statusOf(id)).toBe('accepted');
   expect(await resolved(u)).toMatchObject([
     { proposalId: id, outcome: 'accepted', groupId: alternatives[0] },

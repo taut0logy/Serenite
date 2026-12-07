@@ -15,6 +15,9 @@ test('sign-up enqueues registered and verify-email exactly once', async () => {
     'auth.user.registered.v1',
     'auth.email.requested.v1',
   ]);
+  const [created, ...more] = await h.events('auth.user.created.v1');
+  expect(more).toEqual([]);
+  expect(Object.keys(created!.data as object).sort()).toEqual(['createdAt', 'userId']);
 });
 
 test('a failed enqueue rolls back the user', async () => {

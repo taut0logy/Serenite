@@ -9,6 +9,7 @@ import {
   emailRequested,
   rolesChanged,
   sessionRevoked,
+  userCreated,
   userDeleted,
   userRegistered,
   userUpdated,
@@ -125,6 +126,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
             validate(user);
             const id = randomUUID();
             await userRegistered(events, { id, name: user.name, email: user.email }, clock);
+            await userCreated(events, { id, createdAt: clock() });
             return { data: { ...user, id } };
           },
         },

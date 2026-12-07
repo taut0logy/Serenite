@@ -6,7 +6,7 @@ import {
   pending,
   type MembershipStore,
 } from '../application/ports.js';
-import { GROUP_VIABILITY_FLOOR } from '@serenite/assessment-banks';
+import { GROUP_POLICY, GROUP_VIABILITY_FLOOR } from '@serenite/assessment-banks';
 import { endMemberships, pairVersion } from './membership-ending.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -21,7 +21,7 @@ const lockGroup = async (tx: Tx, id: string): Promise<boolean> =>
   ).length > 0;
 
 export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
-  join: ({ id, userId, groupId, replacing, now, snapshot, decide }) =>
+  join: ({ id, userId, groupId, replacing, placement, now, snapshot, decide }) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
       if (await tx.purgedUser.findUnique({ where: { userId } })) {
@@ -63,6 +63,8 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
         joinedAt: now.toISOString(),
         assessmentId: snapshot.assessmentId,
         assessmentCompletedAt: snapshot.completedAt,
+        placement,
+        policyVersion: GROUP_POLICY.version,
       });
       await enqueue(tx, event.def, {
         subject: userId,

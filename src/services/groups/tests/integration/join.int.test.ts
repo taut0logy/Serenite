@@ -202,6 +202,8 @@ test('joined event carries assessmentId and assessmentCompletedAt with subject =
     joinedAt: body.joinedAt,
     assessmentId: snap.assessmentId,
     assessmentCompletedAt: snap.completedAt,
+    placement: 'direct',
+    policyVersion: 'v1',
   });
 });
 

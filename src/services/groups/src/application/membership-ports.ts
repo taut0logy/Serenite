@@ -18,6 +18,7 @@ export interface MembershipStore {
     userId: string;
     groupId: string;
     replacing?: string;
+    placement: 'direct' | 'rematch';
     now: Date;
     snapshot: EligibilitySnapshot;
     decide: (facts: {

@@ -6,8 +6,9 @@ export async function joinGroup(
   deps: JoinDeps,
   userId: string,
   groupId: string,
-  replacing?: string,
+  opts: { replacing?: string; placement?: 'direct' | 'rematch' } = {},
 ) {
+  const { replacing, placement = 'direct' } = opts;
   const snapshot = await deps.eligibility.get(userId);
   if (!snapshot) throw new GroupError('eligibility.assessment_required');
   const joined = await deps.memberships.join({
@@ -15,6 +16,7 @@ export async function joinGroup(
     userId,
     groupId,
     ...(replacing ? { replacing } : {}),
+    placement,
     now: deps.clock(),
     snapshot,
     decide: ({ groupCount, isMember, group }) =>

@@ -1,6 +1,7 @@
 import {
   EmailRequested,
   SessionRevoked,
+  UserCreated,
   UserDeleted,
   UserRegistered,
   UserRolesChanged,
@@ -23,6 +24,16 @@ export const userRegistered = (
     subject: user.id,
     data: { userId: user.id, name: user.name, email: user.email },
     aggregateVersion: clock().getTime(),
+  });
+
+export const userCreated = (
+  events: EventPublisher,
+  user: { id: string; createdAt: Date },
+): Promise<void> =>
+  events.publish(UserCreated, {
+    subject: user.id,
+    data: { userId: user.id, createdAt: user.createdAt.toISOString() },
+    aggregateVersion: user.createdAt.getTime(),
   });
 
 export const userUpdated = (

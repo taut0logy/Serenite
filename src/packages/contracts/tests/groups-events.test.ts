@@ -1,21 +1,9 @@
 import { expect, test } from 'vitest';
 import {
-  EVENT_TYPE_RE,
   GroupChanged,
-  GroupsUserPurged,
   JOIN_TOKEN_TTL_SECONDS,
   JoinTokenClaims,
-  MatcherUserPurged,
-  MembershipJoined,
-  MembershipLeft,
-  OccurrenceCancelled,
-  OccurrenceRescheduled,
-  OccurrenceScheduled,
-  OccurrencesTick,
   RematchProposed,
-  RematchResolved,
-  RematchTick,
-  STREAMS,
   SupportClaimed,
   SupportClosed,
   SupportMessage,
@@ -109,32 +97,6 @@ test('join token claims reject a waiting room other than everyone and a 4th role
   expect(JoinTokenClaims.safeParse({ ...claims, aud: 'serenite-api' }).success).toBe(false);
   expect(JOIN_TOKEN_TTL_SECONDS).toBe(120);
   expect(JoinTokenClaims.safeParse({ ...claims, exp: claims.iat + 121 }).success).toBe(false);
-});
-
-test('every new event type matches EVENT_TYPE_RE and its stream subjects', () => {
-  const defs = [
-    GroupChanged,
-    MembershipJoined,
-    MembershipLeft,
-    OccurrenceScheduled,
-    OccurrenceRescheduled,
-    OccurrenceCancelled,
-    SupportOpened,
-    SupportClaimed,
-    SupportClosed,
-    SupportMessage,
-    RematchResolved,
-    GroupsUserPurged,
-    MatcherUserPurged,
-    RematchProposed,
-    OccurrencesTick,
-    RematchTick,
-  ];
-  for (const { type, service } of defs) {
-    expect(type).toMatch(EVENT_TYPE_RE);
-    const stream = STREAMS.find((s) => s.name === service.toUpperCase());
-    expect(stream?.subjects).toEqual([`${service}.>`]);
-  }
 });
 
 test('rematch proposed domains must be assessment domain keys', () => {

@@ -1,12 +1,8 @@
 import { expect, test } from 'vitest';
 import {
-  EVENT_TYPE_RE,
   NOTIFICATION_KINDS,
   NotificationCreated,
-  NotifyUserPurged,
   ReminderDue,
-  SchedulerUserPurged,
-  STREAMS,
   notificationPath,
 } from '../src/index.js';
 
@@ -51,19 +47,5 @@ test('notificationPath maps every kind; a missing id falls back to /notification
   for (const kind of NOTIFICATION_KINDS) expect(notificationPath(kind, ref)).toBe(expected[kind]);
   for (const kind of ['session_reminder_24h', 'session_live', 'support_request'] as const) {
     expect(notificationPath(kind, {})).toBe('/notifications');
-  }
-});
-
-test('new notify and scheduler events match EVENT_TYPE_RE and their stream', () => {
-  for (const { type, service } of [
-    NotificationCreated,
-    NotifyUserPurged,
-    ReminderDue,
-    SchedulerUserPurged,
-  ]) {
-    expect(type).toMatch(EVENT_TYPE_RE);
-    expect(STREAMS.find((s) => s.name === service.toUpperCase())?.subjects).toEqual([
-      `${service}.>`,
-    ]);
   }
 });

@@ -232,7 +232,7 @@ jobs:
         run: pnpm --filter @serenite/web e2e meeting
       - name: obs profile alerts end to end
         env:
-          COMPOSE_PROFILES: obs
+          COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs
           OTEL_ENDPOINT: http://otel-collector:4318
         run: |
           $COMPOSE up -d --wait
@@ -246,10 +246,12 @@ jobs:
             src/apps/web/test-results
           if-no-files-found: ignore
       - if: failure()
-        env: { COMPOSE_PROFILES: obs }
+        env:
+          { COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs }
         run: $COMPOSE logs
       - if: always()
-        env: { COMPOSE_PROFILES: obs }
+        env:
+          { COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs }
         run: $COMPOSE down -v
 
   publish:

@@ -1,6 +1,7 @@
 #!/bin/sh
 # CI smoke for the obs profile: every alert metric has a series and a dead letter reaches Alertmanager.
 set -eu
+[ "${CI:-}" = true ] || { echo "CI only: this publishes a schema-invalid event as the NATS admin" >&2; exit 2; }
 : "${COMPOSE:?}"
 rules=$(dirname "$0")/../observability/prometheus/rules/serenite.yml
 # counters that only exist after a failure, and TLS metrics Traefik has no certificate for

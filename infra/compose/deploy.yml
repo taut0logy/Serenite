@@ -1,6 +1,6 @@
 # Deploy stack. Copy each .env.<name>.example to .env.<name> and set TAG, then:
 #   docker compose -f infra/compose/deploy.yml up -d --wait   (add --profile dev-mail for Mailpit)
-# Only Traefik (and Mailpit's UI under dev-mail) publish a port, both on loopback by default.
+# Only Traefik (and Mailpit's UI under dev-mail, Grafana under obs) publish a port, all on loopback by default.
 name: serenite-deploy
 
 x-ready: &ready
@@ -311,7 +311,7 @@ services:
     image: otel/opentelemetry-collector-contrib:0.166.0
     restart: unless-stopped
     mem_limit: 256m
-    env_file: .env.observability
+    environment: { DEPLOYMENT_ENVIRONMENT: deploy }
     command: ['--config=/etc/otelcol/collector.yml']
     volumes:
       - ../observability/collector.yml:/etc/otelcol/collector.yml:ro
@@ -338,7 +338,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     user: '0:0'
-    env_file: .env.observability
+    env_file: .env.alerts
     entrypoint: ['/bin/sh', '-c']
     command:
       - |
@@ -381,7 +381,7 @@ services:
     mem_limit: 256m
     user: '0:0'
     ports: ['127.0.0.1:3000:3000']
-    env_file: .env.observability
+    env_file: .env.grafana
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: 'false'
       GF_USERS_ALLOW_SIGN_UP: 'false'

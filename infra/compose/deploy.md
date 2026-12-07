@@ -1,6 +1,6 @@
 # Deploy stack
 
-`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
+`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, analytics, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
 
 ## Start
 
@@ -12,7 +12,7 @@ mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
-Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, realtime 4071) and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
+Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
 
 Order: Postgres and NATS up, `provision` creates streams and consumers, each `migrate-*` runs `prisma migrate deploy` (the service image started with `MIGRATE_ONLY=1`), then services start, then Traefik. Services wait for `service_completed_successfully` of their jobs and report ready on `/readyz`.
 
@@ -20,36 +20,40 @@ Order: Postgres and NATS up, `provision` creates streams and consumers, each `mi
 
 `gen-env.sh` copies each `.env.<name>.example` to `.env.<name>` and fills every secret with a fresh random value (it refuses to overwrite an existing file). By hand: the examples ship every secret empty or as a `<NAME>` token, and auth refuses to start with an empty, short (under 32 characters) or `change-me` signing or HMAC secret or a key that is not 32 bytes of base64.
 
-| Variable                                                                         | File                                           | Value                                                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`, `PG_<SERVICE>_PASSWORD`                                     | `.env.postgres`                                | `openssl rand -hex 24`; the service password must match the password in that service's `DATABASE_URL`                                                                                                                                       |
-| `NATS_ADMIN_PASSWORD`, `NATS_<SERVICE>_PASSWORD`                                 | `.env.nats`                                    | `openssl rand -hex 24`; must match `NATS_PASSWORD` in that service's env file                                                                                                                                                               |
-| `BETTER_AUTH_SECRET`                                                             | `.env.auth`                                    | `openssl rand -base64 32` or longer                                                                                                                                                                                                         |
-| `ALTCHA_HMAC_KEY`                                                                | `.env.auth`                                    | `openssl rand -base64 32` or longer                                                                                                                                                                                                         |
-| `KEY_ENCRYPTION_KEY`                                                             | `.env.auth`                                    | `openssl rand -base64 32` (exactly 32 bytes); wraps managed vault keys, losing it makes every managed vault unreadable                                                                                                                      |
-| `KEY_ENCRYPTION_KEY_ID`                                                          | `.env.auth`                                    | label for that key; do not change until a keyring exists, a new id makes existing managed vaults unreadable                                                                                                                                 |
-| `WEB_ORIGIN`                                                                     | `.env.auth`                                    | public origin users reach through Traefik; base of emailed links and checked origin                                                                                                                                                         |
-| `SMTP_URL`, `MAIL_FROM`                                                          | `.env.notify`                                  | the real relay in production, `smtp://mailpit:1025` with `--profile dev-mail`                                                                                                                                                               |
-| `DEV_ORIGIN`                                                                     | `.env.notify`                                  | lets notify email links over plain http for exactly this origin; set it only for local and CI stacks, leave it unset in production where `WEB_ORIGIN` is https                                                                              |
-| `PUBLIC_ORIGIN`                                                                  | `.env.notify`                                  | origin of the links in notifications (the public https origin in production)                                                                                                                                                                |
-| `NOTIFY_VAPID_PRIVATE_KEY`, `NOTIFY_VAPID_SUBJECT`                               | `.env.notify`                                  | base64 of a P-256 PEM key (`openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \| base64 -w0`, made by `gen-env.sh`) and a `mailto:`or`https:` contact; production refuses an empty key                                         |
-| `NOTIFY_PUSH_HOSTS`                                                              | `.env.notify`                                  | push provider host allow list; the only egress control for web push                                                                                                                                                                         |
-| `SCHEDULER_DAILY_AT`                                                             | `.env.scheduler`                               | `HH:MM` in UTC when the daily ticks fire (default `03:00`)                                                                                                                                                                                  |
-| `AUTH_JWKS_URL`                                                                  | `.env.profile`, `.env.notify`, `.env.realtime` | auth's JWKS (`http://auth:4010/v1/auth/jwks`); profile verifies access tokens against it                                                                                                                                                    |
-| `GROUPS_JWKS_URL`                                                                | `.env.profile`                                 | groups' public keys (`http://groups:4041/.well-known/jwks.json`); profile verifies groups' service tokens with it                                                                                                                           |
-| `GROUPS_SIGNING_KEY`                                                             | `.env.groups`                                  | `openssl genpkey -algorithm ed25519 -outform DER \| base64 -w0`; signs join tokens and service tokens. Production refuses an empty key                                                                                                      |
-| `PROFILE_INTERNAL_URL`                                                           | `.env.groups`                                  | profile's internal port (`http://profile:4031`), used for the eligibility snapshot                                                                                                                                                          |
-| `REMATCH_*`, `GROUP_VIABILITY_FLOOR`, `FACILITATOR_GRACE_DAYS`, `RISK_HOLD_DAYS` | `.env.matcher`                                 | rematch tuning, shipped with the spec defaults                                                                                                                                                                                              |
-| `CLASSIFIER_BASE_URL`, `_API_KEY`, `_MODEL`                                      | `.env.profile`                                 | OpenAI-compatible free-text classifier; all empty disables it (free text is always "unclear"), https required except loopback, `gen-env.sh` never fills them                                                                                |
-| `AUTH_URL`                                                                       | `.env.web`                                     | internal URL of the auth public port, used for the server-side session check                                                                                                                                                                |
-| OAuth ids and secrets                                                            | `.env.auth`                                    | optional                                                                                                                                                                                                                                    |
-| `SOCIAL_PROVIDERS`                                                               | `.env.web`                                     | `google,github` subset to show as sign-in buttons, read at runtime; set it only for providers whose ids and secrets are in `.env.auth`. Linking to an existing account is off: a matching email gets a "sign in with your password" message |
+| Variable                                                                               | File                                           | Value                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`, `PG_<SERVICE>_PASSWORD`                                           | `.env.postgres`                                | `openssl rand -hex 24`; the service password must match the password in that service's `DATABASE_URL`                                                                                                                                       |
+| `NATS_ADMIN_PASSWORD`, `NATS_<SERVICE>_PASSWORD`                                       | `.env.nats`                                    | `openssl rand -hex 24`; must match `NATS_PASSWORD` in that service's env file                                                                                                                                                               |
+| `BETTER_AUTH_SECRET`                                                                   | `.env.auth`                                    | `openssl rand -base64 32` or longer                                                                                                                                                                                                         |
+| `ALTCHA_HMAC_KEY`                                                                      | `.env.auth`                                    | `openssl rand -base64 32` or longer                                                                                                                                                                                                         |
+| `KEY_ENCRYPTION_KEY`                                                                   | `.env.auth`                                    | `openssl rand -base64 32` (exactly 32 bytes); wraps managed vault keys, losing it makes every managed vault unreadable                                                                                                                      |
+| `KEY_ENCRYPTION_KEY_ID`                                                                | `.env.auth`                                    | label for that key; do not change until a keyring exists, a new id makes existing managed vaults unreadable                                                                                                                                 |
+| `WEB_ORIGIN`                                                                           | `.env.auth`                                    | public origin users reach through Traefik; base of emailed links and checked origin                                                                                                                                                         |
+| `SMTP_URL`, `MAIL_FROM`                                                                | `.env.notify`                                  | the real relay in production, `smtp://mailpit:1025` with `--profile dev-mail`                                                                                                                                                               |
+| `DEV_ORIGIN`                                                                           | `.env.notify`                                  | lets notify email links over plain http for exactly this origin; set it only for local and CI stacks, leave it unset in production where `WEB_ORIGIN` is https                                                                              |
+| `PUBLIC_ORIGIN`                                                                        | `.env.notify`                                  | origin of the links in notifications (the public https origin in production)                                                                                                                                                                |
+| `NOTIFY_VAPID_PRIVATE_KEY`, `NOTIFY_VAPID_SUBJECT`                                     | `.env.notify`                                  | base64 of a P-256 PEM key (`openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \| base64 -w0`, made by `gen-env.sh`) and a `mailto:`or`https:` contact; production refuses an empty key                                         |
+| `NOTIFY_PUSH_HOSTS`                                                                    | `.env.notify`                                  | push provider host allow list; the only egress control for web push                                                                                                                                                                         |
+| `SCHEDULER_DAILY_AT`                                                                   | `.env.scheduler`                               | `HH:MM` in UTC when the daily ticks fire (default `03:00`)                                                                                                                                                                                  |
+| `ANALYTICS_PSEUDONYM_KEY`                                                              | `.env.analytics`                               | `openssl rand -base64 32` (made by `gen-env.sh`); keys the pseudonyms. Never rotate it except after a compromise: rotation gives every person a second pseudonym and splits their history                                                   |
+| `PG_ANALYTICS_READER_PASSWORD`                                                         | `.env.postgres`, `.env.observability`          | `openssl rand -hex 24`; password of the read-only `analytics_reader` role Grafana uses                                                                                                                                                      |
+| `GRAFANA_ADMIN_PASSWORD`                                                               | `.env.observability`                           | `openssl rand -hex 24`; `GF_SECURITY_ADMIN_PASSWORD` takes it through the `<GRAFANA_ADMIN_PASSWORD>` token                                                                                                                                  |
+| `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`, `ALERT_SMTP_SMARTHOST`, `ALERT_SMTP_REQUIRE_TLS` | `.env.observability`                           | alert mail: recipient (default `raufun.ahsan03@gmail.com`), sender, relay host:port (same relay as `SMTP_URL` in `.env.notify`; `mailpit:1025` with `--profile dev-mail`) and whether the relay needs TLS                                   |
+| `AUTH_JWKS_URL`                                                                        | `.env.profile`, `.env.notify`, `.env.realtime` | auth's JWKS (`http://auth:4010/v1/auth/jwks`); profile verifies access tokens against it                                                                                                                                                    |
+| `GROUPS_JWKS_URL`                                                                      | `.env.profile`                                 | groups' public keys (`http://groups:4041/.well-known/jwks.json`); profile verifies groups' service tokens with it                                                                                                                           |
+| `GROUPS_SIGNING_KEY`                                                                   | `.env.groups`                                  | `openssl genpkey -algorithm ed25519 -outform DER \| base64 -w0`; signs join tokens and service tokens. Production refuses an empty key                                                                                                      |
+| `PROFILE_INTERNAL_URL`                                                                 | `.env.groups`                                  | profile's internal port (`http://profile:4031`), used for the eligibility snapshot                                                                                                                                                          |
+| `REMATCH_*`, `GROUP_VIABILITY_FLOOR`, `FACILITATOR_GRACE_DAYS`, `RISK_HOLD_DAYS`       | `.env.matcher`                                 | rematch tuning, shipped with the spec defaults                                                                                                                                                                                              |
+| `CLASSIFIER_BASE_URL`, `_API_KEY`, `_MODEL`                                            | `.env.profile`                                 | OpenAI-compatible free-text classifier; all empty disables it (free text is always "unclear"), https required except loopback, `gen-env.sh` never fills them                                                                                |
+| `AUTH_URL`                                                                             | `.env.web`                                     | internal URL of the auth public port, used for the server-side session check                                                                                                                                                                |
+| OAuth ids and secrets                                                                  | `.env.auth`                                    | optional                                                                                                                                                                                                                                    |
+| `SOCIAL_PROVIDERS`                                                                     | `.env.web`                                     | `google,github` subset to show as sign-in buttons, read at runtime; set it only for providers whose ids and secrets are in `.env.auth`. Linking to an existing account is off: a matching email gets a "sign in with your password" message |
 
 State lives in `infra/.data/deploy/` (gitignored).
 
 ## Ports
 
-Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` overrides, for example `0.0.0.0:80`). TLS is not terminated here; put a TLS proxy in front or extend the Traefik config. The auth public port 4010, the internal ports 4011, 4021, 4031, 4041, 4051, 4061, 4071 and 4081, meet's public port 4060, notify's public port 4020, realtime's public port 4070, web 3000, Postgres and NATS are reachable only on the compose network and must never be published. Traefik routes `/v1/auth*` to auth, `/v1/profile*` to profile, `/v1/groups*` to groups, `/v1/recommendations*` to matcher, `/v1/meet*` to meet, `/v1/notifications*` to notify, `GET /v1/rt` to realtime and everything else to web; scheduler has no router; internal ports are not routed.
+Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` overrides, for example `0.0.0.0:80`). TLS is not terminated here; put a TLS proxy in front or extend the Traefik config. The auth public port 4010, the internal ports 4011, 4021, 4031, 4041, 4051, 4061, 4071, 4081 and 4091, meet's public port 4060, notify's public port 4020, realtime's public port 4070, web 3000, Postgres and NATS are reachable only on the compose network and must never be published. Traefik routes `/v1/auth*` to auth, `/v1/profile*` to profile, `/v1/groups*` to groups, `/v1/recommendations*` to matcher, `/v1/meet*` to meet, `/v1/notifications*` to notify, `GET /v1/rt` to realtime and everything else to web; scheduler has no router; internal ports are not routed.
 
 ## Client IP
 
@@ -162,3 +166,110 @@ A message in `dlq.scheduler-*` or `dlq.notify-*` means that consumer gave up aft
 ## Meet stats
 
 `GET http://meet:4061/internal/stats` on the compose network (for example `docker compose exec meet node -e "fetch('http://127.0.0.1:4061/internal/stats').then(r=>r.text()).then(console.log)"`) returns `workers` (alive mediasoup workers; fewer than `MEET_WORKERS` means one died), `rooms`, `egressBytes` and `cpuMicros` (cumulative). It is never routed by Traefik.
+
+## Analytics
+
+The analytics service builds pseudonymous research facts and daily aggregates from events. It has no public route; `GET http://analytics:4091/readyz` on the compose network is its health.
+
+On a new host Postgres creates the `analytics_reader` role from `PG_ANALYTICS_READER_PASSWORD` (`postgres/init/02-readers.sh`). On an existing volume the init scripts do not run again, so as the Postgres superuser:
+
+```
+create role analytics_reader login password '<PG_ANALYTICS_READER_PASSWORD>';
+grant connect on database analytics to analytics_reader;
+revoke temp on database analytics from analytics_reader;
+alter role analytics_reader set default_transaction_read_only = on;
+alter role analytics_reader set statement_timeout = '30s';
+```
+
+The analytics service cannot set role options; it logs a warning on every boot until the two `alter role` lines have been run. It grants the role the `report` views itself.
+
+Upgrading to analytics, as for scheduler: `gen:nats`, stop and start NATS, `nats:provision`, copy `.env.analytics.example` to `.env.analytics` and fill the tokens and `ANALYTICS_PSEUDONYM_KEY` (`openssl rand -base64 32`), start `migrate-analytics` then `analytics`. Remove the durable left from before the consent split with the admin credentials: `nats consumer rm PROFILE analytics-consent`.
+
+### Research export
+
+Run it only after the owner's ethics or legal check is confirmed. It prints JSON Lines to stdout for consenting members only, with pseudonyms that are random per export and cannot be joined to the analytics database or to another export:
+
+```
+docker compose -f infra/compose/deploy.yml exec -T analytics node dist/export-cli.js --from 2026-01-01 --to 2026-06-30 > export.jsonl
+```
+
+Keep the file off the server and off shared drives, in the encrypted store the ethics approval names; delete working copies when the analysis ends. Each run adds a row to `export_log` (time, range, member count) and logs one line without ids.
+
+Never rotate `ANALYTICS_PSEUDONYM_KEY` except after a compromise. Rotation gives every person a second pseudonym, so cohorts and retention split in two. After a compromise rotate it, accept the split, and note the date in the study log.
+
+## Observability (`obs` profile)
+
+Off by default: a plain `up` starts no observability container and no service loads the telemetry SDK. To turn both on:
+
+```
+mkdir -p infra/.data/deploy/obs
+COMPOSE_PROFILES=obs OTEL_ENDPOINT=http://otel-collector:4318 TAG=<tag> docker compose -f infra/compose/deploy.yml up -d --wait
+```
+
+This adds the Collector, Prometheus (15 days, 2 GB), Alertmanager, Loki (14 days), Tempo (72 hours), the NATS exporter and Grafana, about 1.9 GB of memory limits in total; on a 4 GB host start only infra and a few services with it. Leave `OTEL_ENDPOINT` unset (or drop the profile and recreate the services) to turn it off.
+
+Nothing but Grafana publishes a port. Grafana binds `127.0.0.1:3000`, has anonymous access and sign-up off and the admin password from `GRAFANA_ADMIN_PASSWORD`. Reach it over an SSH tunnel only, `ssh -L 3000:127.0.0.1:3000 <host>`, then open `http://127.0.0.1:3000`; never route it through Traefik. Dev's `next dev` also uses port 3000, which does not clash because `obs` is a deploy-only profile there.
+
+Alerts are emailed to `ALERT_EMAIL_TO` through `ALERT_SMTP_SMARTHOST`. Critical alerts repeat hourly, warnings every 6 hours. Test the mail path with `--profile dev-mail` (Mailpit).
+
+The Alertmanager config is rendered at start from `observability/alertmanager/alertmanager.tmpl.yml` with `sed`, so values must not contain `|` or `&`.
+
+## Alert runbook
+
+Each alert's `runbook` annotation points at its heading below. The commands run on the host with `docker compose -f infra/compose/deploy.yml` as `dc`, and the NATS ones with the admin credentials from `.env.nats`.
+
+### alert-servicenotready
+
+A service's `/readyz` has not answered 2xx for 2 minutes (its process may be up with a dead database or NATS link). Run `dc ps`, `dc logs --tail 100 <service>`, and `dc exec <service> node -e "fetch('http://127.0.0.1:<port>/readyz').then(r=>r.text()).then(console.log)"` for the failing check.
+
+### alert-higherrorrate
+
+More than 5% of a service's requests answer 5xx. Run `dc logs --tail 200 <service>`, look at the Platform dashboard's error panel by route, and check `dc ps` for restarts.
+
+### alert-slowroute
+
+A route's p95 is above 1 second. Open a slow trace for the route in Grafana (Explore, Tempo), run `dc logs --tail 100 <service>`, and check Postgres load with `dc exec postgres psql -U postgres -c "select state, count(*) from pg_stat_activity group by 1"`.
+
+### alert-deadletter
+
+An event was dead-lettered. Run `nats stream subjects DLQ`, then `nats stream view DLQ` for the `Serenite-Dlq-Reason` and `Serenite-Dlq-Detail` headers, and `dc logs --tail 200 <service>` for the consumer named in the subject (`dlq.<service>-<consumer>`). Fix the cause, then replay: publish the body unchanged to its original subject with a fresh `Nats-Msg-Id`, and purge the dead letter with `nats stream rmm DLQ <seq>`. A schema dead letter never succeeds on replay; fix the publisher and discard it.
+
+### alert-consumerlag
+
+A durable has more than 100 pending messages for 15 minutes. Run `nats consumer report <STREAM>`, `dc logs --tail 100 <service>`, and check whether the service is up with `dc ps`.
+
+### alert-outboxbacklog
+
+A service's oldest unpublished outbox row is older than a minute. A poison row stalls the relay. Run `dc logs --tail 100 <service>`, then `dc exec postgres psql -U postgres -d <service> -c "select id, type from kit.outbox_event where published_at is null order by id limit 5"`, and check NATS with `dc ps nats`.
+
+### alert-schedulerjobsoverdue
+
+A scheduler job is overdue for 10 minutes: the scheduler is down, cannot publish, or its clock is wrong. Run `dc exec scheduler node -e "fetch('http://127.0.0.1:4081/internal/jobs').then(r=>r.text()).then(console.log)"`, `dc logs --tail 100 scheduler`, and `nats stream info SCHEDULER`.
+
+### alert-schedulerfirefailures
+
+A scheduler tick failed to fire. Run `dc logs --tail 100 scheduler`, the same `/internal/jobs` call as above, and `nats stream view DLQ` for a `dlq.scheduler-*` message. Ticks are idempotent, so restarting with `dc up -d scheduler` is safe once the cause is fixed.
+
+### alert-escalationreachednobody
+
+A support request found nobody to alert. Notify learns responders only from events. Run `dc logs --tail 200 notify | grep "support opened with no staff"`, grant roles again through `POST /v1/auth/admin/set-role` (see Granting roles), and ask the facilitator or responder on duty to check the support queue now.
+
+### alert-notifydeliveryfailing
+
+More than 20% of notifications fail for 30 minutes. Run `dc logs --tail 200 notify`, check the SMTP relay (`SMTP_URL`), and for push check that the host is in `NOTIFY_PUSH_HOSTS`. Gone subscriptions are normal and do not count as a relay fault.
+
+### alert-meetworkerlost
+
+A meet worker died and its rooms were lost. Run `dc exec meet node -e "fetch('http://127.0.0.1:4061/internal/stats').then(r=>r.text()).then(console.log)"` (fewer `workers` than `MEET_WORKERS` confirms it), `dc logs --tail 200 meet`, and `dc restart meet` if workers do not come back. People rejoin from the meeting page.
+
+### alert-meetworkerbusy
+
+Meet workers use more than 85% of a core for 10 minutes. Run the stats call above for `rooms` and `cpuMicros`, `dc stats --no-stream meet`, and raise `MEET_WORKERS` if the host has cores to spare.
+
+### alert-analyticsrollupstale
+
+The daily rollup has not run for an hour. Run `dc logs --tail 100 analytics`, `dc exec analytics node -e "fetch('http://127.0.0.1:4091/readyz').then(r=>r.text()).then(console.log)"`, and `nats consumer report PROFILE` for lag on the analytics durables.
+
+### alert-certificateexpiry
+
+A TLS certificate expires within 14 days. Inert until certificates are issued (M8). Run `dc logs --tail 100 traefik` and renew the certificate or fix the ACME resolver.

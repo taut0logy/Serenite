@@ -14,6 +14,9 @@ x-migrate: &migrate
   depends_on:
     postgres: { condition: service_healthy }
 
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-}
+
 services:
   postgres:
     image: postgres:17
@@ -85,10 +88,16 @@ services:
     image: ghcr.io/taut0logy/serenite-scheduler:${TAG}
     env_file: .env.scheduler
 
+  migrate-analytics:
+    <<: *migrate
+    image: ghcr.io/taut0logy/serenite-analytics:${TAG}
+    env_file: .env.analytics
+
   auth:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-auth:${TAG}
     env_file: .env.auth
+    environment: { <<: *otel, OTEL_SERVICE_NAME: auth }
     depends_on:
       <<: *ready
       migrate-auth: { condition: service_completed_successfully }
@@ -105,6 +114,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-notify:${TAG}
     env_file: .env.notify
+    environment: { <<: *otel, OTEL_SERVICE_NAME: notify }
     depends_on:
       <<: *ready
       migrate-notify: { condition: service_completed_successfully }
@@ -121,6 +131,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-profile:${TAG}
     env_file: .env.profile
+    environment: { <<: *otel, OTEL_SERVICE_NAME: profile }
     depends_on:
       <<: *ready
       migrate-profile: { condition: service_completed_successfully }
@@ -137,6 +148,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-groups:${TAG}
     env_file: .env.groups
+    environment: { <<: *otel, OTEL_SERVICE_NAME: groups }
     depends_on:
       <<: *ready
       migrate-groups: { condition: service_completed_successfully }
@@ -153,6 +165,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-matcher:${TAG}
     env_file: .env.matcher
+    environment: { <<: *otel, OTEL_SERVICE_NAME: matcher }
     depends_on:
       <<: *ready
       migrate-matcher: { condition: service_completed_successfully }
@@ -169,6 +182,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-meet:${TAG}
     env_file: .env.meet
+    environment: { <<: *otel, OTEL_SERVICE_NAME: meet }
     ports:
       - '${MEET_RTC_PORTS:-40000-40003}:${MEET_RTC_PORTS:-40000-40003}/udp'
       - '${MEET_RTC_PORTS:-40000-40003}:${MEET_RTC_PORTS:-40000-40003}/tcp'
@@ -188,6 +202,7 @@ services:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-scheduler:${TAG}
     env_file: .env.scheduler
+    environment: { <<: *otel, OTEL_SERVICE_NAME: scheduler }
     depends_on:
       <<: *ready
       migrate-scheduler: { condition: service_completed_successfully }
@@ -200,10 +215,28 @@ services:
       interval: 5s
       retries: 20
 
+  analytics:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-analytics:${TAG}
+    env_file: .env.analytics
+    environment: { <<: *otel, OTEL_SERVICE_NAME: analytics }
+    depends_on:
+      <<: *ready
+      migrate-analytics: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:4091/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 5s
+      retries: 20
+
   realtime:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-realtime:${TAG}
     env_file: .env.realtime
+    environment: { <<: *otel, OTEL_SERVICE_NAME: realtime }
     depends_on:
       <<: *ready
       auth: { condition: service_healthy }
@@ -272,3 +305,94 @@ services:
       MP_DATABASE: /data/mailpit.db
     volumes:
       - ../.data/deploy/mailpit:/data
+
+  otel-collector:
+    profiles: [obs]
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    restart: unless-stopped
+    mem_limit: 256m
+    env_file: .env.observability
+    command: ['--config=/etc/otelcol/collector.yml']
+    volumes:
+      - ../observability/collector.yml:/etc/otelcol/collector.yml:ro
+
+  prometheus:
+    profiles: [obs]
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    mem_limit: 512m
+    user: '0:0'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../observability/prometheus/rules:/etc/prometheus/rules:ro
+      - ../.data/deploy/obs/prometheus:/prometheus
+
+  alertmanager:
+    profiles: [obs]
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    mem_limit: 64m
+    user: '0:0'
+    env_file: .env.observability
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        sed -e "s|\$${ALERT_EMAIL_TO:-\([^}]*\)}|$${ALERT_EMAIL_TO:-\1}|" \
+            -e "s|\$${ALERT_EMAIL_FROM:-\([^}]*\)}|$${ALERT_EMAIL_FROM:-\1}|" \
+            -e "s|\$${ALERT_SMTP_SMARTHOST:-\([^}]*\)}|$${ALERT_SMTP_SMARTHOST:-\1}|" \
+            -e "s|\$${ALERT_SMTP_REQUIRE_TLS:-\([^}]*\)}|$${ALERT_SMTP_REQUIRE_TLS:-\1}|" \
+            /etc/alertmanager/alertmanager.tmpl.yml > /tmp/alertmanager.yml
+        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+    volumes:
+      - ../observability/alertmanager/alertmanager.tmpl.yml:/etc/alertmanager/alertmanager.tmpl.yml:ro
+      - ../.data/deploy/obs/alertmanager:/alertmanager
+
+  loki:
+    profiles: [obs]
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    mem_limit: 384m
+    user: '0:0'
+    command: ['-config.file=/etc/loki/loki.yml']
+    volumes:
+      - ../observability/loki.yml:/etc/loki/loki.yml:ro
+      - ../.data/deploy/obs/loki:/loki
+
+  tempo:
+    profiles: [obs]
+    image: grafana/tempo:2.10.10
+    restart: unless-stopped
+    mem_limit: 384m
+    user: '0:0'
+    command: ['-config.file=/etc/tempo/tempo.yml']
+    volumes:
+      - ../observability/tempo.yml:/etc/tempo/tempo.yml:ro
+      - ../.data/deploy/obs/tempo:/var/tempo
+
+  grafana:
+    profiles: [obs]
+    image: grafana/grafana:13.2.7
+    restart: unless-stopped
+    mem_limit: 256m
+    user: '0:0'
+    ports: ['127.0.0.1:3000:3000']
+    env_file: .env.observability
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../.data/deploy/obs/grafana:/var/lib/grafana
+
+  nats-exporter:
+    profiles: [obs]
+    image: natsio/prometheus-nats-exporter:0.20.3
+    restart: unless-stopped
+    mem_limit: 32m
+    command: ['-varz', '-jsz=all', 'http://nats:8222']

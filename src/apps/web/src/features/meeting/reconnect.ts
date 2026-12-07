@@ -24,7 +24,9 @@ const TERMINAL: Record<TerminalReason, true> = {
 };
 
 export const terminalOfClose = (code: number, reason: string): TerminalReason | undefined =>
-  code === 4403 && reason in TERMINAL ? (reason as TerminalReason) : CLOSE_REASON[code];
+  code === 4403 && Object.hasOwn(TERMINAL, reason)
+    ? (reason as TerminalReason)
+    : CLOSE_REASON[code];
 
 export const nextDelay = (attempt: number) => BACKOFF_MS[attempt] ?? STEADY_MS;
 

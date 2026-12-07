@@ -1,5 +1,6 @@
 import type { JetStreamClient } from '@nats-io/jetstream';
 import {
+  GroupChanged,
   MembershipLeft,
   SERVICE_POLICY,
   SupportOpened,
@@ -11,7 +12,7 @@ import { startConsumer } from '@serenite/service-kit';
 import type pino from 'pino';
 import type { MeetDeps } from '../application/deps.js';
 import { purgeUser } from '../application/purge-user.js';
-import { revokeUser } from '../application/revoke-user.js';
+import { revokeStaleFacilitators, revokeUser } from '../application/revoke-user.js';
 import { createAttendanceStore } from './prisma-attendance-store.js';
 import type { Db, Tx } from './prisma.js';
 
@@ -34,6 +35,7 @@ export async function startMeetConsumers(opts: {
       durable: opts.durable?.(policy.durable) ?? policy.durable,
       def,
       handler,
+      timeoutMs: 30_000,
     });
   };
   const running = await Promise.all([
@@ -46,6 +48,7 @@ export async function startMeetConsumers(opts: {
         deps.clock(),
       ),
     ),
+    start(GroupChanged, (e) => revokeStaleFacilitators(deps, e.data, deps.clock())),
     start(SupportOpened, (e) => revokeUser(deps, e.data.memberId, 'all', 'paused', deps.clock())),
     start(UserDeleted, async (e, tx) => {
       await revokeUser(deps, e.data.userId, 'all', 'account_deleted', deps.clock());

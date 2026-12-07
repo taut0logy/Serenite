@@ -65,9 +65,14 @@ export async function startGateway(
     });
     return { c, reply };
   };
+  const resume = async (sessionPass: string) => {
+    const c = await openClient(`ws://127.0.0.1:${port}/v1/meet/ws`);
+    clients.push(c);
+    return { c, reply: await c.request('hello', { sessionPass }) };
+  };
   const stop = async () => {
     for (const c of clients) c.socket.close();
     await app.stop();
   };
-  return { deps, open, stop };
+  return { deps, open, resume, stop };
 }

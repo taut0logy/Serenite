@@ -34,3 +34,21 @@ export const revokeUser = (
       });
     }
   });
+
+export async function revokeStaleFacilitators(
+  deps: MeetDeps,
+  group: { groupId: string; status: 'active' | 'archived'; facilitatorId: string | null },
+  now: Date,
+): Promise<void> {
+  const stale = deps.registry
+    .roomsOfGroup(group.groupId)
+    .flatMap((r) => [...r.state.peers.values()])
+    .filter(
+      (p) =>
+        p.role === 'facilitator' &&
+        (group.status === 'archived' || p.userId !== group.facilitatorId),
+    );
+  for (const p of stale) {
+    await revokeUser(deps, p.userId, { groupId: group.groupId }, 'membership_ended', now);
+  }
+}

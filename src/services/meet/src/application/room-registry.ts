@@ -7,6 +7,7 @@ export interface RoomRegistry {
   open(admission: Admission): Promise<LiveRoom>;
   close(occurrenceId: string, reason: TerminalReason): Promise<void>;
   forget(occurrenceId: string): void;
+  roomsOfGroup(groupId: string): LiveRoom[];
   peerOfUser(userId: string): { room: LiveRoom; peerId: string } | undefined;
 }
 
@@ -42,6 +43,7 @@ export function createRoomRegistry(sfu: Sfu, mode: 'viewport' | 'all'): RoomRegi
       for (const id of [...room.channels.keys()]) room.terminate(id, reason);
       await room.sfu.close().catch(() => undefined);
     },
+    roomsOfGroup: (groupId) => [...rooms.values()].filter((r) => r.state.groupId === groupId),
     forget: (occurrenceId) => void denied.delete(occurrenceId),
     peerOfUser(userId) {
       for (const room of rooms.values()) {

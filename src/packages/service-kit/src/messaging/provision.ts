@@ -1,5 +1,6 @@
 import {
   AckPolicy,
+  DeliverPolicy,
   JetStreamApiCodes,
   JetStreamApiError,
   RetentionPolicy,
@@ -43,7 +44,7 @@ export const ensureDlqStream = (jsm: JetStreamManager): Promise<void> =>
 
 export async function ensureConsumer(
   jsm: JetStreamManager,
-  row: { stream: string; filter: string; durable: string },
+  row: { stream: string; filter: string; durable: string; fromNow?: true },
 ): Promise<void> {
   const config: Partial<ConsumerConfig> = {
     durable_name: row.durable,
@@ -56,7 +57,10 @@ export async function ensureConsumer(
     await jsm.consumers.info(row.stream, row.durable);
   } catch (e) {
     if (!isApiError(e, JetStreamApiCodes.ConsumerNotFound)) throw e;
-    await jsm.consumers.add(row.stream, config);
+    await jsm.consumers.add(row.stream, {
+      ...config,
+      ...(row.fromNow && { deliver_policy: DeliverPolicy.New }),
+    });
     return;
   }
   await jsm.consumers.update(row.stream, row.durable, config);

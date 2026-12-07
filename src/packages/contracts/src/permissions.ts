@@ -44,7 +44,7 @@ export type ServiceName = (typeof SERVICE_NAMES)[number];
 export interface ServicePolicy {
   publish: string[];
   subscribe: string[];
-  consume: Array<{ stream: string; filter: string; durable: string }>;
+  consume: Array<{ stream: string; filter: string; durable: string; fromNow?: true }>;
 }
 
 // each service subscribes only to its own inbox, so it cannot read others' pull replies
@@ -93,9 +93,15 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   meet: {
     ...own('meet'),
     consume: [
-      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'meet-member-left' },
-      { stream: 'GROUPS', filter: SupportOpened.type, durable: 'meet-support-opened' },
-      { stream: 'AUTH', filter: UserDeleted.type, durable: 'meet-user-deleted' },
+      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'meet-member-left', fromNow: true },
+      { stream: 'GROUPS', filter: GroupChanged.type, durable: 'meet-group-changed', fromNow: true },
+      {
+        stream: 'GROUPS',
+        filter: SupportOpened.type,
+        durable: 'meet-support-opened',
+        fromNow: true,
+      },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'meet-user-deleted', fromNow: true },
     ],
   },
   scheduler: {

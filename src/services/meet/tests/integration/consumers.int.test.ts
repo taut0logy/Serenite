@@ -4,6 +4,7 @@ import { jetstream, jetstreamManager, AckPolicy, DeliverPolicy } from '@nats-io/
 import { connect } from '@nats-io/transport-node';
 import {
   buildEnvelope,
+  GroupChanged,
   MembershipLeft,
   SERVICE_POLICY,
   SupportOpened,
@@ -220,4 +221,27 @@ test('a failing handler is never acked and is redelivered', async () => {
   const info = await jsm.consumers.info('GROUPS', durableName);
   expect(info.ack_floor.consumer_seq).toBe(0);
   await failing.stop();
+});
+
+test('group.changed removes a replaced or archived-group facilitator and refuses their pass', async () => {
+  const group = (o: string, facilitatorId: string | null, status: 'active' | 'archived') => ({
+    groupId: `g-${o}`,
+    status,
+    seed: {},
+    minBand: 'MINIMAL' as const,
+    maxBand: 'SEVERE' as const,
+    capacity: 8,
+    facilitatorId,
+    facilitatorMissingSince: null,
+  });
+  const { f, x } = await seated('o-fac', 'm-fac');
+  const f2 = await gw.open(fac('f-o-fac2', 'o-fac2'));
+  await publish('GROUPS', GroupChanged, 'g-o-fac', group('o-fac', 'f-o-fac', 'active'));
+  await publish('GROUPS', GroupChanged, 'g-o-fac', group('o-fac', 'f-new', 'active'));
+  expect(await terminal(f)).toEqual({ reason: 'membership_ended', code: 4403 });
+  expect(x.socket.readyState).toBe(WebSocket.OPEN);
+  await publish('GROUPS', GroupChanged, 'g-o-fac2', group('o-fac2', null, 'archived'));
+  expect((await terminal(f2.c)).reason).toBe('membership_ended');
+  const again = await gw.resume(f2.reply.data.sessionPass);
+  expect(again.reply).toMatchObject({ ok: false, error: { code: 'meet.session_invalid' } });
 });

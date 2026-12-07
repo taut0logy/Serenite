@@ -62,5 +62,5 @@ test('only the intended services read profile events', () => {
       .sort();
   expect(readers(AssessmentCompleted.type)).toEqual(['matcher']);
   expect(readers(AssessmentSummary.type)).toEqual(['analytics', 'scheduler']);
-  expect(readers(RiskEscalated.type)).toEqual(['groups', 'notify']);
+  expect(readers(RiskEscalated.type)).toEqual(['groups']);
 });

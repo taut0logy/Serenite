@@ -7,7 +7,14 @@ import {
   type ConsumerConfig,
   type JetStreamManager,
 } from '@nats-io/jetstream';
-import { EmailRequested, inboxPrefix, SessionRevoked, type ServiceName } from '@serenite/contracts';
+import {
+  EmailRequested,
+  inboxPrefix,
+  NotificationCreated,
+  SessionRevoked,
+  UserDeleted,
+  type ServiceName,
+} from '@serenite/contracts';
 import { provisionMessaging } from '@serenite/service-kit/admin';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -126,7 +133,7 @@ test('analytics receives the summary through its consumer and never the full eve
 
 test('notify and scheduler each read only their own PROFILE durables', async () => {
   const reads: Array<[ServiceName, string[]]> = [
-    ['notify', ['notify-risk']],
+    ['notify', []],
     ['scheduler', ['scheduler-summary']],
   ];
   const all = [
@@ -161,6 +168,64 @@ test('groups cannot read any PROFILE durable carrying thetas', async () => {
   ).rejects.toThrow(/permission/i);
 });
 
+test('scheduler reads its five durables and publishes only scheduler.>', async () => {
+  const js = jetstream(await connectAs('scheduler'));
+  for (const [stream, durable] of [
+    ['PROFILE', 'scheduler-summary'],
+    ['GROUPS', 'scheduler-occurrence-scheduled'],
+    ['GROUPS', 'scheduler-occurrence-rescheduled'],
+    ['GROUPS', 'scheduler-occurrence-cancelled'],
+    ['AUTH', 'scheduler-user-deleted'],
+  ] as const) {
+    await expect(js.consumers.get(stream, durable)).resolves.toBeTruthy();
+  }
+  await expect(js.consumers.get('GROUPS', 'notify-member-joined')).rejects.toThrow(/permission/i);
+  await publishAndDrop(await connectAs('scheduler'), 'SCHEDULER', 'scheduler.reminder.due.v1');
+  for (const subject of ['groups.membership.joined.v1', 'notify.notification.created.v1']) {
+    await expect(publishAndFlush(await connectAs('scheduler'), subject)).rejects.toThrow(
+      /permission/i,
+    );
+  }
+});
+
+test('notify reads its own durables and none of scheduler, groups or profile', async () => {
+  const js = jetstream(await connectAs('notify'));
+  for (const [stream, durable] of [
+    ['AUTH', 'notify-user-registered'],
+    ['GROUPS', 'notify-support-closed'],
+    ['SCHEDULER', 'notify-reminder-due'],
+    ['MEET', 'notify-meeting-started'],
+    ['MATCHER', 'notify-rematch-proposed'],
+  ] as const) {
+    await expect(js.consumers.get(stream, durable)).resolves.toBeTruthy();
+  }
+  for (const [stream, durable] of [
+    ['PROFILE', 'notify-risk'],
+    ['PROFILE', 'scheduler-summary'],
+    ['GROUPS', 'scheduler-occurrence-scheduled'],
+  ] as const) {
+    await expect(js.consumers.get(stream, durable)).rejects.toThrow(/permission/i);
+  }
+});
+
+test('realtime hears notification created, revocations and deletions and nothing else', async () => {
+  const nc = await connectAs('realtime');
+  for (const subject of [NotificationCreated.type, SessionRevoked.type, UserDeleted.type]) {
+    const sub = nc.subscribe(subject, { callback: () => undefined });
+    await nc.flush();
+    expect(sub.isClosed()).toBe(false);
+    sub.unsubscribe();
+  }
+  for (const subject of ['groups.>', 'profile.>', 'auth.user.registered.v1']) {
+    const sub = nc.subscribe(subject, { callback: () => undefined });
+    await nc.flush();
+    expect(String(await sub.closed)).toMatch(/permission/i);
+  }
+  const js = jetstream(nc);
+  await expect(js.consumers.get('AUTH', 'notify-user-deleted')).rejects.toThrow(/permission/i);
+  await expect(js.consumers.get('GROUPS', 'notify-support-closed')).rejects.toThrow(/permission/i);
+});
+
 test('groups and matcher each read only their own durables', async () => {
   const groups: Array<[string, string]> = [
     ['PROFILE', 'groups-risk'],
@@ -192,7 +257,7 @@ test('groups and matcher each read only their own durables', async () => {
     ['groups', groups, [...matcher, ...meet]],
     ['matcher', matcher, [...groups, ...meet]],
     ['meet', meet, [...groups, ...matcher]],
-    ['notify', [], [matcher[2]!, groups[0]!]],
+    ['notify', [], [matcher[2]!, groups[0]!, ['PROFILE', 'matcher-assessments']]],
   ];
   for (const [service, own, other] of readers) {
     const js = jetstream(await connectAs(service));

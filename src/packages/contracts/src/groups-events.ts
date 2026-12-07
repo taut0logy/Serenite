@@ -63,6 +63,12 @@ export const SupportOpened = groups(
   z.strictObject({ threadId: id, memberId: id, openedAt: at }),
 );
 
+export const SupportClosed = groups(
+  'support',
+  'closed',
+  z.strictObject({ threadId: id, memberId: id, closedAt: at }),
+);
+
 export const SupportClaimed = groups(
   'support',
   'claimed',

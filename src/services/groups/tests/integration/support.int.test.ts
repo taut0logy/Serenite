@@ -318,9 +318,20 @@ test('an escalation while claimed reopens the thread when the holder closes it',
   expect(closed.status).toBe('open');
   expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(3);
   await as(r, ['responder'], 'POST', `/threads/${id}/claim`);
+  expect(await kinds(u, 'groups.support.closed.v1')).toHaveLength(0);
   expect(
     ((await (await as(r, ['responder'], 'POST', `/threads/${id}/close`)).json()) as Thread).status,
   ).toBe('closed');
+  expect(await kinds(u, 'groups.support.closed.v1')).toHaveLength(1);
+});
+
+test('closing a claimed thread with no later escalation emits support.closed once', async () => {
+  const [u, r] = [user(), user()];
+  const id = await opened(u);
+  await as(r, ['responder'], 'POST', `/threads/${id}/claim`);
+  for (let i = 0; i < 2; i++) await as(r, ['responder'], 'POST', `/threads/${id}/close`);
+  expect(await kinds(u, 'groups.support.closed.v1')).toHaveLength(1);
+  expect(await kinds(u, 'groups.support.opened.v1')).toHaveLength(1);
 });
 
 test('release: the holder or an admin returns a claimed thread to the queue; others cannot', async () => {

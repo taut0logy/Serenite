@@ -10,10 +10,17 @@ import {
   GroupChanged,
   MembershipJoined,
   MembershipLeft,
+  OccurrenceCancelled,
+  OccurrenceRescheduled,
+  OccurrenceScheduled,
   RematchResolved,
+  SupportClaimed,
+  SupportClosed,
+  SupportMessage,
   SupportOpened,
 } from './groups-events.js';
 import { RematchProposed } from './matcher-events.js';
+import { NotificationCreated } from './notify-events.js';
 import { AttendanceRecorded, MeetingEnded, MeetingStarted } from './meet-events.js';
 import {
   AssessmentCompleted,
@@ -21,7 +28,7 @@ import {
   ConsentChanged,
   RiskEscalated,
 } from './profile-events.js';
-import { OccurrencesTick, RematchTick } from './scheduler-events.js';
+import { OccurrencesTick, ReminderDue, RematchTick } from './scheduler-events.js';
 
 export const SERVICE_NAMES = [
   'auth',
@@ -106,7 +113,25 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   },
   scheduler: {
     ...own('scheduler'),
-    consume: [{ stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'scheduler-summary' }],
+    consume: [
+      { stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'scheduler-summary' },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceScheduled.type,
+        durable: 'scheduler-occurrence-scheduled',
+      },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceRescheduled.type,
+        durable: 'scheduler-occurrence-rescheduled',
+      },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceCancelled.type,
+        durable: 'scheduler-occurrence-cancelled',
+      },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'scheduler-user-deleted' },
+    ],
   },
   social: own('social'),
   // summary only: full assessments stay with profile and matcher
@@ -117,12 +142,28 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'PROFILE', filter: ConsentChanged.type, durable: 'analytics-consent' },
     ],
   },
-  realtime: own('realtime'),
+  realtime: {
+    ...own('realtime'),
+    subscribe: [SessionRevoked.type, UserDeleted.type, NotificationCreated.type],
+  },
   notify: {
     ...own('notify'),
     consume: [
       { stream: 'AUTH_EMAIL', filter: EmailRequested.type, durable: 'notify-auth-email' },
-      { stream: 'PROFILE', filter: RiskEscalated.type, durable: 'notify-risk' },
+      { stream: 'AUTH', filter: UserRegistered.type, durable: 'notify-user-registered' },
+      { stream: 'AUTH', filter: UserUpdated.type, durable: 'notify-user-updated' },
+      { stream: 'AUTH', filter: UserRolesChanged.type, durable: 'notify-roles-changed' },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'notify-user-deleted' },
+      { stream: 'GROUPS', filter: MembershipJoined.type, durable: 'notify-member-joined' },
+      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'notify-member-left' },
+      { stream: 'GROUPS', filter: GroupChanged.type, durable: 'notify-group-changed' },
+      { stream: 'GROUPS', filter: SupportOpened.type, durable: 'notify-support-opened' },
+      { stream: 'GROUPS', filter: SupportClaimed.type, durable: 'notify-support-claimed' },
+      { stream: 'GROUPS', filter: SupportClosed.type, durable: 'notify-support-closed' },
+      { stream: 'GROUPS', filter: SupportMessage.type, durable: 'notify-support-message' },
+      { stream: 'SCHEDULER', filter: ReminderDue.type, durable: 'notify-reminder-due' },
+      { stream: 'MEET', filter: MeetingStarted.type, durable: 'notify-meeting-started' },
+      { stream: 'MATCHER', filter: RematchProposed.type, durable: 'notify-rematch-proposed' },
     ],
   },
 };

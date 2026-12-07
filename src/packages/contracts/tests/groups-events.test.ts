@@ -17,6 +17,7 @@ import {
   RematchTick,
   STREAMS,
   SupportClaimed,
+  SupportClosed,
   SupportMessage,
   SupportOpened,
 } from '../src/index.js';
@@ -26,6 +27,7 @@ const at = '2026-12-06T10:00:00.000Z';
 test('support events reject a text or body field', () => {
   const cases = [
     [SupportOpened, { threadId: 't', memberId: 'm', openedAt: at }],
+    [SupportClosed, { threadId: 't', memberId: 'm', closedAt: at }],
     [SupportClaimed, { threadId: 't', memberId: 'm', responderId: 'r', claimedAt: at }],
     [SupportMessage, { threadId: 't', memberId: 'm', messageId: 'x', senderId: 'm', sentAt: at }],
   ] as const;
@@ -119,6 +121,7 @@ test('every new event type matches EVENT_TYPE_RE and its stream subjects', () =>
     OccurrenceCancelled,
     SupportOpened,
     SupportClaimed,
+    SupportClosed,
     SupportMessage,
     RematchResolved,
     GroupsUserPurged,

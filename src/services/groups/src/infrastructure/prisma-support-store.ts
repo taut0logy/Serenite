@@ -148,14 +148,17 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       await emit(tx, thread.memberId, now, events(thread));
       return thread;
     }),
-  close: (id, holderId, now, events) =>
+  close: (id, holderId, now, events, closedEvents) =>
     inTx(db, async (tx) => {
       const [closed] = await tx.supportThread.updateManyAndReturn({
         where: { id, status: 'claimed', claimedBy: holderId },
         data: { status: 'closed', closedAt: now },
       });
       if (closed) {
-        if (!closed.claimedAt || closed.lastEscalatedAt <= closed.claimedAt) return closed;
+        if (!closed.claimedAt || closed.lastEscalatedAt <= closed.claimedAt) {
+          await emit(tx, closed.memberId, now, closedEvents(closed));
+          return closed;
+        }
         const reopened = await tx.supportThread.update({
           where: { id },
           data: reopen(closed.lastEscalatedAt),

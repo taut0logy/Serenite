@@ -372,12 +372,13 @@ export interface SupportStore {
     now: Date,
     events: (thread: SupportThread) => PendingEvent[],
   ): Promise<SupportThread>;
-  // Reopens at once when an escalation came in after the claim.
+  // Reopens at once when an escalation came in after the claim, emitting `events`; otherwise `closedEvents`.
   close(
     id: string,
     holderId: string,
     now: Date,
     events: (thread: SupportThread) => PendingEvent[],
+    closedEvents: (thread: SupportThread) => PendingEvent[],
   ): Promise<SupportThread>;
   // The holder, or an admin for any claimed thread, puts it back in the queue.
   release(

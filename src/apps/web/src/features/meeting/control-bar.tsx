@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   MicIcon,
   MicOffIcon,
@@ -18,12 +19,14 @@ export function ControlBar({
   sharing,
   onShare,
   onLeave,
+  children,
 }: {
   local: LocalMedia;
   canShare: boolean;
   sharing: boolean;
   onShare: () => void;
   onLeave: () => void;
+  children?: ReactNode;
 }) {
   const t = useTranslations('meeting.room');
   const { micOn, camOn, tracks } = local;
@@ -34,7 +37,7 @@ export function ControlBar({
         size="icon"
         aria-label={micOn ? t('muteMic') : t('unmuteMic')}
         aria-pressed={!micOn}
-        disabled={!tracks.audio}
+        disabled={!tracks.audio && local.status !== 'ready'}
         onClick={() => local.setMic(!micOn)}
       >
         {micOn ? <MicIcon aria-hidden /> : <MicOffIcon aria-hidden />}
@@ -59,6 +62,7 @@ export function ControlBar({
           <MonitorUpIcon aria-hidden />
         </Button>
       )}
+      {children}
       <Button variant="destructive" size="lg" onClick={onLeave}>
         <PhoneOffIcon aria-hidden />
         {t('leave')}

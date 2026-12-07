@@ -15,6 +15,7 @@ type Tile = {
   producerId: string | undefined;
   track: MediaStreamTrack | undefined;
   micOff: boolean;
+  hand: boolean;
   reconnecting: boolean;
 };
 
@@ -41,6 +42,7 @@ function RemoteTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
       name={tile.name}
       stream={stream}
       micOff={tile.micOff}
+      hand={tile.hand}
       speaking={speaking}
       reconnecting={tile.reconnecting}
     />
@@ -80,6 +82,7 @@ export function VideoGrid({
       producerId: producerOf(p.id, 'cam'),
       track: p.cam ? trackOf(p.id, 'cam') : undefined,
       micOff: !p.mic,
+      hand: p.hand,
       reconnecting: !p.connected,
     }));
     const shares: Tile[] = others
@@ -92,6 +95,7 @@ export function VideoGrid({
         producerId: producerOf(p.id, 'screen'),
         track: trackOf(p.id, 'screen'),
         micOff: false,
+        hand: false,
         reconnecting: false,
       }));
     return [...shares, ...people];

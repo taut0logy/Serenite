@@ -16,6 +16,8 @@ export function useLocalMedia() {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [audioOnly, setAudioOnlyState] = useState(false);
+  const [suspended, setSuspended] = useState(false);
+  const [lost, setLost] = useState<{ seq: number; kind: Kind } | null>(null);
   const live = useRef(tracks);
   const streams = useRef<MediaStream[]>([]);
   const revived = useRef({ audio: 0, video: 0 });
@@ -77,10 +79,20 @@ export function useLocalMedia() {
     [swap],
   );
 
-  const setMic = useCallback((on: boolean) => {
-    if (live.current.audio) live.current.audio.enabled = on;
-    setMicOn(on);
-  }, []);
+  const setMic = useCallback(
+    (on: boolean) => {
+      if (on && !live.current.audio) {
+        void swap('audio').then(
+          () => setMicOn(true),
+          () => undefined,
+        );
+        return;
+      }
+      if (live.current.audio) live.current.audio.enabled = on;
+      setMicOn(on);
+    },
+    [swap],
+  );
 
   const setCam = useCallback(
     async (on: boolean) => {
@@ -118,14 +130,47 @@ export function useLocalMedia() {
       const track = tracks[kind];
       if (!track) return [];
       const onEnded = () => {
-        if (live.current[kind] !== track || revived.current[kind]++ >= 3) return;
-        void swap(kind).catch(() => undefined);
+        if (live.current[kind] !== track || document.visibilityState === 'hidden') return;
+        const lose = () => {
+          commit({ ...live.current, [kind]: null });
+          if (kind === 'audio') setMicOn(false);
+          else setCamOn(false);
+          setLost((l) => ({ seq: (l?.seq ?? 0) + 1, kind }));
+        };
+        if (revived.current[kind]++ >= 3) lose();
+        else void swap(kind).catch(lose);
       };
       track.addEventListener('ended', onEnded);
       return [() => track.removeEventListener('ended', onEnded)];
     });
     return () => undo.forEach((fn) => fn());
-  }, [tracks, swap]);
+  }, [tracks, swap, commit]);
+
+  useEffect(() => {
+    const video = tracks.video;
+    setSuspended(video?.muted ?? false);
+    if (!video) return;
+    const on = () => setSuspended(true);
+    const off = () => setSuspended(false);
+    video.addEventListener('mute', on);
+    video.addEventListener('unmute', off);
+    return () => {
+      video.removeEventListener('mute', on);
+      video.removeEventListener('unmute', off);
+    };
+  }, [tracks.video]);
+
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      revived.current = { audio: 0, video: 0 };
+      (['audio', 'video'] as const).forEach((kind) => {
+        if (live.current[kind]?.readyState === 'ended') void swap(kind).catch(() => undefined);
+      });
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [swap]);
 
   useEffect(() => {
     const devicesApi = navigator.mediaDevices;
@@ -162,6 +207,8 @@ export function useLocalMedia() {
     micOn,
     camOn,
     audioOnly,
+    suspended,
+    lost,
     start,
     pick,
     setMic,

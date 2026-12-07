@@ -1,12 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { HelloReply, ServerNotice, TerminalReason } from '@serenite/contracts';
+import type {
+  ClientRequest,
+  HelloReply,
+  ReactionEmoji,
+  ServerNotice,
+  TerminalReason,
+} from '@serenite/contracts';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { mintJoinToken } from '@/features/groups/groups-api';
 import { problemCode } from '@/features/groups/problem-message';
 import { createMediaSession, type MediaSession } from './media-session';
 import { initialMeeting, meetingReducer } from './meeting-reducer';
+import { nextDelay, shouldResume } from './reconnect';
 import { clearPass, loadPass, savePass } from './session-pass-store';
 import { createSignalingClient, MeetError, type SignalingClient } from './signaling-client';
 import type { LocalMedia } from './use-local-media';
@@ -14,19 +21,16 @@ import type { LocalMedia } from './use-local-media';
 type Producer = Awaited<ReturnType<MediaSession['publish']>>;
 type Credential = { joinToken: string } | { sessionPass: string };
 
-const RETRY_DELAYS = [500, 1500, 3000, 6000, 10_000];
 const CLOSE_REASON: Record<number, TerminalReason> = {
   4401: 'removed',
   4403: 'removed',
   4409: 'replaced',
   4410: 'ended',
-  1011: 'media_failed',
 };
 const FATAL = ['meet.session_invalid', 'meet.meeting_ended', 'meet.token_invalid'];
 
 const wsUrl = () =>
   `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/v1/meet/ws`;
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 export function useMeeting(occurrenceId: string, local: LocalMedia) {
   const [state, dispatch] = useReducer(meetingReducer, initialMeeting);
@@ -40,6 +44,10 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
   const done = useRef(false);
   const busy = useRef(false);
   const retrying = useRef(false);
+  const mediaRetried = useRef(false);
+  const wake = useRef<() => void>(() => undefined);
+  const mediaFailed = useRef<() => void>(() => undefined);
+  const [epoch, setEpoch] = useState(0);
   const latest = useRef({ state, local });
   useEffect(() => {
     latest.current = { state, local };
@@ -77,7 +85,14 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
     const track = source === 'mic' ? own.audio : own.video;
     const on = source === 'mic' ? micOn : camOn;
     const current = pubs.current[source];
-    if (!track) return;
+    if (!track) {
+      if (current) {
+        delete pubs.current[source];
+        current.close();
+        await c.request('producer.close', { producerId: current.id }).catch(() => undefined);
+      }
+      return;
+    }
     if (!current) {
       if (on) pubs.current[source] = await m.publish(track, source);
       return;
@@ -104,13 +119,17 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
         await m.recvTransport();
       })();
       mediaReady.current = ready;
-      ready.catch(() => {
-        if (client.current !== c) return;
-        dispatch({ type: 'terminal', reason: 'media_failed' });
-        finish('media_failed');
-      });
+      setEpoch((e) => e + 1);
+      ready.then(
+        () => {
+          if (client.current === c) mediaRetried.current = false;
+        },
+        () => {
+          if (client.current === c) mediaFailed.current();
+        },
+      );
     },
-    [finish],
+    [],
   );
 
   const attach = useCallback(
@@ -145,13 +164,21 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
   );
 
   const reconnect = useCallback(async () => {
+    if (retrying.current) return;
     retrying.current = true;
     dispatch({ type: 'reconnecting', on: true });
     media.current?.close();
     pubs.current = {};
     setTracks({});
-    for (const delay of RETRY_DELAYS) {
-      await sleep(delay);
+    let ended = false;
+    for (let attempt = 0; ; attempt++) {
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, nextDelay(attempt));
+        wake.current = () => {
+          window.clearTimeout(timer);
+          resolve();
+        };
+      });
       const pass = loadPass(occurrenceId);
       if (done.current || !pass) break;
       try {
@@ -159,17 +186,33 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
         retrying.current = false;
         return;
       } catch (error) {
-        if (error instanceof MeetError && FATAL.includes(error.code)) break;
+        if (error instanceof MeetError && FATAL.includes(error.code)) {
+          ended = error.code === 'meet.meeting_ended';
+          break;
+        }
       }
     }
     retrying.current = false;
     if (done.current) return;
-    dispatch({ type: 'terminal', reason: 'media_failed' });
-    finish('media_failed');
+    const reason = ended ? 'ended' : 'media_failed';
+    dispatch({ type: 'terminal', reason });
+    finish(reason);
   }, [finish, occurrenceId]);
 
+  useEffect(() => {
+    mediaFailed.current = () => {
+      if (mediaRetried.current) {
+        dispatch({ type: 'terminal', reason: 'media_failed' });
+        finish('media_failed');
+        return;
+      }
+      mediaRetried.current = true;
+      void reconnect();
+    };
+  }, [finish, reconnect]);
+
   const onClose = useCallback(
-    (c: SignalingClient, code: number) => {
+    (c: SignalingClient, code: number, closeReason: string) => {
       if (c !== client.current || done.current || retrying.current) return;
       const { phase } = latest.current.state;
       if (phase !== 'room' && phase !== 'waiting') return;
@@ -177,14 +220,23 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
       if (reason) {
         dispatch({ type: 'terminal', reason });
         finish(reason);
-      } else if (phase === 'room') void reconnect();
-      else if (phase === 'waiting') dispatch({ type: 'refused', code: 'meet.unavailable' });
+      } else if (phase === 'waiting') dispatch({ type: 'refused', code: 'meet.unavailable' });
+      else if (code === 1011) mediaFailed.current();
+      else if (shouldResume(code, closeReason)) void reconnect();
+      else {
+        dispatch({ type: 'terminal', reason: 'media_failed' });
+        finish('media_failed');
+      }
     },
     [finish, reconnect],
   );
 
   const onNotice = useCallback(
     (n: ServerNotice) => {
+      if (n.notice === 'terminal' && n.data.reason === 'media_failed') {
+        mediaFailed.current();
+        return;
+      }
       dispatch({ type: 'notice', notice: n });
       switch (n.notice) {
         case 'admitted':
@@ -218,7 +270,7 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
       const c = createSignalingClient(wsUrl());
       client.current = c;
       c.onNotice(onNotice);
-      c.onClose((code) => onClose(c, code));
+      c.onClose((code, reason) => onClose(c, code, reason));
       attach(c, await c.request('hello', credential));
     },
     [attach, onClose, onNotice],
@@ -269,6 +321,24 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
     }
   }, [open]);
 
+  const resume = useCallback(async () => {
+    const pass = loadPass(occurrenceId);
+    if (!pass || busy.current) return;
+    busy.current = true;
+    done.current = false;
+    dispatch({ type: 'joining' });
+    try {
+      await connect({ sessionPass: pass });
+    } catch (error) {
+      if (error instanceof MeetError && FATAL.includes(error.code)) clearPass(occurrenceId);
+      client.current?.close();
+      client.current = null;
+      dispatch({ type: 'reset' });
+    } finally {
+      busy.current = false;
+    }
+  }, [connect, occurrenceId]);
+
   const leave = useCallback(async () => {
     done.current = true;
     await client.current?.request('leave', {}).catch(() => undefined);
@@ -285,11 +355,22 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
     latest.current.local.stop();
   }, [occurrenceId, teardown]);
 
-  const moderate = useCallback(
-    (method: 'admit' | 'deny', peerId: string) => client.current!.request(method, { peerId }),
+  const send = useCallback(
+    <M extends ClientRequest['method']>(
+      method: M,
+      data: Extract<ClientRequest, { method: M }>['data'],
+    ) =>
+      client.current?.request(method, data as never) ??
+      Promise.reject(new MeetError('meet.unavailable')),
     [],
   );
-  const admitAll = useCallback(() => client.current!.request('admitAll', {}), []);
+  const vote = useCallback(
+    async (pollId: string, option: number) => {
+      await send('poll.vote', { pollId, option });
+      dispatch({ type: 'voted', option });
+    },
+    [send],
+  );
 
   const setViewport = useCallback(
     (visible: { producerId: string; width: number }[]) =>
@@ -324,11 +405,11 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
   useEffect(() => {
     if (phase !== 'room') return;
     queue(() => syncProducer('mic'));
-  }, [phase, own.audio, micOn, queue, syncProducer]);
+  }, [phase, epoch, own.audio, micOn, queue, syncProducer]);
   useEffect(() => {
     if (phase !== 'room') return;
     queue(() => syncProducer('cam'));
-  }, [phase, own.video, camOn, queue, syncProducer]);
+  }, [phase, epoch, own.video, camOn, queue, syncProducer]);
 
   useEffect(() => {
     if (!needsSync) return;
@@ -337,6 +418,19 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
       .then((snapshot) => dispatch({ type: 'snapshot', snapshot }))
       .catch(() => undefined);
   }, [needsSync]);
+
+  useEffect(() => {
+    const down = () => {
+      if (latest.current.state.phase === 'room') void reconnect();
+    };
+    const up = () => wake.current();
+    window.addEventListener('offline', down);
+    window.addEventListener('online', up);
+    return () => {
+      window.removeEventListener('offline', down);
+      window.removeEventListener('online', up);
+    };
+  }, [reconnect]);
 
   useEffect(() => teardown, [teardown]);
 
@@ -349,12 +443,23 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
     state,
     tracks,
     join,
+    resume,
     askAgain,
     leave,
     end,
-    admit: (peerId: string) => moderate('admit', peerId),
-    deny: (peerId: string) => moderate('deny', peerId),
-    admitAll,
+    admit: (peerId: string) => send('admit', { peerId }),
+    deny: (peerId: string) => send('deny', { peerId }),
+    admitAll: () => send('admitAll', {}),
+    sendChat: (text: string) => send('chat.send', { text }),
+    setChat: (enabled: boolean) => send('chat.toggle', { enabled }),
+    react: (emoji: ReactionEmoji) => send('reaction.send', { emoji }),
+    setHand: (raised: boolean) => send('hand.set', { raised }),
+    createPoll: (question: string, options: string[]) => send('poll.create', { question, options }),
+    vote,
+    closePoll: (pollId: string) => send('poll.close', { pollId }),
+    mute: (peerId: string, kind: 'mic' | 'cam') => send('mute', { peerId, kind }),
+    askUnmute: (peerId: string) => send('askUnmute', { peerId }),
+    remove: (peerId: string) => send('remove', { peerId }),
     setViewport,
     startShare,
     stopShare,

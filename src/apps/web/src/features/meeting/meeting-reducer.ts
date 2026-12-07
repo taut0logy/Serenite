@@ -1,4 +1,12 @@
-import type { PeerView, RoomSnapshot, ServerNotice, TerminalReason } from '@serenite/contracts';
+import type {
+  ChatMessage,
+  PeerView,
+  PollView,
+  ReactionEmoji,
+  RoomSnapshot,
+  ServerNotice,
+  TerminalReason,
+} from '@serenite/contracts';
 
 export type Producer = RoomSnapshot['producers'][number];
 export type Consumer = {
@@ -10,6 +18,9 @@ export type Consumer = {
   paused: boolean;
 };
 type RoomNotice = NonNullable<RoomSnapshot['notice']>;
+export type Reaction = { seq: number; peerId: string; emoji: ReactionEmoji };
+const CHAT_KEEP = 200;
+const REACTIONS_KEEP = 20;
 
 export type MeetingState = {
   phase: 'lobby' | 'joining' | 'waiting' | 'room' | 'terminal';
@@ -28,6 +39,14 @@ export type MeetingState = {
   terminal: TerminalReason | null;
   error: string | null;
   reconnecting: boolean;
+  chat: ChatMessage[];
+  chatCount: number;
+  chatOn: boolean;
+  poll: PollView | null;
+  handOrder: string[];
+  reactions: Reaction[];
+  muted: { seq: number; kind: 'mic' | 'cam' } | null;
+  asked: number;
 };
 
 export type MeetingAction =
@@ -37,6 +56,7 @@ export type MeetingAction =
   | { type: 'notice'; notice: ServerNotice }
   | { type: 'refused'; code: string }
   | { type: 'reconnecting'; on: boolean }
+  | { type: 'voted'; option: number }
   | { type: 'terminal'; reason: TerminalReason }
   | { type: 'reset' };
 
@@ -57,12 +77,25 @@ export const initialMeeting: MeetingState = {
   terminal: null,
   error: null,
   reconnecting: false,
+  chat: [],
+  chatCount: 0,
+  chatOn: true,
+  poll: null,
+  handOrder: [],
+  reactions: [],
+  muted: null,
+  asked: 0,
 };
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
   list.some((x) => x.id === item.id)
     ? list.map((x) => (x.id === item.id ? item : x))
     : [...list, item];
+
+const raised = (peers: PeerView[], order: string[]) => {
+  const now = peers.filter((p) => p.hand).map((p) => p.id);
+  return [...order.filter((id) => now.includes(id)), ...now.filter((id) => !order.includes(id))];
+};
 
 const enter = (state: MeetingState, snapshot: RoomSnapshot, peerId?: string): MeetingState => ({
   ...state,
@@ -80,6 +113,11 @@ const enter = (state: MeetingState, snapshot: RoomSnapshot, peerId?: string): Me
   notice: snapshot.notice,
   error: null,
   reconnecting: false,
+  chat: snapshot.chat,
+  chatCount: snapshot.chat.length,
+  chatOn: snapshot.flags.chat,
+  poll: snapshot.poll,
+  handOrder: raised(snapshot.peers, state.handOrder),
 });
 
 function applyNotice(state: MeetingState, n: ServerNotice): MeetingState {
@@ -91,6 +129,7 @@ function applyNotice(state: MeetingState, n: ServerNotice): MeetingState {
       return {
         ...state,
         peers: upsert(state.peers, n.data),
+        handOrder: raised(upsert(state.peers, n.data), state.handOrder),
         self: n.data.id === state.self?.id ? n.data : state.self,
         notice:
           n.data.role === 'facilitator' &&
@@ -103,6 +142,7 @@ function applyNotice(state: MeetingState, n: ServerNotice): MeetingState {
       return {
         ...state,
         peers: state.peers.filter((p) => p.id !== n.data.peerId),
+        handOrder: state.handOrder.filter((id) => id !== n.data.peerId),
         consumers: state.consumers.filter((c) => c.peerId !== n.data.peerId),
       };
     case 'producer.new':
@@ -143,6 +183,27 @@ function applyNotice(state: MeetingState, n: ServerNotice): MeetingState {
       return { ...state, speaker: n.data.peerId };
     case 'room.notice':
       return { ...state, notice: n.data };
+    case 'chat.message':
+      return {
+        ...state,
+        chat: [...state.chat, n.data].slice(-CHAT_KEEP),
+        chatCount: state.chatCount + 1,
+      };
+    case 'chat.state':
+      return { ...state, chatOn: n.data.enabled };
+    case 'poll.state':
+      return { ...state, poll: n.data };
+    case 'reaction': {
+      const seq = (state.reactions.at(-1)?.seq ?? 0) + 1;
+      return {
+        ...state,
+        reactions: [...state.reactions, { seq, ...n.data }].slice(-REACTIONS_KEEP),
+      };
+    }
+    case 'muted':
+      return { ...state, muted: { seq: (state.muted?.seq ?? 0) + 1, kind: n.data.kind } };
+    case 'unmute.asked':
+      return { ...state, asked: state.asked + 1 };
     default:
       return state;
   }
@@ -153,8 +214,8 @@ function reduceNotice(state: MeetingState, n: ServerNotice): MeetingState {
   if (n.notice === 'admitted') return enter(state, n.data.snapshot);
   if (state.phase !== 'room' && state.phase !== 'waiting') return state;
   if (n.rev === undefined) return applyNotice(state, n);
-  if (n.notice === 'waiting.list' && n.rev === state.rev) return applyNotice(state, n);
-  if (n.rev <= state.rev) return state;
+  if (n.rev === state.rev) return applyNotice(state, n);
+  if (n.rev < state.rev) return state;
   if (n.rev !== state.rev + 1) return { ...state, needsSync: true };
   return { ...applyNotice(state, n), rev: n.rev };
 }
@@ -179,6 +240,10 @@ export function meetingReducer(state: MeetingState, action: MeetingAction): Meet
       };
     case 'reconnecting':
       return { ...state, reconnecting: action.on };
+    case 'voted':
+      return state.poll && !state.poll.closed
+        ? { ...state, poll: { ...state.poll, mine: action.option } }
+        : state;
     case 'terminal':
       return { ...state, phase: 'terminal', terminal: action.reason };
   }

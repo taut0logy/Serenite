@@ -1,6 +1,6 @@
 'use client';
 
-import { MicOffIcon } from 'lucide-react';
+import { HandIcon, MicOffIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -9,6 +9,7 @@ export function VideoTile({
   stream,
   mirrored = false,
   micOff = false,
+  hand = false,
   speaking = false,
   reconnecting = false,
   className,
@@ -17,6 +18,7 @@ export function VideoTile({
   stream: MediaStream | null;
   mirrored?: boolean;
   micOff?: boolean;
+  hand?: boolean;
   speaking?: boolean;
   reconnecting?: boolean;
   className?: string;
@@ -50,6 +52,7 @@ export function VideoTile({
         </div>
       )}
       <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-1.5 bg-background/70 px-2 py-1 text-sm">
+        {hand && <HandIcon className="size-4 shrink-0" aria-label={t('handRaised')} />}
         {micOff && <MicOffIcon className="size-4 shrink-0" aria-label={t('micOff')} />}
         <span className="truncate">{name}</span>
         {reconnecting && (

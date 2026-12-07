@@ -57,7 +57,7 @@ test('reducer: waiting -> admitted -> room; terminal is final; stale rev trigger
   expect(joined.peers.map((p) => p.id)).toEqual(['me', 'a']);
   expect(joined.rev).toBe(5);
 
-  const stale = run([notice({ notice: 'peer.left', rev: 5, data: { peerId: 'a' } })], joined);
+  const stale = run([notice({ notice: 'peer.left', rev: 4, data: { peerId: 'a' } })], joined);
   expect(stale).toBe(joined);
 
   const gap = run([notice({ notice: 'peer.left', rev: 9, data: { peerId: 'a' } })], joined);
@@ -96,4 +96,57 @@ test('reducer: waiting list, room_full and facilitator return clear the right st
 
   expect(run([{ type: 'refused', code: 'meet.room_full' }]).phase).toBe('waiting');
   expect(run([{ type: 'refused', code: 'meet.unavailable' }]).phase).toBe('lobby');
+});
+
+test('reducer: chat, poll vote, hand order and moderation signals', () => {
+  const room = run([{ type: 'snapshot', snapshot: snapshot(1), peerId: 'me' }]);
+  const msg = { id: 'm', peerId: 'a', name: 'A', text: 'hi', at: '2026-12-07T09:00:00.000Z' };
+  const chatted = run(
+    [
+      notice({ notice: 'chat.message', data: msg }),
+      notice({ notice: 'chat.state', rev: 2, data: { enabled: false } }),
+    ],
+    room,
+  );
+  expect(chatted.chat).toEqual([msg]);
+  expect(chatted.chatCount).toBe(1);
+  expect(chatted.chatOn).toBe(false);
+
+  const poll = {
+    id: 'p',
+    question: 'q',
+    options: ['a', 'b'],
+    closed: false,
+    mine: null,
+    counts: null,
+  };
+  const polled = run([notice({ notice: 'poll.state', rev: 3, data: poll })], chatted);
+  const voted = run([{ type: 'voted', option: 1 }], polled);
+  expect(voted.poll?.mine).toBe(1);
+  const closed = run(
+    [notice({ notice: 'poll.state', rev: 4, data: { ...poll, closed: true, counts: [0, 1] } })],
+    voted,
+  );
+  expect(run([{ type: 'voted', option: 0 }], closed)).toBe(closed);
+
+  const hands = run(
+    [
+      notice({ notice: 'peer.joined', rev: 5, data: peer('a', { hand: true }) }),
+      notice({ notice: 'peer.joined', rev: 6, data: peer('b', { hand: true }) }),
+      notice({ notice: 'peer.updated', rev: 7, data: peer('a', { hand: false }) }),
+      notice({ notice: 'peer.updated', rev: 8, data: peer('a', { hand: true }) }),
+    ],
+    closed,
+  );
+  expect(hands.handOrder).toEqual(['b', 'a']);
+
+  const signalled = run(
+    [
+      notice({ notice: 'muted', data: { kind: 'mic' } }),
+      notice({ notice: 'unmute.asked', data: {} }),
+    ],
+    hands,
+  );
+  expect(signalled.muted).toEqual({ seq: 1, kind: 'mic' });
+  expect(signalled.asked).toBe(1);
 });

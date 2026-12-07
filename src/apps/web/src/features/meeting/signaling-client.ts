@@ -76,7 +76,12 @@ export function createSignalingClient(
 
   return {
     async request<M extends Method>(method: M, data: Data<M>): Promise<Reply<M>> {
-      await opened;
+      await Promise.race([
+        opened,
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new MeetError('meet.unavailable')), REQUEST_TIMEOUT_MS),
+        ),
+      ]);
       if (closed) throw new MeetError('meet.unavailable');
       const id = nextId++;
       return new Promise<Reply<M>>((resolve, reject) => {

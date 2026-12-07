@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
@@ -28,9 +28,16 @@ export function Meeting({ groupId, occurrenceId }: { groupId: string; occurrence
   const local = useLocalMedia();
   const meeting = useMeeting(occurrenceId, local);
   const { start } = local;
+  const { resume } = meeting;
   useEffect(() => {
     void start();
   }, [start]);
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    void resume();
+  }, [resume]);
 
   if (group.status === 'loading') return <LoadingStatus />;
   if (group.status === 'failed' || !group.data)
@@ -76,7 +83,10 @@ export function Meeting({ groupId, occurrenceId }: { groupId: string; occurrence
         <TerminalScreen
           reason={state.terminal ?? 'removed'}
           groupId={groupId}
-          onAskAgain={() => void meeting.askAgain()}
+          onAskAgain={() => {
+            if (local.status === 'idle') void local.start();
+            void meeting.askAgain();
+          }}
         />
       );
     default:

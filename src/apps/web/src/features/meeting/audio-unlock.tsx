@@ -26,9 +26,13 @@ export function AudioSink({ tracks }: { tracks: MediaStreamTrack[] }) {
           autoPlay
           ref={(el) => {
             if (!el) return;
-            el.srcObject = new MediaStream([track]);
             elements.current.add(el);
-            el.play().catch(() => setBlocked(true));
+            if (!el.srcObject) {
+              el.srcObject = new MediaStream([track]);
+              el.play().catch((error: unknown) => {
+                if ((error as { name?: string }).name === 'NotAllowedError') setBlocked(true);
+              });
+            }
             return () => {
               elements.current.delete(el);
             };

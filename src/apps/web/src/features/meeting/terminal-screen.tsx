@@ -48,9 +48,9 @@ export function TerminalScreen({
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        {reason === 'denied' && (
+        {(reason === 'denied' || reason === 'replaced') && (
           <Button size="lg" onClick={onAskAgain}>
-            {t('askAgain')}
+            {reason === 'replaced' ? t('useHere') : t('askAgain')}
           </Button>
         )}
         {reason === 'media_failed' && (

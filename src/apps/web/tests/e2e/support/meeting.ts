@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { query, sql } from './db';
 import { signIn } from './flows';
+import { newAdmin, openSession } from './group-admin';
 
 declare global {
   interface Window {
@@ -70,7 +71,7 @@ export const sessionPath = (groupId: string, occurrenceId: string) =>
 export const inbound = (page: Page) =>
   page.evaluate(async () => {
     const bytes = { audio: 0, video: 0 };
-    for (const pc of window.__pcs)
+    for (const pc of window.__pcs.filter((p) => p.connectionState !== 'closed'))
       (await pc.getStats()).forEach(
         (report: { type: string; kind?: string; bytesReceived?: number }) => {
           if (report.type === 'inbound-rtp' && (report.kind === 'audio' || report.kind === 'video'))
@@ -119,4 +120,57 @@ export async function removeOtherPeer(page: Page, occurrenceId: string) {
     const removed = await call(2, 'remove', { peerId: target.id });
     if (!removed.ok) throw new Error('remove refused');
   }, occurrenceId);
+}
+
+export async function setup(browser: Browser, baseURL: string | undefined, escalated = false) {
+  const admin = await newAdmin(browser, baseURL);
+  const session = await openSession(browser, baseURL, admin.page, { capacity: 3 });
+  const member = session.members[0]!;
+  for (const email of session.members) withAssessment(email, escalated && email === member);
+  return {
+    ...session,
+    member,
+    facilitator: session.facilitator!,
+    path: sessionPath(session.groupId, session.occurrenceId),
+  };
+}
+
+export const inRoom = (page: Page) => page.getByRole('button', { name: 'Leave', exact: true });
+export const waitingTitle = (page: Page) =>
+  page.getByRole('heading', { name: 'Waiting for the facilitator' });
+
+export async function facilitatorJoins(
+  browser: Browser,
+  baseURL: string | undefined,
+  email: string,
+  path: string,
+) {
+  const page = await enterAs(browser, baseURL, email, path);
+  await pressJoin(page);
+  await expect(inRoom(page)).toBeVisible();
+  return page;
+}
+
+export async function memberKnocks(
+  browser: Browser,
+  baseURL: string | undefined,
+  email: string,
+  path: string,
+) {
+  const page = await enterAs(browser, baseURL, email, path);
+  await pressJoin(page);
+  await expect(waitingTitle(page)).toBeVisible();
+  return page;
+}
+
+export const admit = (facilitator: Page) =>
+  facilitator.getByRole('button', { name: /^Admit / }).click();
+
+export async function bothInRoom(browser: Browser, baseURL: string | undefined) {
+  const s = await setup(browser, baseURL);
+  const facilitator = await facilitatorJoins(browser, baseURL, s.facilitator, s.path);
+  const member = await memberKnocks(browser, baseURL, s.member, s.path);
+  await admit(facilitator);
+  await expect(inRoom(member)).toBeVisible();
+  return { s, facilitator, member };
 }

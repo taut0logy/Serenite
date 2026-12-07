@@ -981,6 +981,86 @@
     "loadFailed": "The session page could not be loaded.",
     "notRecorded": "This session is not recorded.",
     "live": "Live",
+    "inroom": {
+      "problems": {
+        "rateLimited": "You are doing that too quickly. Wait a moment and try again.",
+        "chatOff": "Chat is turned off right now.",
+        "pollOpen": "Close the current poll before starting another.",
+        "forbidden": "Only the facilitator can do that.",
+        "generic": "That did not work. Try again."
+      },
+      "chat": {
+        "open": "Open chat",
+        "openUnread": "{count, plural, one {Open chat, # unread message} other {Open chat, # unread messages}}",
+        "title": "Chat",
+        "notSaved": "Chat is not saved. It disappears when the session ends.",
+        "empty": "No messages yet.",
+        "you": "You",
+        "turnOff": "Turn chat off",
+        "turnOn": "Turn chat on",
+        "off": "The facilitator turned chat off.",
+        "message": "Message",
+        "send": "Send",
+        "close": "Close chat"
+      },
+      "hand": {
+        "raise": "Raise your hand",
+        "lower": "Lower your hand"
+      },
+      "reactions": {
+        "open": "Send a reaction",
+        "heart": "heart",
+        "clap": "clap",
+        "thumbsup": "thumbs up",
+        "smile": "smile",
+        "wave": "wave",
+        "from": "{name} sent a {emoji}"
+      },
+      "poll": {
+        "start": "Start a poll",
+        "createTitle": "Start a poll",
+        "createBody": "Ask one question with two to five answers. Everyone in the session can vote.",
+        "question": "Question",
+        "option": "Answer {number}",
+        "removeOption": "Remove answer {number}",
+        "addOption": "Add an answer",
+        "cancel": "Cancel",
+        "create": "Start poll",
+        "open": "Open for votes. You can change your answer until it closes.",
+        "closed": "Closed",
+        "close": "Close poll",
+        "votes": "{count, plural, one {# vote} other {# votes}}"
+      },
+      "people": {
+        "open": "Show participants",
+        "title": "People",
+        "count": "{count, plural, one {# person in the session} other {# people in the session}}",
+        "you": "(you)",
+        "facilitator": "(facilitator)",
+        "away": "(reconnecting)",
+        "handRaised": "Hand raised",
+        "micOff": "Microphone off",
+        "camOff": "Camera off",
+        "close": "Close participants"
+      },
+      "moderation": {
+        "menu": "Actions for {name}",
+        "muteMic": "Turn microphone off",
+        "muteCam": "Turn camera off",
+        "askUnmute": "Ask to unmute",
+        "remove": "Remove from session",
+        "removeTitle": "Remove {name}?",
+        "removeBody": "They will be taken out of this session.",
+        "removeConfirm": "Remove"
+      },
+      "muted": {
+        "mic": "{name} turned your microphone off. You can turn it on again when you want to.",
+        "cam": "{name} turned your camera off. You can turn it on again when you want to.",
+        "asked": "{name} asked you to unmute.",
+        "unmute": "Unmute",
+        "someone": "The facilitator"
+      }
+    },
     "actions": {
       "group": "Back to the group",
       "mine": "Go to my groups",
@@ -1068,7 +1148,10 @@
       "pages": "Participant pages",
       "previousPage": "Previous page",
       "nextPage": "Next page",
-      "page": "Page {current} of {total}"
+      "page": "Page {current} of {total}",
+      "micLost": "Your microphone stopped. Turn it back on once it is connected.",
+      "camLost": "Your camera stopped. Turn it back on once it is connected.",
+      "handRaised": "Hand raised"
     },
     "leave": {
       "title": "Leave this session?",
@@ -1132,7 +1215,8 @@
       "rejoin": "Join again",
       "signOut": "Sign out",
       "toGroup": "Back to the group",
-      "toMine": "Go to my groups"
+      "toMine": "Go to my groups",
+      "useHere": "Use here"
     }
   }
 }

@@ -92,6 +92,7 @@ export function createMediaSession(client: SignalingClient) {
       const producer = await transport.produce({
         track,
         appData: { source },
+        stopTracks: false,
         ...(source === 'cam' && { encodings: CAM_LAYERS }),
       });
       producers.set(producer.id, producer);

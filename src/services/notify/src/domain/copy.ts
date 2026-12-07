@@ -1,0 +1,78 @@
+import type { NotificationKind } from '@serenite/contracts';
+import { layoutEmail, type RenderedEmail } from './templates.js';
+
+export type Locale = 'en' | 'bn';
+
+// bn strings await native-speaker review.
+const COPY: Record<
+  Locale,
+  {
+    lines: Record<NotificationKind, string>;
+    link: string;
+    hello: (name: string) => string;
+    outro: string;
+  }
+> = {
+  en: {
+    lines: {
+      session_reminder_24h: 'You have a group session coming up',
+      session_reminder_15m: 'Your group session starts soon',
+      session_live: 'Your group session is starting now',
+      reassess_due: 'It is time for your Serenite check-in',
+      support_request: 'You have a new message on Serenite',
+      support_message: 'You have a new message on Serenite',
+      support_claimed: 'You have a new message on Serenite',
+      support_reply: 'You have a new message on Serenite',
+      rematch_proposed: 'You have a new suggestion on Serenite',
+    },
+    link: 'Open Serenite',
+    hello: (name) => `Hi ${name},`,
+    outro: 'You can change which notifications you get in your notification settings.',
+  },
+  bn: {
+    lines: {
+      session_reminder_24h: 'আপনার একটি গ্রুপ সেশন আসছে',
+      session_reminder_15m: 'আপনার গ্রুপ সেশন শীঘ্রই শুরু হচ্ছে',
+      session_live: 'আপনার গ্রুপ সেশন এখন শুরু হচ্ছে',
+      reassess_due: 'আপনার সেরেনাইট চেক-ইনের সময় হয়েছে',
+      support_request: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
+      support_message: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
+      support_claimed: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
+      support_reply: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
+      rematch_proposed: 'সেরেনাইটে আপনার জন্য একটি নতুন পরামর্শ আছে',
+    },
+    link: 'সেরেনাইট খুলুন',
+    hello: (name) => `হ্যালো ${name},`,
+    outro: 'কোন বিজ্ঞপ্তি পাবেন তা আপনি বিজ্ঞপ্তি সেটিংসে বদলাতে পারেন।',
+  },
+};
+
+const TITLE = 'Serenite';
+
+export function localePath(locale: Locale, path: string): string {
+  if (!path.startsWith('/') || path.startsWith('//')) throw new Error('path must start with one /');
+  return locale === 'bn' ? `/bn${path}` : path;
+}
+
+export function renderNotificationEmail(
+  kind: NotificationKind,
+  locale: Locale,
+  link: string,
+  name: string,
+): RenderedEmail {
+  const c = COPY[locale];
+  const line = c.lines[kind];
+  return layoutEmail(
+    c.hello(name),
+    { intro: line, links: [{ label: c.link, url: link }], outro: c.outro },
+    line,
+  );
+}
+
+export function renderPush(
+  kind: NotificationKind,
+  locale: Locale,
+  path: string,
+): { title: string; body: string; url: string; tag: string } {
+  return { title: TITLE, body: COPY[locale].lines[kind], url: localePath(locale, path), tag: kind };
+}

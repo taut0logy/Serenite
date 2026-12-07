@@ -15,6 +15,7 @@
   "devDependencies": {
     "@nats-io/transport-node": "^3.5.0",
     "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4",
     "pg": "^8.23.1"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "@serenite/service-kit": "workspace:*",
     "nodemailer": "^10.6.3",
     "pino": "^10.4.0",
-    "prisma": "7.10.1"
+    "prisma": "7.10.1",
+    "web-push": "^3.6.7"
   }
 }

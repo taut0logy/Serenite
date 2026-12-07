@@ -1,0 +1,121 @@
+import { notificationPath } from '@serenite/contracts';
+import { localePath, renderNotificationEmail, renderPush } from '../domain/copy.js';
+import { KIND_SPEC } from '../domain/kinds.js';
+import {
+  MailError,
+  type DeliveryLog,
+  type MailSender,
+  type PushDevice,
+  type PushSender,
+  type TaskStore,
+  type TaskTx,
+  type DueTask,
+  type TaskUpdate,
+} from './ports.js';
+
+export const BACKOFF_MS = [30_000, 120_000, 600_000, 3_600_000];
+const EMAIL_LIMIT = 5;
+const EMAIL_WINDOW_MINUTES = 60;
+
+export interface DispatchDeps {
+  tasks: TaskStore;
+  mail: MailSender;
+  push: PushSender | null;
+  origin: string;
+}
+
+const retry = (task: DueTask, now: Date, code: string): TaskUpdate => {
+  const delay = BACKOFF_MS[task.attempts];
+  return delay === undefined
+    ? { status: 'failed', errorCode: code }
+    : {
+        status: 'pending',
+        attempts: task.attempts + 1,
+        nextAt: new Date(now.getTime() + delay),
+        errorCode: code,
+      };
+};
+
+async function sendEmail(
+  deps: DispatchDeps,
+  task: DueTask,
+  tx: TaskTx,
+  now: Date,
+): Promise<TaskUpdate> {
+  const target = await tx.target(task.userId);
+  const to = target?.email.toLowerCase();
+  if (!target || !to) return { status: 'failed', errorCode: 'no_email' };
+  const base = { eventId: task.id, template: task.kind, to };
+  const log: DeliveryLog = tx.deliveries;
+  if (await log.isSuppressed(to)) {
+    await log.record({ ...base, status: 'suppressed' });
+    return { status: 'failed', errorCode: 'suppressed' };
+  }
+  if (
+    !KIND_SPEC[task.kind].staff &&
+    (await log.sentWithin(to, EMAIL_WINDOW_MINUTES)) >= EMAIL_LIMIT
+  ) {
+    await log.record({ ...base, status: 'throttled' });
+    return { status: 'failed', errorCode: 'throttled' };
+  }
+  const link = new URL(
+    localePath(target.locale, notificationPath(task.kind, task.ref)),
+    deps.origin,
+  ).href;
+  try {
+    const { messageId } = await deps.mail.send({
+      to: target.email,
+      ...renderNotificationEmail(task.kind, target.locale, link, target.name),
+    });
+    await log.record({ ...base, status: 'sent', messageId });
+    return { status: 'sent' };
+  } catch (err) {
+    if (!(err instanceof MailError && err.permanent)) return retry(task, now, 'mail_error');
+    await log.record({ ...base, status: 'failed', error: err.detail ?? err.message });
+    await log.suppress(to, err.message);
+    return { status: 'failed', errorCode: 'mail_rejected' };
+  }
+}
+
+async function sendPush(
+  deps: DispatchDeps,
+  task: DueTask,
+  tx: TaskTx,
+  now: Date,
+): Promise<TaskUpdate> {
+  const device: PushDevice | null = task.deviceId ? await tx.device(task.deviceId) : null;
+  if (!device || !deps.push)
+    return { status: 'failed', errorCode: device ? 'push_disabled' : 'no_device' };
+  const target = await tx.target(task.userId);
+  const spec = KIND_SPEC[task.kind];
+  const payload = JSON.stringify(
+    renderPush(task.kind, target?.locale ?? 'en', notificationPath(task.kind, task.ref)),
+  );
+  const result = await deps.push.send(device, payload, {
+    ttlSec: Math.floor(spec.lifetimeMs / 1000),
+    urgency: spec.urgency,
+    topic: task.kind,
+  });
+  switch (result) {
+    case 'sent':
+      await tx.touchDevice(device.id, now);
+      return { status: 'sent' };
+    case 'gone':
+      await tx.removeDevice(device.id);
+      return { status: 'failed', errorCode: 'gone' };
+    case 'retry':
+      return retry(task, now, 'push_retry');
+    case 'failed':
+      return { status: 'failed', errorCode: 'push_failed' };
+  }
+}
+
+export function dispatch(deps: DispatchDeps, now: Date): Promise<boolean> {
+  return deps.tasks.claimDue(now, async (task, tx) => {
+    if (now.getTime() - task.createdAt.getTime() > KIND_SPEC[task.kind].lifetimeMs) {
+      return { status: 'expired' };
+    }
+    const send = task.channel === 'email' ? sendEmail : sendPush;
+    return send(deps, task, tx, now).catch(() => retry(task, now, 'internal_error'));
+  });
+}

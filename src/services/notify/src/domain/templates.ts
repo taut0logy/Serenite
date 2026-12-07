@@ -13,7 +13,7 @@ const ENTITIES: Record<string, string> = {
   '"': '&quot;',
   "'": '&#39;',
 };
-const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
+export const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 
 function safeLink(raw: string, devOrigin: string | undefined): string {
   const url = new URL(raw);
@@ -24,7 +24,7 @@ function safeLink(raw: string, devOrigin: string | undefined): string {
   return url.href;
 }
 
-interface Body {
+export interface Body {
   subject: string;
   intro: string;
   links: { label: string; url: string }[];
@@ -60,9 +60,11 @@ function body(req: EmailRequest, link: (raw: string) => string): Body {
   }
 }
 
-export function renderEmail(req: EmailRequest, _locale: 'en', devOrigin?: string): RenderedEmail {
-  const b = body(req, (raw) => safeLink(raw, devOrigin));
-  const greeting = `Hi ${req.name},`;
+export function layoutEmail(
+  greeting: string,
+  b: Omit<Body, 'subject'>,
+  subject: string,
+): RenderedEmail {
   const html = [
     `<p>${escape(greeting)}</p>`,
     `<p>${escape(b.intro)}</p>`,
@@ -72,5 +74,10 @@ export function renderEmail(req: EmailRequest, _locale: 'en', devOrigin?: string
   const text = [greeting, b.intro, ...b.links.map((l) => `${l.label}: ${l.url}`), b.outro].join(
     '\n\n',
   );
-  return { subject: b.subject, html, text };
+  return { subject, html, text };
+}
+
+export function renderEmail(req: EmailRequest, _locale: 'en', devOrigin?: string): RenderedEmail {
+  const b = body(req, (raw) => safeLink(raw, devOrigin));
+  return layoutEmail(`Hi ${req.name},`, b, b.subject);
 }

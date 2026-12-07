@@ -1,5 +1,6 @@
 import type { EventDef, NotificationKind, NotificationRef } from '@serenite/contracts';
 import type { Preferences } from '../domain/preferences.js';
+import type { Locale } from '../domain/copy.js';
 import type { Member } from '../domain/recipients.js';
 export interface OutgoingMail {
   to: string;
@@ -119,4 +120,51 @@ export interface DeliveryTarget {
 // Only users with a recipient row appear in the result.
 export interface TargetDirectory {
   load(userIds: string[]): Promise<Map<string, DeliveryTarget>>;
+}
+
+export interface PushDevice {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export type PushResult = 'sent' | 'gone' | 'retry' | 'failed';
+
+export interface PushSender {
+  send(
+    device: { endpoint: string; p256dh: string; auth: string },
+    payload: string,
+    opts: { ttlSec: number; urgency: 'normal' | 'high'; topic: string },
+  ): Promise<PushResult>;
+}
+
+export interface DueTask {
+  id: string;
+  channel: 'email' | 'push';
+  deviceId: string | null;
+  attempts: number;
+  kind: NotificationKind;
+  ref: NotificationRef;
+  userId: string;
+  createdAt: Date;
+}
+
+export type TaskUpdate =
+  | { status: 'sent' | 'expired' }
+  | { status: 'failed'; errorCode: string }
+  | { status: 'pending'; attempts: number; nextAt: Date; errorCode: string };
+
+export interface TaskTx {
+  deliveries: DeliveryLog;
+  target(userId: string): Promise<{ email: string; name: string; locale: Locale } | null>;
+  device(id: string): Promise<PushDevice | null>;
+  removeDevice(id: string): Promise<void>;
+  touchDevice(id: string, at: Date): Promise<void>;
+}
+
+export interface TaskStore {
+  // Holds one due task locked while work runs; its update is saved in the same transaction.
+  claimDue(now: Date, work: (task: DueTask, tx: TaskTx) => Promise<TaskUpdate>): Promise<boolean>;
+  deleteOlder(cut: { notificationsBefore: Date; tasksFinishedBefore: Date }): Promise<void>;
 }

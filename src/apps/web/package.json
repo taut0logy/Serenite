@@ -8,7 +8,8 @@
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"**/e2e/**\"",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "load:meet": "node --experimental-strip-types --import ./tests/load/register.mjs tests/load/meet-load.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

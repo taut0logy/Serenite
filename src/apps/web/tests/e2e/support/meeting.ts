@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-const capturePeerConnections = () => {
+export const capturePeerConnections = () => {
   window.__pcs = [];
   const Native = window.RTCPeerConnection;
   window.RTCPeerConnection = class extends Native {

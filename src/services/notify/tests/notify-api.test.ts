@@ -70,11 +70,15 @@ describe('updatePreferences', () => {
   });
 });
 
-test('registerDevice refuses an endpoint outside the allow list', async () => {
-  const devices = { upsert: () => Promise.resolve('id') } as never;
+test('registerDevice normalizes the endpoint and refuses one outside the allow list', async () => {
+  const devices = {
+    upsert: (_: string, d: { endpoint: string }) => Promise.resolve(d.endpoint),
+  } as never;
   const deps = { devices, allowHosts: ['*.push.apple.com'] };
   const d = (endpoint: string) => ({ endpoint, p256dh: 'x', auth: 'y' });
-  expect(await registerDevice(deps, 'u', d('https://web.push.apple.com/x'))).toBe('id');
+  expect(await registerDevice(deps, 'u', d('https://WEB.push.apple.com:443/x#f'))).toBe(
+    'https://web.push.apple.com/x',
+  );
   expect(await code(registerDevice(deps, 'u', d('https://evil.test/x')))).toBe(
     'notify.push_endpoint',
   );

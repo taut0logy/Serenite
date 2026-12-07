@@ -11,10 +11,10 @@ export async function registerDevice(
   userId: string,
   device: NewDevice,
 ): Promise<string> {
-  if (!parsePushEndpoint(device.endpoint, deps.allowHosts)) {
-    throw new NotifyError('notify.push_endpoint');
-  }
-  return deps.devices.upsert(userId, device, MAX_DEVICES);
+  const url = parsePushEndpoint(device.endpoint, deps.allowHosts);
+  if (!url) throw new NotifyError('notify.push_endpoint');
+  url.hash = '';
+  return deps.devices.upsert(userId, { ...device, endpoint: url.href }, MAX_DEVICES);
 }
 
 export async function removeDevice(

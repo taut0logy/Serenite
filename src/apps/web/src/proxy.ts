@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
   if (target && !getSessionCookie(request))
     return NextResponse.redirect(new URL(target, request.url));
   const response = intl(request);
-  // next-intl already overrides request headers; adding ours to that list reaches server components.
+  // Only headers on next-intl's override list reach server components.
   const overrides = response.headers.get('x-middleware-override-headers');
   if (overrides !== null) {
     response.headers.set('x-middleware-override-headers', `${overrides},x-next`);

@@ -7,7 +7,6 @@ export interface StubRequest {
   bytes: number;
 }
 
-// A plain-HTTP push service: answers are taken from the queue, then 201.
 export async function startPushStub(): Promise<{
   origin: string;
   host: string;

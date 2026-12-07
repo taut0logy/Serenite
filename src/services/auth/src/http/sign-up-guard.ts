@@ -21,7 +21,7 @@ export function registerSignUp(
         if (typeof body['email'] === 'string' && isDisposableEmail(body['email'])) {
           throw new AppError('auth.email_not_allowed', 422);
         }
-        // Better Auth still counts the attempt against the rate limit, then refuses the empty email.
+        // Better Auth rate-limits the attempt, then refuses the empty email.
         if (honeypotFilled(website)) {
           trapped.add(req);
           body['email'] = '';

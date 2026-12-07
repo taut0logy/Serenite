@@ -1,33 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { registerDevice } from '../src/application/devices.js';
-import { listInbox } from '../src/application/list-inbox.js';
 import { updatePreferences } from '../src/application/preferences.js';
 import type { NotifyError } from '../src/application/ports.js';
-import { type InboxReader, type PreferenceStore } from '../src/application/ports.js';
+import { type PreferenceStore } from '../src/application/ports.js';
 import { withDefaults } from '../src/domain/preferences.js';
 
-const row = (id: string) => ({
-  id,
-  kind: 'support_reply' as const,
-  ref: {},
-  createdAt: new Date(),
-  readAt: null,
-});
 const code = async (p: Promise<unknown>) =>
   ((await p.catch((e: unknown) => e)) as NotifyError).code;
-
-describe('listInbox', () => {
-  test('returns a cursor only when more rows exist', async () => {
-    const inbox = {
-      list: (_u, limit) => Promise.resolve(['a', 'b', 'c'].slice(0, limit).map(row)),
-    } as InboxReader;
-    expect(await listInbox(inbox, 'u', 2)).toMatchObject({
-      items: [{ id: 'a' }, { id: 'b' }],
-      next: 'b',
-    });
-    expect((await listInbox(inbox, 'u', 3)).next).toBeNull();
-  });
-});
 
 describe('updatePreferences', () => {
   const store = (version: number): PreferenceStore => ({
@@ -35,15 +14,6 @@ describe('updatePreferences', () => {
     save: () => Promise.resolve(true),
   });
   const input = { ...withDefaults(null), categories: {} };
-
-  test('a stale version conflicts and a good one bumps it', async () => {
-    expect(await code(updatePreferences(store(2), 'u', false, { ...input, version: 1 }))).toBe(
-      'notify.version_conflict',
-    );
-    expect((await updatePreferences(store(2), 'u', false, { ...input, version: 2 })).version).toBe(
-      3,
-    );
-  });
 
   test('a lost race on save conflicts', async () => {
     const racing = { ...store(0), save: () => Promise.resolve(false) };

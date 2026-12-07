@@ -89,7 +89,6 @@ export const pending = <T>(def: EventDef<T>, data: T): PendingEvent =>
   ({ def, data: def.data.parse(data) }) as unknown as PendingEvent;
 
 export interface UserDataPurge {
-  // Emits the events only the first time a user is purged.
   purge(userId: string, events: PendingEvent[]): Promise<void>;
 }
 
@@ -107,7 +106,6 @@ export interface ChannelPlan {
 }
 
 export interface InboxStore {
-  // Returns the ids of rows newly inserted; a repeated dedupe key is skipped.
   create(rows: InboxRow[], plan: (row: InboxRow) => ChannelPlan): Promise<string[]>;
 }
 
@@ -117,7 +115,6 @@ export interface DeliveryTarget {
   deviceIds: string[];
 }
 
-// Only users with a recipient row appear in the result.
 export interface TargetDirectory {
   load(userIds: string[]): Promise<Map<string, DeliveryTarget>>;
 }

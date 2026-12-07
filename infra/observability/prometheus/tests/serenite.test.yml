@@ -1,0 +1,100 @@
+rule_files:
+  - ../rules/serenite.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'jetstream_stream_total_messages{stream_name="DLQ"}'
+        values: '0 0 0 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: DeadLetter
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: DeadLetter
+        exp_alerts:
+          - exp_labels: { severity: critical, stream_name: DLQ }
+            exp_annotations:
+              summary: 'A message reached the dead-letter stream'
+              runbook: 'infra/compose/deploy.md#alert-deadletter'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_consumer_messages_total{job="serenite/notify", durable="notify-x", outcome="dead_letter"}'
+        values: '0 0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: DeadLetter
+        exp_alerts:
+          - exp_labels:
+              { severity: critical, job: serenite/notify, durable: notify-x, outcome: dead_letter }
+            exp_annotations:
+              summary: 'A message reached the dead-letter stream'
+              runbook: 'infra/compose/deploy.md#alert-deadletter'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_scheduler_jobs{job="serenite/scheduler", kind="reminder", state="overdue"}'
+        values: '1x12'
+      - series: 'serenite_scheduler_jobs{job="serenite/scheduler", kind="digest", state="pending"}'
+        values: '3x12'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: SchedulerJobsOverdue
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: SchedulerJobsOverdue
+        exp_alerts:
+          - exp_labels:
+              { severity: critical, job: serenite/scheduler, kind: reminder, state: overdue }
+            exp_annotations:
+              summary: 'Scheduler jobs of kind reminder are overdue'
+              runbook: 'infra/compose/deploy.md#alert-schedulerjobsoverdue'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_notify_escalation_unreached_total{job="serenite/notify"}'
+        values: '0 0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EscalationReachedNobody
+        exp_alerts:
+          - exp_labels: { severity: critical, job: serenite/notify }
+            exp_annotations:
+              summary: 'A support escalation found no staff to notify'
+              runbook: 'infra/compose/deploy.md#alert-escalationreachednobody'
+  - interval: 1m
+    input_series:
+      - series: 'httpcheck_status{http_url="http://auth:4011/readyz", http_status_class="2xx"}'
+        values: '1 1 0 0 0 0 1 1 1'
+      - series: 'httpcheck_status{http_url="http://meet:4061/readyz", http_status_class="2xx"}'
+        values: '1 1 0 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ServiceNotReady
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: ServiceNotReady
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              http_url: http://auth:4011/readyz
+              http_status_class: 2xx
+            exp_annotations:
+              summary: 'http://auth:4011/readyz is not answering 2xx'
+              runbook: 'infra/compose/deploy.md#alert-servicenotready'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_http_server_duration_seconds_count{job="serenite/auth", status_class="5xx"}'
+        values: '0+3.6x12'
+      - series: 'serenite_http_server_duration_seconds_count{job="serenite/auth", status_class="2xx"}'
+        values: '0+56.4x12'
+      - series: 'serenite_http_server_duration_seconds_count{job="serenite/groups", status_class="5xx"}'
+        values: '0+0.18x12'
+      - series: 'serenite_http_server_duration_seconds_count{job="serenite/groups", status_class="2xx"}'
+        values: '0+2.82x12'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning, job: serenite/auth }
+            exp_annotations:
+              summary: 'serenite/auth returns more than 5% 5xx'
+              runbook: 'infra/compose/deploy.md#alert-higherrorrate'

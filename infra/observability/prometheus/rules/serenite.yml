@@ -1,0 +1,105 @@
+groups:
+  - name: serenite
+    rules:
+      - alert: ServiceNotReady
+        expr: '{__name__=~"httpcheck_status(_ratio)?", http_status_class="2xx"} == 0'
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.http_url }} is not answering 2xx'
+          runbook: 'infra/compose/deploy.md#alert-servicenotready'
+      - alert: HighErrorRate
+        expr: |
+          sum by (job) (rate(serenite_http_server_duration_seconds_count{status_class="5xx"}[5m]))
+            / sum by (job) (rate(serenite_http_server_duration_seconds_count[5m])) > 0.05
+          and sum by (job) (rate(serenite_http_server_duration_seconds_count[5m])) > 0.1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.job }} returns more than 5% 5xx'
+          runbook: 'infra/compose/deploy.md#alert-higherrorrate'
+      - alert: SlowRoute
+        expr: |
+          histogram_quantile(0.95, sum by (job, route, le) (rate(serenite_http_server_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.job }} {{ $labels.route }} p95 is above 1 s'
+          runbook: 'infra/compose/deploy.md#alert-slowroute'
+      - alert: DeadLetter
+        expr: |
+          delta(jetstream_stream_total_messages{stream_name="DLQ"}[5m]) > 0
+          or increase(serenite_consumer_messages_total{outcome="dead_letter"}[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'A message reached the dead-letter stream'
+          runbook: 'infra/compose/deploy.md#alert-deadletter'
+      - alert: ConsumerLag
+        expr: jetstream_consumer_num_pending > 100
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Consumer {{ $labels.consumer_name }} has more than 100 pending messages'
+          runbook: 'infra/compose/deploy.md#alert-consumerlag'
+      - alert: OutboxBacklog
+        expr: serenite_outbox_oldest_age_seconds > 60
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.job }} has an outbox row older than 60 s'
+          runbook: 'infra/compose/deploy.md#alert-outboxbacklog'
+      - alert: SchedulerJobsOverdue
+        expr: serenite_scheduler_jobs{state="overdue"} > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Scheduler jobs of kind {{ $labels.kind }} are overdue'
+          runbook: 'infra/compose/deploy.md#alert-schedulerjobsoverdue'
+      - alert: SchedulerFireFailures
+        expr: increase(serenite_scheduler_fire_failures_total[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'Scheduler jobs of kind {{ $labels.kind }} failed to fire'
+          runbook: 'infra/compose/deploy.md#alert-schedulerfirefailures'
+      - alert: EscalationReachedNobody
+        expr: increase(serenite_notify_escalation_unreached_total[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'A support escalation found no staff to notify'
+          runbook: 'infra/compose/deploy.md#alert-escalationreachednobody'
+      - alert: NotifyDeliveryFailing
+        expr: |
+          sum(rate(serenite_notify_deliveries_total{result=~"failed|gone"}[30m]))
+            / sum(rate(serenite_notify_deliveries_total[30m])) > 0.2
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: 'More than 20% of notification deliveries fail'
+          runbook: 'infra/compose/deploy.md#alert-notifydeliveryfailing'
+      - alert: MeetWorkerLost
+        expr: increase(serenite_meet_rooms_lost_total[10m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'Meet rooms were lost to a media worker death'
+          runbook: 'infra/compose/deploy.md#alert-meetworkerlost'
+      - alert: MeetWorkerBusy
+        expr: rate(serenite_meet_worker_cpu_seconds_total[5m]) / serenite_meet_workers > 0.85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Meet media workers use more than 85% CPU'
+          runbook: 'infra/compose/deploy.md#alert-meetworkerbusy'
+      - alert: AnalyticsRollupStale
+        expr: serenite_analytics_rollup_age_seconds > 3600
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: 'The analytics rollup has not succeeded for over an hour'
+          runbook: 'infra/compose/deploy.md#alert-analyticsrollupstale'
+      - alert: CertificateExpiry
+        expr: traefik_tls_certs_not_after - time() < 14 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: 'A TLS certificate expires in under 14 days'
+          runbook: 'infra/compose/deploy.md#alert-certificateexpiry'

@@ -73,7 +73,7 @@ test('M19 chat both ways; facilitator turns chat off; composer disabled with the
   const { facilitator, member } = await bothInRoom(browser, baseURL);
   await send(member, 'hello <b>there</b>\nsecond line');
   await expect(sheet(member).getByText('Chat is not saved.')).toBeVisible();
-  const mine = sheet(member).getByText('hello <b>there</b>');
+  const mine = sheet(member).getByRole('log').getByText('hello <b>there</b>');
   await expect(mine).toBeVisible();
   expect(await mine.innerText()).toBe('hello <b>there</b>\nsecond line');
   await expect(sheet(member).locator('b')).toHaveCount(0);
@@ -81,7 +81,7 @@ test('M19 chat both ways; facilitator turns chat off; composer disabled with the
 
   await expect(button(facilitator, 'Open chat, 1 unread message')).toBeVisible();
   await button(facilitator, /^Open chat/).click();
-  await expect(sheet(facilitator).getByText('hello <b>there</b>')).toBeVisible();
+  await expect(sheet(facilitator).getByRole('log').getByText('hello <b>there</b>')).toBeVisible();
   await sheet(facilitator).getByLabel('Message').fill('welcome');
   await sheet(facilitator).getByRole('button', { name: 'Send' }).click();
   await expect(button(member, /^Open chat, 1 unread/)).toBeVisible();

@@ -145,6 +145,7 @@ test('email task sends through Mailpit and records the task id; a suppressed add
     status: 'failed',
     errorCode: 'suppressed',
   });
+  expect(reported).toEqual(['email:sent', 'email:skipped']);
 });
 
 test('push task posts to the stub with VAPID Authorization, aes128gcm encoding, TTL, Urgency and Topic', async () => {

@@ -9,7 +9,7 @@ export interface OutgoingMail {
   text: string;
 }
 
-export type DeliveryResult = 'sent' | 'retry' | 'failed' | 'expired' | 'gone';
+export type DeliveryResult = 'sent' | 'retry' | 'failed' | 'expired' | 'gone' | 'skipped';
 
 export interface Signals {
   delivery(channel: 'email' | 'push', result: DeliveryResult): void;

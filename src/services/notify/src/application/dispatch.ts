@@ -113,12 +113,14 @@ async function sendPush(
   }
 }
 
-const resultOf = (u: TaskUpdate): DeliveryResult =>
-  u.status === 'pending'
-    ? 'retry'
-    : u.status === 'failed' && u.errorCode === 'gone'
-      ? 'gone'
-      : u.status;
+const SKIPPED = new Set(['no_email', 'suppressed', 'throttled', 'push_disabled', 'no_device']);
+
+const resultOf = (u: TaskUpdate): DeliveryResult => {
+  if (u.status === 'pending') return 'retry';
+  if (u.status !== 'failed') return u.status;
+  if (u.errorCode === 'gone') return 'gone';
+  return SKIPPED.has(u.errorCode) ? 'skipped' : 'failed';
+};
 
 export function dispatch(deps: DispatchDeps, now: Date): Promise<boolean> {
   return deps.tasks.claimDue(now, async (task, tx) => {

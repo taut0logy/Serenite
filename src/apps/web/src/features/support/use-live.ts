@@ -12,7 +12,6 @@ const STALE_AFTER = 3;
 type State<T> =
   { status: 'loading' } | { status: 'ready'; data: T } | { status: 'failed'; failure: unknown };
 
-// Loads once, then refreshes on a timer or a push; a failed refresh keeps what is on screen.
 export function useLive<T>(
   fetcher: () => Promise<T>,
   intervalMs: number,

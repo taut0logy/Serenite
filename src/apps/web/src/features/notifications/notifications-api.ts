@@ -6,13 +6,13 @@ const PAGE_SIZE = 20;
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
-async function send<T>(run: () => Promise<Result<T>>): Promise<Result<T>> {
+async function send<T>(run: () => Promise<Result<T>>, detour = true): Promise<Result<T>> {
   try {
     const result = await run();
     if (!result.response.ok) throw apiProblem(result.error, result.response);
     return result;
   } catch (error) {
-    redirectIfUnauthorized(error);
+    if (detour) redirectIfUnauthorized(error);
     throw error;
   }
 }
@@ -26,8 +26,9 @@ export const listInbox = async (cursor?: string) =>
     )
   ).data!;
 
+// The header loads the count on public pages too; a lapsed session there only hides the badge.
 export const summary = async () =>
-  (await send(() => authedApi.notify.GET('/v1/notifications/summary'))).data!;
+  (await send(() => authedApi.notify.GET('/v1/notifications/summary'), false)).data!;
 
 export const markRead = async (target: string[] | 'all') => {
   await send(() =>

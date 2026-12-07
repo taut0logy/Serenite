@@ -61,6 +61,15 @@ model CalibrationConsent {
   @@map("calibration_consent")
 }
 
+model ResearchConsent {
+  userId    String   @id @map("user_id")
+  consented Boolean
+  version   Int
+  changedAt DateTime @map("changed_at") @db.Timestamptz
+
+  @@map("research_consent")
+}
+
 model CalibrationResponse {
   respondentKey  String   @map("respondent_key") @db.Uuid
   itemId         String   @map("item_id")

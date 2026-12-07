@@ -98,6 +98,9 @@ export const consentResponse = z.object({
   changedAt: z.iso.datetime().nullable(),
 });
 
+export const researchConsentBody = consentBody;
+export const researchConsentResponse = consentResponse;
+
 export const contributionBody = z.object({
   respondentKey: z.uuid(),
   parameterSetId: z.string().min(1).max(100),

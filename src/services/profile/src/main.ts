@@ -24,6 +24,7 @@ import {
 } from './infrastructure/assessment-store.js';
 import { createAssessmentReader } from './infrastructure/assessment-reader.js';
 import { createConsentStore } from './infrastructure/prisma-consent-store.js';
+import { createResearchConsentStore } from './infrastructure/prisma-research-consent-store.js';
 import { createContributionStore } from './infrastructure/prisma-contribution-store.js';
 import {
   classifierFromEnv,
@@ -73,6 +74,7 @@ registerHttp(app.public, {
     contributions: createContributionStore(db),
     clock,
   },
+  research: { consents: createResearchConsentStore(db), clock },
   classify: { classifier: createClassifier(classifierFromEnv(process.env, log), log) },
   sql: db,
 });

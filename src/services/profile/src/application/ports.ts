@@ -100,6 +100,11 @@ export interface ConsentStore {
   set(userId: string, consented: boolean, now: Date, event: PendingEvent): Promise<ConsentState>;
 }
 
+export interface ResearchConsentStore {
+  get(userId: string): Promise<ConsentState>;
+  set(userId: string, consented: boolean, now: Date, event: PendingEvent): Promise<ConsentState>;
+}
+
 export interface Contribution {
   respondentKey: string;
   parameterSetId: string;

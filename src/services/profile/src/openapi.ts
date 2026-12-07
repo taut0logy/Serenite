@@ -15,6 +15,7 @@ registerHttp(app.public, {
     contributions: { add: unused },
     clock: unused,
   },
+  research: { consents: { get: unused, set: unused }, clock: unused },
   classify: { classifier: { classify: unused } },
   sql: {} as SqlDb,
 });

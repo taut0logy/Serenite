@@ -30,6 +30,7 @@ import {
   createEligibilitySource,
 } from '../../src/infrastructure/assessment-store.js';
 import { createConsentStore } from '../../src/infrastructure/prisma-consent-store.js';
+import { createResearchConsentStore } from '../../src/infrastructure/prisma-research-consent-store.js';
 import { createContributionStore } from '../../src/infrastructure/prisma-contribution-store.js';
 import {
   createClassifier,
@@ -145,6 +146,7 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
       contributions: createContributionStore(db),
       clock,
     },
+    research: { consents: createResearchConsentStore(db), clock },
     classify: { classifier: createClassifier(classifier, log) },
     sql: db,
   });

@@ -9,3 +9,4 @@
 /.editorconfig text eol=lf
 /.nvmrc text eol=lf
 /.gitattributes text eol=lf
+/.github/** text eol=lf

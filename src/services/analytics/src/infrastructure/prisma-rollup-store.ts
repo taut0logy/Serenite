@@ -15,6 +15,10 @@ const FAMILIES: Record<RollupFamily, { metrics: string[]; sql: string }> = {
 };
 
 export const createRollupStore = (db: Db): RollupStore => ({
+  pruneOutbox: () =>
+    db
+      .$executeRawUnsafe('delete from kit.outbox_event where published_at is not null')
+      .then(() => undefined),
   recompute: (family, from, to) => {
     const { metrics, sql } = FAMILIES[family];
     const names = metrics.map((m) => `'${m}'`).join(', ');

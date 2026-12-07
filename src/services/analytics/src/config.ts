@@ -8,8 +8,10 @@ const schema = z.object({
   NATS_PASSWORD: z.string().min(1),
   ANALYTICS_PSEUDONYM_KEY: z
     .string()
+    .regex(/^[A-Za-z0-9+/_-]+={0,2}$/)
     .transform((v) => Buffer.from(v, 'base64'))
-    .refine((k) => k.length >= MIN_KEY_BYTES, 'pseudonym key must be 32 or more bytes'),
+    .refine((k) => k.length >= MIN_KEY_BYTES, 'pseudonym key must be 32 or more bytes')
+    .refine((k) => k.some((b) => b !== k[0]), 'pseudonym key must not be one repeated byte'),
   ANALYTICS_ROLLUP_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(900_000),
   ANALYTICS_LOOKBACK_DAYS: z.coerce.number().int().min(7).max(400).default(60),
 });

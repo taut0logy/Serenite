@@ -22,32 +22,47 @@ const put = (day: string, metric: string, dim: string, value: number) =>
     value,
   );
 
-test('report.daily shows 4 MILD as null and 6 MODERATE as 6; signups of 2 are shown', async () => {
+const shown = (rows: Array<{ dim: string; value: bigint | null }>) =>
+  rows.map((r) => [r.dim, r.value === null ? null : Number(r.value)]);
+
+test('weekly nulls a whole family when one cell is under the minimum; daily carries no suppressed metric', async () => {
   const dir = new URL('../../prisma/migrations/', import.meta.url);
-  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_report'))!;
+  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_report_suppression'))!;
   const sql = readFileSync(new URL(`${name}/migration.sql`, dir), 'utf8');
-  expect(sql).toContain(`d.value < ${MIN_CELL}`);
+  expect(sql).toContain(`< ${MIN_CELL}`);
   for (const m of SUPPRESSED_METRICS) expect(sql).toContain(`'${m}'`);
 
   await put('2026-06-08', 'band_mix', 'MILD', 4);
   await put('2026-06-08', 'band_mix', 'MODERATE', 6);
   await put('2026-06-08', 'signups', '', 2);
-  await put('2026-06-09', 'band_mix', 'MILD', 3);
-  await put('2026-06-09', 'group_fill', 'below_floor', 1);
-  const daily = await h.rows<{ metric: string; dim: string; value: bigint | null }>(
-    "select metric, dim, value from report.daily where day = '2026-06-08' order by dim",
+  await put('2026-06-15', 'band_mix', 'MILD', 5);
+  await put('2026-06-15', 'band_mix', 'MODERATE', 7);
+  await put('2026-06-08', 'policy_retention', 'v1:direct:joined', 9);
+  await put('2026-06-08', 'policy_retention', 'v1:direct:active_28d', 2);
+  await put('2026-06-08', 'policy_retention', 'v1:rematch:joined', 8);
+  const daily = await h.rows<{ metric: string; dim: string; value: bigint }>(
+    "select metric, dim, value from report.daily where day = '2026-06-08'",
   );
-  expect(daily.map((r) => [r.dim, r.value === null ? null : Number(r.value)])).toEqual([
-    ['', 2],
+  expect(daily.map((r) => [r.metric, Number(r.value)])).toEqual([['signups', 2]]);
+  const band = (week: string) =>
+    h.rows<{ dim: string; value: bigint | null }>(
+      `select dim, value from report.weekly where week = '${week}' and metric = 'band_mix' order by dim`,
+    );
+  expect(shown(await band('2026-W24'))).toEqual([
     ['MILD', null],
-    ['MODERATE', 6],
+    ['MODERATE', null],
   ]);
-  const weekly = await h.rows<{ dim: string; value: bigint | null }>(
-    "select dim, value from report.weekly where week = '2026-W24' and metric = 'band_mix' order by dim",
+  expect(shown(await band('2026-W25'))).toEqual([
+    ['MILD', 5],
+    ['MODERATE', 7],
+  ]);
+  const policy = await h.rows<{ dim: string; value: bigint | null }>(
+    "select dim, value from report.weekly where metric = 'policy_retention' order by dim",
   );
-  expect(weekly.map((r) => [r.dim, r.value === null ? null : Number(r.value)])).toEqual([
-    ['MILD', 7],
-    ['MODERATE', 6],
+  expect(shown(policy)).toEqual([
+    ['v1:direct:active_28d', null],
+    ['v1:direct:joined', null],
+    ['v1:rematch:joined', 8],
   ]);
 });
 
@@ -57,6 +72,9 @@ test('analytics_reader can select report.daily and report.weekly and is denied e
   try {
     await expect(reader.query('select * from report.daily')).resolves.toBeDefined();
     await expect(reader.query('select * from report.weekly')).resolves.toBeDefined();
+    await expect(reader.query('create temp table t (a int)')).rejects.toMatchObject({
+      code: '25006',
+    });
     for (const table of [...FACT_TABLES, 'daily_metric', 'export_log']) {
       await expect(reader.query(`select * from public.${table}`), table).rejects.toMatchObject({
         code: '42501',

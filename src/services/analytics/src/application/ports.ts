@@ -30,7 +30,13 @@ export interface FactStore {
     band: string;
     dueDay: string;
   }): Promise<void>;
-  group(f: { groupId: string; status: string; capacity: number; version: number }): Promise<void>;
+  group(f: {
+    groupId: string;
+    status: string;
+    capacity: number;
+    version: number;
+    day: string;
+  }): Promise<void>;
   membershipJoined(f: {
     pid: string;
     groupId: string;
@@ -86,11 +92,12 @@ export type RollupFamily = (typeof ROLLUP_FAMILIES)[number];
 
 export interface RollupStore {
   recompute(family: RollupFamily, from: string, to: string): Promise<void>;
+  pruneOutbox(): Promise<void>;
 }
 
 export interface RollupDeps {
   store: RollupStore;
   lookbackDays: number;
-  onFamilyFailed(family: RollupFamily, err: unknown): void;
+  onFamilyFailed(family: RollupFamily | 'outbox', err: unknown): void;
   onSuccess(at: Date): void;
 }

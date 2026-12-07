@@ -84,9 +84,12 @@ test('reassess_due counts on_time only for a completion within 7 days after the 
 
 test('group_fill at end of day counts active groups, members, capacity and groups under 3', async () => {
   await facts(async (s) => {
-    await s.group({ groupId: 'g1', status: 'active', capacity: 8, version: 1 });
-    await s.group({ groupId: 'g2', status: 'active', capacity: 6, version: 1 });
-    await s.group({ groupId: 'g3', status: 'closed', capacity: 9, version: 1 });
+    const g = (groupId: string, status: string, capacity: number, version: number, day: string) =>
+      s.group({ groupId, status, capacity, version, day });
+    await g('g1', 'active', 8, 1, '2026-06-01');
+    await g('g2', 'active', 6, 1, '2026-06-02');
+    await g('g3', 'active', 9, 1, '2026-06-01');
+    await g('g3', 'closed', 9, 2, '2026-06-05');
   });
   for (const p of ['p1', 'p2', 'p3']) await join(p, 'g1', '2026-06-01');
   await join('p4', 'g1', '2026-06-05', 'direct', '2026-06-08');
@@ -94,10 +97,10 @@ test('group_fill at end of day counts active groups, members, capacity and group
   await join('p6', 'g3', '2026-06-02');
   await pass();
   expect(await metric('2026-06-01', 'group_fill')).toEqual({
-    groups: 1,
+    groups: 2,
     members: 3,
-    capacity: 8,
-    below_floor: 0,
+    capacity: 17,
+    below_floor: 1,
   });
   expect(await metric('2026-06-06', 'group_fill')).toEqual({
     groups: 2,

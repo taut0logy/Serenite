@@ -62,6 +62,8 @@ model GroupDim {
   status   String
   capacity Int
   version  BigInt
+  firstDay DateTime @map("first_day") @db.Date
+  closedDay DateTime? @map("closed_day") @db.Date
 
   @@map("group_dim")
 }

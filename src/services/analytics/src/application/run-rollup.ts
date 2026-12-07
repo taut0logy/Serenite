@@ -13,5 +13,11 @@ export async function runRollup(deps: RollupDeps, now: Date): Promise<void> {
       deps.onFamilyFailed(family, err);
     }
   }
+  try {
+    await deps.store.pruneOutbox();
+  } catch (err) {
+    failed = true;
+    deps.onFamilyFailed('outbox', err);
+  }
   if (!failed) deps.onSuccess(now);
 }

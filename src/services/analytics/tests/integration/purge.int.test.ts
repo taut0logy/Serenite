@@ -1,6 +1,7 @@
 import { UserCreated, UserDeleted, ResearchConsentChanged } from '@serenite/contracts';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { newIds, seedEveryType, startAnalytics, waitFor, type Harness } from './harness.js';
+import { startAnalytics, waitFor, type Harness } from './harness.js';
+import { newIds, seedEveryType } from './seed.js';
 
 let h: Harness;
 beforeAll(async () => {

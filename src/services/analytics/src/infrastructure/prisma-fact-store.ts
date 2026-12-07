@@ -52,14 +52,19 @@ export const createFactStore = (tx: Tx): FactStore => {
       ),
     group: (f) =>
       run(
-        `insert into group_dim (group_id, status, capacity, version) values ($1, $2, $3, $4)
+        `insert into group_dim (group_id, status, capacity, version, first_day, closed_day)
+         values ($1, $2::text, $3, $4, $5::date, case when $2::text = 'active' then null else $5::date end)
          on conflict (group_id) do update
-         set status = excluded.status, capacity = excluded.capacity, version = excluded.version
+         set status = excluded.status, capacity = excluded.capacity, version = excluded.version,
+           first_day = least(group_dim.first_day, excluded.first_day),
+           closed_day = case when excluded.status = 'active' then null
+             when group_dim.status = 'active' then $5::date else group_dim.closed_day end
          where group_dim.version < excluded.version`,
         f.groupId,
         f.status,
         f.capacity,
         f.version,
+        f.day,
       ),
     membershipJoined: (f) =>
       run(
@@ -75,7 +80,9 @@ export const createFactStore = (tx: Tx): FactStore => {
     async membershipLeft(f) {
       const closed = await tx.$executeRawUnsafe(
         `update membership_fact set left_day = $3::date, left_reason = $4, version = $5
-         where pid = $1 and group_id = $2 and left_day is null`,
+         where ctid = (select ctid from membership_fact
+           where pid = $1 and group_id = $2 and left_day is null and joined_day <= $3::date
+           order by joined_day desc limit 1)`,
         f.pid,
         f.groupId,
         f.leftDay,

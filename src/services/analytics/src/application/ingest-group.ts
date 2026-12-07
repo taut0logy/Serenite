@@ -1,4 +1,5 @@
 import type { GroupChanged } from '@serenite/contracts';
+import { utcDay } from '../domain/days.js';
 import type { Deps, Event } from './ports.js';
 
 export const ingestGroup = ({ store }: Deps, e: Event<typeof GroupChanged>) =>
@@ -7,4 +8,5 @@ export const ingestGroup = ({ store }: Deps, e: Event<typeof GroupChanged>) =>
     status: e.data.status,
     capacity: e.data.capacity,
     version: e.aggregateVersion,
+    day: utcDay(e.time),
   });

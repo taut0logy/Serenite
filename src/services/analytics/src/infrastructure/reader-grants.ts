@@ -11,4 +11,16 @@ export async function ensureReaderGrants(db: Db, log: pino.Logger): Promise<void
   }
   await db.$executeRawUnsafe('grant usage on schema report to analytics_reader');
   await db.$executeRawUnsafe('grant select on all tables in schema report to analytics_reader');
+  await db.$executeRawUnsafe('revoke create on schema public from analytics_reader');
+  await db.$executeRawUnsafe(
+    "do $$ begin execute format('revoke temp on database %I from analytics_reader', current_database()); end $$",
+  );
+  try {
+    await db.$executeRawUnsafe(
+      'alter role analytics_reader set default_transaction_read_only = on',
+    );
+    await db.$executeRawUnsafe("alter role analytics_reader set statement_timeout = '30s'");
+  } catch {
+    log.warn('analytics_reader role settings not applied; 02-readers.sh sets them');
+  }
 }

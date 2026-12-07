@@ -633,6 +633,28 @@
       "cancel": "Cancel",
       "turnOn": "Turn on sharing"
     },
+    "research": {
+      "title": "Research use of your activity",
+      "description": "You can let us include your activity in research summaries. This is optional, off by default, and separate from sharing answers.",
+      "loadFailed": "We could not load this setting.",
+      "on": "Research use is on.",
+      "off": "Research use is off.",
+      "offNote": "Turning it off stops future exports. It cannot take back what was already exported.",
+      "turnOff": "Turn off research use",
+      "review": "Read and allow research use",
+      "failed": "We could not change research use, so it is back to how it was.",
+      "dialogTitle": "Before you allow research use",
+      "intro": "Please read this carefully. Nothing is included unless you confirm.",
+      "points": {
+        "shared": "What can be included: the days you were active, your check-in bands, and your group participation and attendance, all under a random research id.",
+        "never": "Never included: your name, your email, your answers or your messages.",
+        "withdraw": "If you turn this off, future exports stop including you. We cannot take back exports already made.",
+        "small": "Small numbers are never shown, so no one is picked out of a small group."
+      },
+      "understand": "I have read this and I allow research use",
+      "cancel": "Cancel",
+      "turnOn": "Allow research use"
+    },
     "barNote": "A longer bar means this came up more in your answers.",
     "neutral": "Thank you for answering. Your answers suggest you may be going through a hard time, so support comes first."
   },

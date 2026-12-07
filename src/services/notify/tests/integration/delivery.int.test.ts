@@ -1,38 +1,26 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer, connect as tcp, type Server, type Socket } from 'node:net';
-import { fileURLToPath } from 'node:url';
-import { setTimeout as sleep } from 'node:timers/promises';
 import {
   AckPolicy,
   DeliverPolicy,
-  jetstream,
-  jetstreamManager,
   type JetStreamClient,
   type JetStreamManager,
 } from '@nats-io/jetstream';
-import { connect, type NatsConnection } from '@nats-io/transport-node';
 import { buildEnvelope, EmailRequested, type EventEnvelope } from '@serenite/contracts';
-import pg from 'pg';
-import { ensureKitSchema } from '@serenite/service-kit';
 import pino from 'pino';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { EmailRequest } from '../../src/domain/email-request.js';
 import { startAuthEmailConsumer } from '../../src/infrastructure/auth-email-consumer.js';
-import { createPrisma, type Db } from '../../src/infrastructure/prisma.js';
+import type { Db } from '../../src/infrastructure/prisma.js';
 import { SmtpMailSender } from '../../src/infrastructure/smtp-mail-sender.js';
+import { startNotify, waitFor, type Harness } from './harness.js';
 
-process.loadEnvFile(
-  fileURLToPath(new URL('../../../../../infra/compose/.env.dev', import.meta.url)),
-);
-const env = (key: string): string => process.env[key] ?? '';
-const server = `postgres://postgres:${env('POSTGRES_PASSWORD')}@${env('PG_HOST')}:5432`;
 const MAILPIT = 'http://127.0.0.1:8025/api/v1';
 const durable = `notify-test-${randomUUID()}`;
 const seqs: number[] = [];
 const recipients: string[] = [];
 let db: Db;
-let nc: NatsConnection;
+let h: Harness;
 let js: JetStreamClient;
 let jsm: JetStreamManager;
 let consumer: { stop(): Promise<void> };
@@ -79,14 +67,6 @@ const deliveries = async (eventId: string) =>
 
 const consumerInfo = () => jsm.consumers.info('AUTH_EMAIL', durable);
 
-async function waitFor(cond: () => boolean | Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 200; i++) {
-    if (await cond()) return;
-    await sleep(100);
-  }
-  throw new Error('timeout');
-}
-
 function verifyFor(): EventEnvelope<EmailRequest> {
   const to = `${randomUUID()}@example.com`;
   recipients.push(to);
@@ -101,34 +81,9 @@ const publish = async (e: EventEnvelope<EmailRequest>, msgID: string): Promise<v
   seqs.push((await js.publish(EmailRequested.type, JSON.stringify(e), { msgID })).seq);
 };
 
-async function asSuperuser(...sql: string[]): Promise<void> {
-  const client = new pg.Client({ connectionString: `${server}/postgres` });
-  await client.connect();
-  for (const q of sql) await client.query(q);
-  await client.end();
-}
-
 beforeAll(async () => {
-  await asSuperuser(
-    'drop database if exists notify_test with (force)',
-    'create database notify_test',
-  );
-  const url = `${server}/notify_test`;
-  execFileSync(
-    process.execPath,
-    [fileURLToPath(import.meta.resolve('prisma/build/index.js')), 'migrate', 'deploy'],
-    {
-      cwd: fileURLToPath(new URL('../..', import.meta.url)),
-      env: { ...process.env, DATABASE_URL: url },
-      stdio: 'pipe',
-    },
-  );
-  db = createPrisma(url);
-  await ensureKitSchema(db);
-
-  nc = await connect({ servers: env('NATS_URL'), user: 'admin', pass: env('NATS_ADMIN_PASSWORD') });
-  js = jetstream(nc);
-  jsm = await jetstreamManager(nc);
+  h = await startNotify('notify_delivery', { rows: [] });
+  ({ db, js, jsm } = h);
   // Own durable on the shared stream; only messages published after it exists.
   await jsm.consumers.add('AUTH_EMAIL', {
     durable_name: durable,
@@ -161,9 +116,7 @@ afterAll(async () => {
     });
   }
   await smtp?.down();
-  await nc?.close();
-  await db?.$disconnect();
-  await asSuperuser('drop database if exists notify_test with (force)');
+  await h?.stop();
 });
 
 test('one email per event even when redelivered', async () => {

@@ -6,10 +6,13 @@ import {
   dbReady,
   ensureKitSchema,
   natsReady,
+  startOutboxRelay,
   type ReadinessCheck,
 } from '@serenite/service-kit';
 import { AUTH_EMAIL, startAuthEmailConsumer } from './infrastructure/auth-email-consumer.js';
+import { startConsumers } from './infrastructure/consumers.js';
 import { createPrisma } from './infrastructure/prisma.js';
+import { projectionHandlers } from './infrastructure/projection-handlers.js';
 import { SmtpMailSender } from './infrastructure/smtp-mail-sender.js';
 
 const env = (key: string): string => {
@@ -40,18 +43,23 @@ const app = await createService({
 await app.start();
 
 const nc = await nats;
-const consumer = await startAuthEmailConsumer({
-  js: jetstream(nc),
+const js = jetstream(nc);
+const emailConsumer = await startAuthEmailConsumer({
+  js,
   db,
   durable: AUTH_EMAIL.durable,
   mail,
   log,
   ...(process.env['DEV_ORIGIN'] && { devOrigin: process.env['DEV_ORIGIN'] }),
 });
-consumerReady = consumer.ready;
+const consumers = await startConsumers({ js, db, log }, projectionHandlers());
+const relay = startOutboxRelay({ db, js, log, pollMs: 200 });
+consumerReady = async () => (await emailConsumer.ready()) && (await consumers.ready());
 
 const shutdown = async (): Promise<void> => {
-  await consumer.stop();
+  await consumers.stop();
+  await emailConsumer.stop();
+  await relay.stop();
   await app.stop();
   await nc.drain();
   await db.$disconnect();

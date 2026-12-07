@@ -37,3 +37,145 @@ model EmailSuppression {
 
   @@map("email_suppression")
 }
+
+enum MemberRole {
+  member
+  facilitator
+
+  @@map("member_role")
+}
+
+enum SupportStatus {
+  open
+  claimed
+  closed
+
+  @@map("support_status")
+}
+
+enum TaskChannel {
+  email
+  push
+
+  @@map("task_channel")
+}
+
+enum TaskStatus {
+  pending
+  sent
+  failed
+  expired
+
+  @@map("task_status")
+}
+
+enum DeviceKind {
+  webpush
+
+  @@map("device_kind")
+}
+
+model Recipient {
+  userId       String   @id @map("user_id")
+  email        String   @default("")
+  name         String   @default("")
+  roles        String[] @default([])
+  version      BigInt   @default(0)
+  rolesVersion BigInt   @default(0) @map("roles_version")
+
+  @@map("recipient")
+}
+
+model GroupState {
+  groupId String @id @map("group_id")
+  status  String
+  version BigInt
+
+  @@map("group_state")
+}
+
+model GroupMember {
+  groupId String     @map("group_id")
+  userId  String     @map("user_id")
+  role    MemberRole
+  active  Boolean    @default(true)
+  version BigInt
+
+  @@id([groupId, userId, role])
+  @@index([userId])
+  @@map("group_member")
+}
+
+model SupportState {
+  memberId String        @id @map("member_id")
+  threadId String        @map("thread_id")
+  status   SupportStatus
+  holderId String?       @map("holder_id")
+  version  BigInt
+
+  @@index([threadId])
+  @@map("support_state")
+}
+
+model Preference {
+  userId     String  @id @map("user_id")
+  categories Json
+  quietStart String? @map("quiet_start")
+  quietEnd   String? @map("quiet_end")
+  timeZone   String  @default("UTC") @map("time_zone")
+  locale     String  @default("en")
+  version    Int     @default(0)
+
+  @@map("preference")
+}
+
+model Notification {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  userId    String         @map("user_id")
+  kind      String
+  ref       Json
+  dedupeKey String         @map("dedupe_key")
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  readAt    DateTime?      @map("read_at") @db.Timestamptz
+  tasks     DeliveryTask[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notification")
+}
+
+model DeliveryTask {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  notificationId String       @map("notification_id") @db.Uuid
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel        TaskChannel
+  deviceId       String?      @map("device_id") @db.Uuid
+  status         TaskStatus   @default(pending)
+  attempts       Int          @default(0)
+  nextAt         DateTime     @default(now()) @map("next_at") @db.Timestamptz
+  finishedAt     DateTime?    @map("finished_at") @db.Timestamptz
+  errorCode      String?      @map("error_code")
+
+  @@index([status, nextAt])
+  @@map("delivery_task")
+}
+
+model PushDevice {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  userId        String     @map("user_id")
+  kind          DeviceKind @default(webpush)
+  endpoint      String     @unique
+  p256dh        String
+  auth          String
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  lastSuccessAt DateTime?  @map("last_success_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("push_device")
+}
+
+model PurgedUser {
+  userId String @id @map("user_id")
+
+  @@map("purged_user")
+}

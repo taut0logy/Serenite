@@ -82,7 +82,8 @@ export const createExportReader = (db: Db): ExportReader => {
             outcome: r['outcome']!,
           })),
         };
-        yield facts;
+        const { assessments: a, memberships: ms, attendance: at, rematch: r } = facts;
+        if (a.length + ms.length + at.length + r.length > 0) yield facts;
       }
     },
     async log(entry) {

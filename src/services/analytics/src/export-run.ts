@@ -6,16 +6,25 @@ import { createExportReader } from './infrastructure/prisma-export-reader.js';
 import type { Db } from './infrastructure/prisma.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_DAYS = 3 * 366;
+const MAX_YEARS = 3;
 
 const valid = (d: string | undefined): d is string =>
   d !== undefined && DAY.test(d) && addDays(d, 0) === d;
 
+const plusYears = (day: string, n: number): string => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 export function parseRange(argv: string[]): { from: string; to: string } | null {
-  const flag = (name: string): string | undefined => argv[argv.indexOf(name) + 1];
+  const flag = (name: string): string | undefined => {
+    const i = argv.indexOf(name);
+    return i < 0 ? undefined : argv[i + 1];
+  };
   const from = flag('--from');
   const to = flag('--to');
-  if (!valid(from) || !valid(to) || from > to || to > addDays(from, MAX_DAYS)) return null;
+  if (!valid(from) || !valid(to) || from > to || to > plusYears(from, MAX_YEARS)) return null;
   return { from, to };
 }
 

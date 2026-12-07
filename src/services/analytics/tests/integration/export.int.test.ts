@@ -38,6 +38,16 @@ async function addMember(pid: string, consented: boolean | null): Promise<void> 
   );
 }
 
+async function addOutOfRange(pid: string): Promise<void> {
+  await h.db.$executeRawUnsafe(`insert into member values ($1, '2026-06-01')`, pid);
+  await h.db.$executeRawUnsafe(`insert into consent values ($1, true, 1)`, pid);
+  await h.db.$executeRawUnsafe(
+    `insert into assessment_fact values ($1, $2, '2026-06-02', 'MILD', '2026-07-01')`,
+    `key-${pid}`,
+    pid,
+  );
+}
+
 async function run(args = RANGE) {
   const out: string[] = [];
   const err: string[] = [];
@@ -99,18 +109,26 @@ test('export ids and group keys differ from stored pids and group ids and differ
   expect(ids(first)).not.toEqual(ids(second));
 });
 
-test('fewer than 5 consenting members writes no member line and exits with export.too_small', async () => {
+test('fewer than 5 consenting members with facts in range writes no member line and exits with export.too_small', async () => {
   for (const n of [1, 2, 3, 4]) await addMember(`pid-yes-${n}`, true);
+  for (const n of [1, 2, 3]) await addOutOfRange(`pid-late-${n}`);
   const { code, out, err } = await run();
   expect(code).toBe(3);
   expect(out).toEqual([]);
   expect(err).toEqual(['export.too_small']);
   expect(await h.count('export_log')).toBe(0);
+  await addMember('pid-yes-5', true);
+  const ok = await run();
+  expect(ok.out).toHaveLength(6);
+  expect(ok.out.join('')).not.toContain('2026-W2');
 });
 
 test('bad arguments exit with 2', async () => {
   expect((await run(['--from', '2026-03-31', '--to', '2026-03-01'])).code).toBe(2);
   expect((await run(['--from', '2020-01-01', '--to', '2026-03-01'])).code).toBe(2);
+  expect((await run(['--from', '2026-03-01', '--to'])).code).toBe(2);
+  expect((await run(['--to', '2026-03-31', '2026-03-01'])).code).toBe(2);
+  expect((await run(['--from', '2023-03-01', '--to', '2026-03-02'])).code).toBe(2);
 });
 
 test('each run writes one export_log row and one log line without ids', async () => {

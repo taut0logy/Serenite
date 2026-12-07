@@ -132,3 +132,13 @@ test('purge removes attendance_view rows', async () => {
   await h.remove(user);
   await waitFor(async () => (await rows(user)).length === 0);
 });
+
+test('attendance for a purged user is not projected', async () => {
+  const { g, occ, user } = await setup();
+  const other = randomUUID();
+  await h.db.$executeRawUnsafe('insert into purged_user (user_id) values ($1)', user);
+  await attend(randomUUID(), occ, g.id, user, null);
+  await attend(randomUUID(), occ, g.id, other, null);
+  await waitFor(async () => (await rows(other)).length === 1);
+  expect(await rows(user)).toEqual([]);
+});

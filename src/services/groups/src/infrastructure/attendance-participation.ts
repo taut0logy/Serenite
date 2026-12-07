@@ -7,7 +7,8 @@ export const createAttendanceParticipation = (
   upsert: async (a) => {
     await db.$executeRawUnsafe(
       `insert into attendance_view (attendance_id, user_id, occurrence_id, joined_at, left_at)
-       values ($1, $2, $3::uuid, $4, $5)
+       select $1, $2, $3::uuid, $4, $5
+       where not exists (select 1 from purged_user where user_id = $2)
        on conflict (attendance_id) do update
          set left_at = coalesce(attendance_view.left_at, excluded.left_at)`,
       a.attendanceId,

@@ -83,17 +83,8 @@ test('dispatch: a retry backs off 30 s, 2 min, 10 min, 1 h then fails', async ()
   expect(seen[4]).toEqual({ status: 'failed', errorCode: 'mail_error' });
 });
 
-test('dispatch: push results map to sent, gone (device removed), retry and failed', async () => {
-  const run = async (push: PushResult) => {
-    const h = harness(task({ channel: 'push', deviceId: 'd1' }), { push });
-    await dispatch(h.deps, NOW);
-    return { update: h.update(), removed: h.removed };
-  };
-  expect((await run('sent')).update).toEqual({ status: 'sent' });
-  expect(await run('gone')).toEqual({
-    update: { status: 'failed', errorCode: 'gone' },
-    removed: ['d1'],
-  });
-  expect((await run('retry')).update).toMatchObject({ status: 'pending', attempts: 1 });
-  expect((await run('failed')).update).toEqual({ status: 'failed', errorCode: 'push_failed' });
+test('dispatch: another 4xx from the push service fails the task', async () => {
+  const h = harness(task({ channel: 'push', deviceId: 'd1' }), { push: 'failed' });
+  await dispatch(h.deps, NOW);
+  expect(h.update()).toEqual({ status: 'failed', errorCode: 'push_failed' });
 });

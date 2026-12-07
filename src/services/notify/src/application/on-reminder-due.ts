@@ -1,4 +1,5 @@
 import type { NotificationKind } from '@serenite/contracts';
+import { KIND_SPEC } from '../domain/kinds.js';
 import { sessionRecipients } from '../domain/recipients.js';
 import { createNotifications, type NotifyDeps } from './create-notifications.js';
 import type { ProjectionStore } from './ports.js';
@@ -42,13 +43,16 @@ export async function onReminderDue(
     return;
   }
   const kind: NotificationKind = `session_reminder_${reminder.offset}`;
+  const startsAt = Date.parse(reminder.startsAt);
+  const firedAt = startsAt - (reminder.offset === '24h' ? 24 : 0.25) * 3_600_000;
+  if (now.getTime() >= startsAt || now.getTime() - firedAt > KIND_SPEC[kind].lifetimeMs) return;
   await createNotifications(
     deps,
     {
       kind,
       userIds: await recipientsOf(deps.store, reminder.groupId),
       ref: { groupId: reminder.groupId, occurrenceId: reminder.occurrenceId },
-      dedupeKey: () => `${kind}:${reminder.occurrenceId}:${Date.parse(reminder.startsAt)}`,
+      dedupeKey: () => `${kind}:${reminder.occurrenceId}:${startsAt}`,
     },
     now,
   );

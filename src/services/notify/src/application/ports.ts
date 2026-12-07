@@ -57,7 +57,7 @@ export interface RecipientView {
   roles: string[];
 }
 
-// Every write is guarded per key: an event with an older version changes nothing.
+// Older event versions are ignored so replays cannot regress state.
 export interface ProjectionStore {
   upsertRecipient(
     userId: string,
@@ -132,7 +132,7 @@ export interface PushSender {
   send(
     device: { endpoint: string; p256dh: string; auth: string },
     payload: string,
-    opts: { ttlSec: number; urgency: 'normal' | 'high'; topic: string },
+    opts: { ttlSec: number; urgency: 'normal' | 'high'; topic?: string },
   ): Promise<PushResult>;
 }
 
@@ -161,7 +161,7 @@ export interface TaskTx {
 }
 
 export interface TaskStore {
-  // Holds one due task locked while work runs; its update is saved in the same transaction.
+  // Locked while work runs so two dispatchers never send one task.
   claimDue(now: Date, work: (task: DueTask, tx: TaskTx) => Promise<TaskUpdate>): Promise<boolean>;
   deleteOlder(cut: { notificationsBefore: Date; tasksFinishedBefore: Date }): Promise<void>;
 }

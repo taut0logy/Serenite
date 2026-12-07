@@ -23,7 +23,9 @@ beforeEach(async () => {
 });
 
 const id = () => randomUUID();
-const at = () => new Date().toISOString();
+const after = (ms: number) => new Date(NOW.getTime() + ms).toISOString();
+const HOUR = 3_600_000;
+const at = () => NOW.toISOString();
 const user = async (roles: string[] = ['user']) => {
   const userId = id();
   await h.db.recipient.create({ data: { userId, email: `${userId}@example.com`, roles } });
@@ -95,7 +97,7 @@ test('session 15m reminder reaches members and the facilitator but not a paused 
   await h.db.supportState.create({
     data: { memberId: paused, threadId: id(), status: 'open', version: 1 },
   });
-  await session(g, '15m', '2026-12-08T10:00:00.000Z', occ);
+  await session(g, '15m', after(10 * 60_000), occ);
   await waitFor(async () => (await rows('session_reminder_15m')).length === 2);
   const got = await rows('session_reminder_15m');
   expect(got.map((n) => n.userId).sort()).toEqual([a, fac].sort());
@@ -105,16 +107,31 @@ test('session 15m reminder reaches members and the facilitator but not a paused 
 test('a redelivered reminder event creates no second row; a new startsAt creates a new row', async () => {
   const [g, occ] = [id(), id()];
   await member(g, await user());
-  await session(g, '24h', '2026-12-08T10:00:00.000Z', occ);
+  await session(g, '24h', after(24 * HOUR), occ);
   await waitFor(async () => (await rows('session_reminder_24h')).length === 1);
-  await session(g, '24h', '2026-12-08T10:00:00.000Z', occ);
-  await session(g, '24h', '2026-12-09T10:00:00.000Z', occ);
+  await session(g, '24h', after(24 * HOUR), occ);
+  await session(g, '24h', after(48 * HOUR), occ);
   await waitFor(async () => (await rows('session_reminder_24h')).length === 2);
-  await session(g, '24h', '2026-12-09T10:00:00.000Z', occ);
+  await session(g, '24h', after(48 * HOUR), occ);
   const last = id();
-  await session(g, '24h', '2026-12-10T10:00:00.000Z', last);
+  await session(g, '24h', after(72 * HOUR), last);
   await waitFor(async () => (await rows('session_reminder_24h')).length === 3);
   expect(await rows('session_reminder_24h')).toHaveLength(3);
+});
+
+test('a reminder whose session already started, or a late live alert, creates nothing', async () => {
+  const [g, occ] = [id(), id()];
+  await member(g, await user());
+  await session(g, '15m', after(-60_000), occ);
+  await h.publish(MeetingStarted, occ, 1, {
+    occurrenceId: occ,
+    groupId: g,
+    startedAt: after(-31 * 60_000),
+  });
+  await session(g, '24h', after(25 * HOUR), id());
+  await waitFor(async () => (await rows('session_reminder_24h')).length === 1);
+  expect(await rows('session_reminder_15m')).toHaveLength(0);
+  expect(await rows('session_live')).toHaveLength(0);
 });
 
 test('meeting.started creates session_live for the group; member message alerts the holder only', async () => {
@@ -160,7 +177,7 @@ test('quiet hours: push task skipped, email task kept; staff push kept', async (
     });
     await h.db.preference.create({ data: { userId, ...quiet } });
   }
-  await session(g, '24h', '2026-12-08T10:00:00.000Z', occ);
+  await session(g, '24h', after(24 * HOUR), occ);
   await opened(id());
   await waitFor(async () => (await rows('session_reminder_24h')).length === 1);
   await waitFor(async () => (await rows('support_request')).length === 1);

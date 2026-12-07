@@ -94,7 +94,7 @@ async function sendPush(
   const result = await deps.push.send(device, payload, {
     ttlSec: Math.floor(spec.lifetimeMs / 1000),
     urgency: spec.urgency,
-    topic: task.kind,
+    ...(spec.staff ? {} : { topic: task.kind }),
   });
   switch (result) {
     case 'sent':

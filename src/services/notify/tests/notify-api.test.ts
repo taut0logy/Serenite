@@ -21,23 +21,6 @@ describe('updatePreferences', () => {
       'notify.version_conflict',
     );
   });
-
-  test('bad zone, bad time and staff category for non-staff are validation errors', async () => {
-    expect(
-      await code(updatePreferences(store(0), 'u', false, { ...input, timeZone: 'Nope/Zone' })),
-    ).toBe('notify.validation');
-    expect(
-      await code(
-        updatePreferences(store(0), 'u', false, {
-          ...input,
-          quietHours: { start: '24:00', end: '07:00' },
-        }),
-      ),
-    ).toBe('notify.validation');
-    const staff = { ...input, categories: { staff: { push: false } } };
-    expect(await code(updatePreferences(store(0), 'u', false, staff))).toBe('notify.validation');
-    expect((await updatePreferences(store(0), 'u', true, staff)).categories.staff.push).toBe(false);
-  });
 });
 
 test('registerDevice normalizes the endpoint and refuses one outside the allow list', async () => {

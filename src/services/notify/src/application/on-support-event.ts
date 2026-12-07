@@ -3,7 +3,7 @@ import { createNotifications } from './create-notifications.js';
 import type { TriggerDeps } from './on-reminder-due.js';
 
 export interface SupportLog {
-  warn(obj: Record<string, unknown>, msg: string): void;
+  error(obj: Record<string, unknown>, msg: string): void;
 }
 
 export async function onSupportOpened(
@@ -14,7 +14,7 @@ export async function onSupportOpened(
 ): Promise<void> {
   const responders = (await deps.store.usersWithRole('responder')).filter((u) => u !== e.memberId);
   const userIds = staffRecipients(responders, await deps.store.usersWithRole('admin'));
-  if (userIds.length === 0) deps.log.warn({ threadId: e.threadId }, 'support opened with no staff');
+  if (userIds.length === 0) deps.log.error({ threadId: e.threadId }, 'support opened with no staff');
   await createNotifications(
     deps,
     {

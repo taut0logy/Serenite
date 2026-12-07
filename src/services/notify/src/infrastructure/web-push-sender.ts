@@ -33,7 +33,7 @@ export function createWebPushSender(cfg: WebPushConfig): PushSender {
             vapidDetails: cfg.vapid,
             TTL: opts.ttlSec,
             urgency: opts.urgency,
-            topic: opts.topic,
+            ...(opts.topic && { topic: opts.topic }),
             contentEncoding: 'aes128gcm',
           },
         );

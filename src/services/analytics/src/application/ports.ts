@@ -74,3 +74,23 @@ export interface Deps {
   store: FactStore;
   pseudo: Pseudonymize;
 }
+
+export const ROLLUP_FAMILIES = [
+  'activity',
+  'adherence',
+  'groups',
+  'attendance',
+  'retention',
+] as const;
+export type RollupFamily = (typeof ROLLUP_FAMILIES)[number];
+
+export interface RollupStore {
+  recompute(family: RollupFamily, from: string, to: string): Promise<void>;
+}
+
+export interface RollupDeps {
+  store: RollupStore;
+  lookbackDays: number;
+  onFamilyFailed(family: RollupFamily, err: unknown): void;
+  onSuccess(at: Date): void;
+}

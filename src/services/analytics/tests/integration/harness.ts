@@ -165,7 +165,21 @@ export async function startAnalytics(name: string) {
       (await rows<{ n: bigint }>(`select count(*) n from ${table} where ${where}`, ...args))[0]!.n,
     );
   const reset = async (): Promise<void> => {
-    await db.$executeRawUnsafe(`truncate ${FACT_TABLES.join(', ')}`);
+    await db.$executeRawUnsafe(`truncate ${[...FACT_TABLES, 'daily_metric'].join(', ')}`);
+  };
+  const readerClient = async (): Promise<pg.Client> => {
+    const pass = env('PG_ANALYTICS_READER_PASSWORD');
+    await asSuperuser(
+      'postgres',
+      `do $$ begin if not exists (select 1 from pg_roles where rolname = 'analytics_reader')
+         then create role analytics_reader login; end if; end $$`,
+      `alter role analytics_reader password '${pass}'`,
+    );
+    const client = new pg.Client({
+      connectionString: `postgres://analytics_reader:${pass}@${env('PG_HOST')}:5432/${dbName}`,
+    });
+    await client.connect();
+    return client;
   };
 
   async function stop(): Promise<void> {
@@ -184,7 +198,7 @@ export async function startAnalytics(name: string) {
     await asSuperuser('postgres', `drop database if exists ${dbName} with (force)`);
   }
 
-  return { db, pseudo, events, rows, count, send, reset, stop };
+  return { db, pseudo, events, rows, count, send, reset, readerClient, stop };
 }
 
 export type Harness = Awaited<ReturnType<typeof startAnalytics>>;

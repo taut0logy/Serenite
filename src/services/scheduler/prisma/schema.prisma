@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum JobKind {
+  tick_occurrences
+  tick_rematch
+  session_24h
+  session_15m
+  reassess
+
+  @@map("job_kind")
+}
+
+enum JobStatus {
+  pending
+  done
+  cancelled
+  expired
+
+  @@map("job_status")
+}
+
+model Job {
+  key       String    @id
+  kind      JobKind
+  dueAt     DateTime  @map("due_at") @db.Timestamptz
+  payload   Json
+  status    JobStatus
+  version   BigInt
+  attempts  Int       @default(0)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, dueAt])
+  @@map("job")
+}

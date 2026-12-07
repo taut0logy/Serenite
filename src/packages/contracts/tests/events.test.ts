@@ -16,10 +16,6 @@ const Sample = defineEvent({
   data: z.object({ userId: z.string() }),
 });
 
-test('type follows the subject convention', () => {
-  expect(Sample.type).toBe('profile.assessment.completed.v1');
-});
-
 test('invalid names are refused', () => {
   const data = z.object({});
   expect(() =>

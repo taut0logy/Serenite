@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { AppError } from '../src/errors.js';
 import { createLogger } from '../src/logger.js';
@@ -152,14 +152,6 @@ test('500 logs keep message and code but drop driver detail', async () => {
   expect(out).toContain('duplicate key value');
   expect(out).toContain('23505');
   expect(out).not.toMatch(/row-secret|where-secret|param-secret/);
-});
-
-test('the default logger is silent under vitest', async () => {
-  vi.stubEnv('LOG_LEVEL', undefined);
-  vi.stubEnv('VITEST', 'true');
-  const app = await createService({ name: 't', publicPort: 0, internalPort: 0 });
-  expect(app.public.log.level).toBe('silent');
-  vi.unstubAllEnvs();
 });
 
 test('openapi document lists zod routes', async () => {

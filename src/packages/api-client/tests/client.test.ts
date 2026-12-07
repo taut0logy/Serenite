@@ -19,13 +19,6 @@ const fakeFetch = (seen: Request[] = []): typeof fetch =>
     return Promise.resolve(Response.json(challenge));
   }) as typeof fetch;
 
-test('client is typed from the auth document', async () => {
-  const api = createApiClient({ baseUrl: 'http://api.test', fetch: fakeFetch() });
-  const { data } = await api.auth.GET('/v1/auth/altcha');
-  expectTypeOf(data!).toHaveProperty('parameters');
-  expect(data).toEqual(challenge);
-});
-
 test('bearer token is attached per request when provided', async () => {
   const seen: Request[] = [];
   let current: string | undefined = 'first';

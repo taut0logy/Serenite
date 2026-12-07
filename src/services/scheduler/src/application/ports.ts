@@ -24,6 +24,7 @@ export interface JobStore {
   // Upserts cancelled tombstones, so an older scheduled event arriving later still loses.
   cancel(jobs: Array<{ key: string; kind: JobKind }>, version: number): Promise<void>;
   claimDue(now: Date, fire: (job: Job) => Fired): Promise<boolean>;
+  expire(key: string): Promise<void>;
   deleteUser(userId: string, events: PendingEvent[]): Promise<void>;
   summary(now: Date): Promise<Record<JobKind, { pending: number; overdue: number }>>;
 }

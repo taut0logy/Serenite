@@ -107,6 +107,12 @@ export const createJobStore = (db: Db): JobStore => {
         );
         return true;
       }),
+    expire: async (key) => {
+      await db.$executeRawUnsafe(
+        "update job set status = 'expired', updated_at = now() where key = $1 and status = 'pending'",
+        key,
+      );
+    },
     deleteUser: (userId, events) =>
       db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe('delete from job where key = $1', `reassess:${userId}`);

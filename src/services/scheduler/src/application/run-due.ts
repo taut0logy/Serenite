@@ -24,12 +24,24 @@ export const fire = (job: Job, now: Date, at: string): Fired => {
   };
 };
 
-export async function runDue(deps: { store: JobStore; at: string }, now: Date): Promise<number> {
+export async function runDue(
+  deps: { store: JobStore; at: string; log: { error(obj: object, msg: string): void } },
+  now: Date,
+): Promise<number> {
   let fired = 0;
-  while (
-    fired < MAX_PER_PASS &&
-    (await deps.store.claimDue(now, (job) => fire(job, now, deps.at)))
-  ) {
+  let key = '';
+  while (fired < MAX_PER_PASS) {
+    try {
+      const claimed = await deps.store.claimDue(now, (job) => {
+        key = job.key;
+        return fire(job, now, deps.at);
+      });
+      if (!claimed) break;
+    } catch (err) {
+      if (!key) throw err;
+      deps.log.error({ err, key }, 'job failed to fire, expired');
+      await deps.store.expire(key);
+    }
     fired++;
   }
   return fired;

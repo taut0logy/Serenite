@@ -47,6 +47,16 @@ export const getPreferences = async () =>
 export const savePreferences = async (body: PreferencesBody) =>
   (await send(() => authedApi.notify.PUT('/v1/notifications/preferences', { body }))).data!;
 
+export const sendDefaults = async (locale: 'en' | 'bn', timeZone: string) => {
+  await send(
+    () =>
+      authedApi.notify.PUT('/v1/notifications/preferences/defaults', {
+        body: { locale, timeZone },
+      }),
+    false,
+  );
+};
+
 export const pushKey = async () =>
   (await send(() => authedApi.notify.GET('/v1/notifications/push-key'))).data!.publicKey;
 

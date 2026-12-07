@@ -1,5 +1,5 @@
 import type { PreferenceStore } from '../application/ports.js';
-import { withDefaults } from '../domain/preferences.js';
+import { DEFAULT_CATEGORIES, withDefaults } from '../domain/preferences.js';
 import type { Db } from './prisma.js';
 
 export const createPreferenceStore = (db: Db): PreferenceStore => ({
@@ -25,5 +25,12 @@ export const createPreferenceStore = (db: Db): PreferenceStore => ({
         time_zone = excluded.time_zone, locale = excluded.locale, version = excluded.version
       where preference.version = ${expectedVersion}`;
     return changed === 1;
+  },
+  async seedDefaults(userId, d) {
+    const inserted = await db.$executeRaw`
+      insert into preference (user_id, categories, time_zone, locale, version)
+      values (${userId}, ${JSON.stringify(DEFAULT_CATEGORIES)}::jsonb, ${d.timeZone}, ${d.locale}, 0)
+      on conflict (user_id) do nothing`;
+    return inserted === 1;
   },
 });

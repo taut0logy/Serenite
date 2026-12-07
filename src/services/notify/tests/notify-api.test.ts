@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { registerDevice } from '../src/application/devices.js';
-import { updatePreferences } from '../src/application/preferences.js';
+import { seedPreferenceDefaults, updatePreferences } from '../src/application/preferences.js';
 import type { NotifyError } from '../src/application/ports.js';
 import { type PreferenceStore } from '../src/application/ports.js';
 import { withDefaults } from '../src/domain/preferences.js';
@@ -12,6 +12,7 @@ describe('updatePreferences', () => {
   const store = (version: number): PreferenceStore => ({
     get: () => Promise.resolve(withDefaults({ version })),
     save: () => Promise.resolve(true),
+    seedDefaults: () => Promise.resolve(true),
   });
   const input = { ...withDefaults(null), categories: {} };
 
@@ -21,6 +22,18 @@ describe('updatePreferences', () => {
       'notify.version_conflict',
     );
   });
+});
+
+test('defaults reject an unknown time zone and pass a known one to the store', async () => {
+  const seedDefaults = vi.fn(() => Promise.resolve(true));
+  const store = { seedDefaults } as unknown as PreferenceStore;
+  const d = { locale: 'bn', timeZone: 'Asia/Dhaka' } as const;
+  expect(await code(seedPreferenceDefaults(store, 'u', { ...d, timeZone: 'Mars/Base' }))).toBe(
+    'notify.validation',
+  );
+  expect(seedDefaults).not.toHaveBeenCalled();
+  expect(await seedPreferenceDefaults(store, 'u', d)).toBe(true);
+  expect(seedDefaults).toHaveBeenCalledWith('u', d);
 });
 
 test('registerDevice normalizes the endpoint and refuses one outside the allow list', async () => {

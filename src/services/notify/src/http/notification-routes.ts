@@ -3,12 +3,17 @@ import { z } from 'zod';
 import { registerDevice, listDevices, removeDevice } from '../application/devices.js';
 import { listInbox, unreadSummary } from '../application/list-inbox.js';
 import { markRead } from '../application/mark-read.js';
-import { getPreferences, updatePreferences } from '../application/preferences.js';
+import {
+  getPreferences,
+  seedPreferenceDefaults,
+  updatePreferences,
+} from '../application/preferences.js';
 import type { DeviceStore, InboxReader, PreferenceStore } from '../application/ports.js';
 import type { Preferences } from '../domain/preferences.js';
 import { asProblem } from './problems.js';
 import {
   deviceBody,
+  defaultsBody,
   deviceView,
   idParams,
   item,
@@ -120,6 +125,20 @@ export function registerNotificationRoutes(app: ZodApp, deps: NotificationDeps):
           req.body,
         ).catch(asProblem);
         return view(saved, staff);
+      },
+    );
+    r.put(
+      '/v1/notifications/preferences/defaults',
+      {
+        schema: {
+          security,
+          body: defaultsBody,
+          response: { 204: z.null(), ...problemResponses(400, 401, 422) },
+        },
+      },
+      async (req, reply) => {
+        await seedPreferenceDefaults(deps.preferences, req.user!.userId, req.body).catch(asProblem);
+        return reply.status(204).send(null);
       },
     );
     r.get(

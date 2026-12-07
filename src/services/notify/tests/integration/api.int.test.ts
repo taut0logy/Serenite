@@ -178,6 +178,28 @@ test('list pages newest first with a cursor; summary counts unread; read all cle
   expect((await call(u, 'POST', '/v1/notifications/read', { ids: [] })).status).toBe(400);
 });
 
+test('PUT defaults without a saved row sets locale bn and Asia/Dhaka, a second PUT with en changes nothing; no token is 401', async () => {
+  const u = user();
+  const url = '/v1/notifications/preferences/defaults';
+  const view = async () =>
+    (await (await call(u, 'GET', '/v1/notifications/preferences')).json()) as PrefsView;
+  expect((await call(u, 'PUT', url, { locale: 'bn', timeZone: 'Asia/Dhaka' })).status).toBe(204);
+  expect(await view()).toMatchObject({ locale: 'bn', timeZone: 'Asia/Dhaka', version: 0 });
+  expect((await call(u, 'PUT', url, { locale: 'en', timeZone: 'UTC' })).status).toBe(204);
+  expect(await view()).toMatchObject({ locale: 'bn', timeZone: 'Asia/Dhaka', version: 0 });
+  expect((await call(u, 'PUT', url, { locale: 'en', timeZone: 'Mars/Base' })).status).toBe(422);
+  expect((await call(null, 'PUT', url, { locale: 'bn', timeZone: 'UTC' })).status).toBe(401);
+});
+
+test('PUT defaults after a saved preference leaves the saved locale, time zone and version unchanged', async () => {
+  const u = user();
+  await call(u, 'PUT', '/v1/notifications/preferences', prefs({ locale: 'en', timeZone: 'UTC' }));
+  const url = '/v1/notifications/preferences/defaults';
+  expect((await call(u, 'PUT', url, { locale: 'bn', timeZone: 'Asia/Dhaka' })).status).toBe(204);
+  const after = (await (await call(u, 'GET', '/v1/notifications/preferences')).json()) as PrefsView;
+  expect(after).toMatchObject({ locale: 'en', timeZone: 'UTC', version: 1 });
+});
+
 test('preferences round trip; a stale version is 409; an unknown zone is 422; a non-staff staff category is 422', async () => {
   const u = user();
   const first = (await (await call(u, 'GET', '/v1/notifications/preferences')).json()) as PrefsView;

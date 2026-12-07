@@ -192,6 +192,7 @@ export interface InboxReader {
 export interface PreferenceStore {
   get(userId: string): Promise<Preferences>;
   save(userId: string, prefs: Preferences, expectedVersion: number): Promise<boolean>;
+  seedDefaults(userId: string, d: { locale: 'en' | 'bn'; timeZone: string }): Promise<boolean>;
 }
 
 export interface DeviceSummary {

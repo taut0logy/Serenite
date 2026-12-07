@@ -51,6 +51,11 @@ export const preferencesBody = z.strictObject({
   ...base,
 });
 
+export const defaultsBody = z.strictObject({
+  locale: z.enum(['en', 'bn']),
+  timeZone: z.string().min(1).max(64),
+});
+
 export const preferencesView = z.object({
   categories: z.object({
     sessions: channels,

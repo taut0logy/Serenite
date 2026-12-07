@@ -9,10 +9,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useLocale } from 'next-intl';
 import { RT_PATH, type NotificationKind } from '@serenite/contracts';
 import { authClient } from '@/features/auth/auth-client';
 import { accessToken } from '@/lib/api';
-import { summary } from './notifications-api';
+import { sendDefaults, summary } from './notifications-api';
+import { sendDefaultsOnce } from './once-per-session';
 import { keepOwnSubscription, pushSupport } from './push';
 import { createRealtimeClient } from './realtime-client';
 
@@ -44,6 +46,7 @@ const socketUrl = () =>
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { data } = authClient.useSession();
   const userId = data?.user.id ?? null;
+  const locale = useLocale();
   const [unread, setUnread] = useState<number | null>(null);
   const listeners = useRef(new Set<Listener>());
   const stopRef = useRef<() => void>(() => undefined);
@@ -66,6 +69,17 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     stopRef.current();
     setUnread(null);
   }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    void sendDefaultsOnce(
+      userId,
+      { locale, timeZone },
+      (d) => sendDefaults(d.locale, d.timeZone),
+      sessionStorage,
+    );
+  }, [userId, locale]);
 
   useEffect(() => {
     if (!userId) return;

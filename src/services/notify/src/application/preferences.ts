@@ -13,6 +13,17 @@ type Update = Omit<Preferences, 'categories'> & {
   };
 };
 
+export async function seedPreferenceDefaults(
+  store: PreferenceStore,
+  userId: string,
+  d: { locale: 'en' | 'bn'; timeZone: string },
+): Promise<boolean> {
+  if (checkPreferences({ quietHours: null, timeZone: d.timeZone }, false, false)) {
+    throw new NotifyError('notify.validation');
+  }
+  return store.seedDefaults(userId, d);
+}
+
 export const getPreferences = (store: PreferenceStore, userId: string): Promise<Preferences> =>
   store.get(userId);
 

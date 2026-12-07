@@ -1,4 +1,5 @@
 import type { EventDef, EventEnvelope } from '@serenite/contracts';
+import type { MemberFacts } from '../domain/export-shape.js';
 
 export type Event<D> = D extends EventDef<infer T> ? EventEnvelope<T> : never;
 
@@ -100,4 +101,9 @@ export interface RollupDeps {
   lookbackDays: number;
   onFamilyFailed(family: RollupFamily | 'outbox', err: unknown): void;
   onSuccess(at: Date): void;
+}
+
+export interface ExportReader {
+  consenting(from: string, to: string): AsyncIterable<MemberFacts>;
+  log(entry: { from: string; to: string; members: number }): Promise<void>;
 }

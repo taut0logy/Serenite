@@ -47,6 +47,70 @@
       "support_claimed": "A responder has picked up your conversation.",
       "support_reply": "You have a new reply in your conversation.",
       "rematch_proposed": "We found a group that may suit you better."
+    },
+    "settings": {
+      "title": "Notification settings",
+      "description": "Choose what Serenite tells you about, and how.",
+      "hubDescription": "Choose which reminders and updates you get, by email or on this device.",
+      "open": "Notification settings",
+      "loadFailed": "We could not load your notification settings.",
+      "categoriesTitle": "What to send",
+      "categoriesDescription": "Pick email, push on this device, or both for each kind of update.",
+      "channel": {
+        "email": "Email",
+        "push": "Push"
+      },
+      "categories": {
+        "sessions": {
+          "title": "Group sessions",
+          "description": "Reminders and when a session goes live."
+        },
+        "checkins": {
+          "title": "Check-ins",
+          "description": "A nudge when your next check-in is due."
+        },
+        "support": {
+          "title": "Support conversations",
+          "description": "Replies and updates in your support conversation."
+        },
+        "suggestions": {
+          "title": "Group suggestions",
+          "description": "When we find a group that may suit you better."
+        },
+        "staff": {
+          "title": "Support team alerts",
+          "description": "New people waiting and messages in the support queue."
+        }
+      },
+      "staffEmailLocked": "Email stays on for these alerts so none are missed.",
+      "quiet": {
+        "title": "Quiet hours",
+        "description": "Push notifications wait until quiet hours end.",
+        "on": "Hold push notifications during quiet hours",
+        "start": "From",
+        "end": "To",
+        "zone": "Times use your browser time zone: {zone}."
+      },
+      "save": "Save settings",
+      "outcome": {
+        "saved": "Your settings are saved.",
+        "conflict": "Your settings changed somewhere else. We kept your changes. Save again to apply them.",
+        "invalid": "Check the quiet hours times and try again.",
+        "failed": "We could not save your settings. Your changes are still here. Please try again."
+      },
+      "push": {
+        "title": "Push on this device",
+        "description": "Get a short alert on this device when something needs you, even when Serenite is closed.",
+        "enable": "Turn on push",
+        "disable": "Turn off push",
+        "retry": "Try again",
+        "enabled": "Push is on for this device.",
+        "unsupported": "This browser cannot receive push notifications. You can still get email and see updates in your notifications.",
+        "needsInstall": "On iPhone and iPad, add Serenite to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn on push.",
+        "denied": "Notifications are blocked for this site. Allow them in your browser or site settings, then try again.",
+        "failed": "We could not set up push on this device. Please try again.",
+        "unavailable": "Push notifications are not available right now. Email and your notifications page still work."
+      }
     }
   },
   "locale": {

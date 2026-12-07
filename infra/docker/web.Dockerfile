@@ -18,6 +18,7 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /repo/src/apps/web/.next/standalone ./
 COPY --from=build /repo/src/apps/web/.next/static ./src/apps/web/.next/static
+COPY --from=build /repo/src/apps/web/public ./src/apps/web/public
 RUN mkdir -p src/apps/web/.next/cache && chown node:node src/apps/web/.next/cache
 USER node
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

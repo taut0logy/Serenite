@@ -1,3 +1,4 @@
+import type { PreferencesBody } from './preferences-schema';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { apiProblem } from '@/features/vault/api-problem';
 import { authedApi } from '@/lib/api';
@@ -39,3 +40,33 @@ export const markRead = async (target: string[] | 'all') => {
 };
 
 export type InboxItem = Awaited<ReturnType<typeof listInbox>>['items'][number];
+
+export const getPreferences = async () =>
+  (await send(() => authedApi.notify.GET('/v1/notifications/preferences'))).data!;
+
+export const savePreferences = async (body: PreferencesBody) =>
+  (await send(() => authedApi.notify.PUT('/v1/notifications/preferences', { body }))).data!;
+
+export const pushKey = async () =>
+  (await send(() => authedApi.notify.GET('/v1/notifications/push-key'))).data!.publicKey;
+
+export const registerDevice = async (device: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}) =>
+  (
+    await send(() =>
+      authedApi.notify.POST('/v1/notifications/devices', {
+        body: { kind: 'webpush', ...device },
+      }),
+    )
+  ).data!.id;
+
+export const removeDevice = async (id: string, detour = true) => {
+  await send(
+    () => authedApi.notify.DELETE('/v1/notifications/devices/{id}', { params: { path: { id } } }),
+    detour,
+  );
+};
+
+export type Preferences = Awaited<ReturnType<typeof getPreferences>>;

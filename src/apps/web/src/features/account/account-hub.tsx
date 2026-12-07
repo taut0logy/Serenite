@@ -8,6 +8,7 @@ import { ConsentSection } from '@/features/assessment/consent-section';
 import { AssessmentSection } from './assessment-section';
 import { GroupsSection } from './groups-section';
 import { DeleteAccountSection } from './delete-account-section';
+import { NotificationsSection } from './notifications-section';
 import { PrivateEntriesSection } from './private-entries-section';
 import { ProfileSection } from './profile-section';
 import { SessionsSection } from './sessions-section';
@@ -34,6 +35,7 @@ export function AccountHub() {
           <AssessmentSection />
           <ConsentSection />
           <GroupsSection />
+          <NotificationsSection />
           <PrivateEntriesSection />
           <DeleteAccountSection />
         </>

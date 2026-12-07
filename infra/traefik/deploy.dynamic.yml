@@ -1,5 +1,6 @@
 # Deploy routes: services are reached by compose service name on the internal network.
-# Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061) are never routed.
+# Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, realtime 4071,
+# scheduler 4081) are never routed; scheduler has no public port.
 http:
   middlewares:
     rl-altcha:
@@ -22,6 +23,15 @@ http:
       rateLimit: { average: 60, period: 1m, burst: 30 }
     rl-meet:
       rateLimit: { average: 60, period: 1m, burst: 30 }
+    rl-notifications:
+      rateLimit: { average: 120, period: 1m, burst: 60 }
+    rl-rt:
+      rateLimit: { average: 30, period: 1m, burst: 20 }
+    rt-inflight:
+      inFlightReq:
+        amount: 10
+        sourceCriterion:
+          ipStrategy: { depth: 0 }
     meet-ws-inflight:
       inFlightReq:
         amount: 10
@@ -93,6 +103,18 @@ http:
       entryPoints: [web]
       middlewares: [rl-meet]
       service: meet
+    notifications:
+      rule: PathRegexp(`(?i)^/v1/notifications(/.*)?$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-notifications]
+      service: notify
+    rt:
+      rule: Method(`GET`) && PathRegexp(`(?i)^/v1/rt$`)
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-rt, rt-inflight]
+      service: realtime
     web:
       rule: PathPrefix(`/`)
       priority: 1
@@ -119,6 +141,14 @@ http:
       loadBalancer:
         servers:
           - url: http://meet:4060
+    notify:
+      loadBalancer:
+        servers:
+          - url: http://notify:4020
+    realtime:
+      loadBalancer:
+        servers:
+          - url: http://realtime:4070
     web:
       loadBalancer:
         servers:

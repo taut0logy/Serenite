@@ -21,6 +21,14 @@ http:
       rule: Path(`/v1/meet`) || PathPrefix(`/v1/meet/`)
       entryPoints: [web]
       service: meet
+    notifications:
+      rule: Path(`/v1/notifications`) || PathPrefix(`/v1/notifications/`)
+      entryPoints: [web]
+      service: notify
+    rt:
+      rule: Path(`/v1/rt`)
+      entryPoints: [web]
+      service: realtime
     web:
       rule: PathPrefix(`/`)
       entryPoints: [web]
@@ -46,6 +54,14 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4060
+    notify:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4020
+    realtime:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4070
     web:
       loadBalancer:
         servers:

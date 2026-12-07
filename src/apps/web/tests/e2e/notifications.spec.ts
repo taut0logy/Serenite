@@ -1,7 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { answerUntil, noHorizontalScroll } from './support/assessment';
-import { query } from './support/db';
+import { query, sql } from './support/db';
 import { registerAndSignIn } from './support/flows';
+import { userIdOf } from './support/group-admin';
 import { claimAsResponder, notifyItems } from './support/groups';
 import { closeOpened, enterAs, facilitatorJoins, setup } from './support/meeting';
 import { responder, send } from './support/support';
@@ -72,7 +73,7 @@ test.describe('support notifications', () => {
     await staff.page.goto('/notifications');
     await expect(staff.page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
     await send(member, 'Hello from the member');
-    const first = staff.page.getByRole('listitem').first();
+    const first = staff.page.getByRole('main').getByRole('listitem').first();
     await expect(first).toContainText('There is a new message in a support conversation.', LIVE);
     await expect(first).toContainText('Unread');
 
@@ -95,12 +96,12 @@ test.describe('support notifications', () => {
   test('N4 offline 5 s then back: reconnects and the count is refetched', async () => {
     await staff.page.goto('/account');
     await expect(bell(staff.page)).toHaveAccessibleName('Notifications');
-    await staff.page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await staff.context.setOffline(true);
     await send(member, 'Anyone there?');
     await staff.page.waitForTimeout(5_000);
     await expect(bell(staff.page)).toHaveAccessibleName('Notifications');
 
-    await staff.page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await staff.context.setOffline(false);
     await expect(bell(staff.page)).toHaveAccessibleName('Notifications, 1 unread', LIVE);
   });
 
@@ -108,7 +109,7 @@ test.describe('support notifications', () => {
     await staff.page.setViewportSize({ width: 320, height: 740 });
     await staff.page.goto('/bn/notifications');
     await expect(staff.page.getByRole('heading', { name: 'বিজ্ঞপ্তি' })).toBeVisible();
-    await expect(staff.page.getByRole('listitem').first()).toBeVisible(LIVE);
+    await expect(staff.page.getByRole('main').getByRole('listitem').first()).toBeVisible(LIVE);
     await noHorizontalScroll(staff.page);
   });
 });
@@ -129,6 +130,12 @@ test.describe('live session', () => {
     baseURL,
   }) => {
     const s = await setup(browser, baseURL);
+    // Members are inserted by SQL, so notify never saw a join event.
+    sql(
+      'notify',
+      `insert into group_member (group_id, user_id, role, version)
+       values ('${s.groupId}', '${userIdOf(s.member)}', 'member', 1)`,
+    );
     const page = await enterAs(browser, baseURL, s.member, `/groups/${s.groupId}`);
     await expect(page.getByRole('link', { name: 'Join session' })).toBeVisible();
     await expect(page.getByText('Live', { exact: true })).toHaveCount(0);

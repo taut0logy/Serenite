@@ -1,6 +1,8 @@
 import type { Browser, Page } from '@playwright/test';
 import { query, sql } from './db';
 import { createUser, signIn } from './flows';
+import { newAdmin } from './group-admin';
+import { grantRole } from './groups';
 
 const userId = (email: string) => query('auth', `select id from "user" where email = '${email}'`);
 
@@ -22,10 +24,12 @@ export function rename(email: string, name: string) {
   sql('groups', `update user_directory set name = '${name}' where user_id = '${userId(email)}'`);
 }
 
-// Role and name are set before the first sign-in so the token carries the role.
+// The role goes through auth so notify learns it from the event; sign in after the grant.
 export async function responder(browser: Browser, baseURL: string | undefined, name: string) {
   const email = await createUser(browser, baseURL, name.toLowerCase());
-  sql('auth', `update "user" set role = 'responder' where email = '${email}'`);
+  const admin = await newAdmin(browser, baseURL, '/');
+  await grantRole(admin.page, email, 'responder');
+  await admin.page.context().close();
   rename(email, name);
   const context = await browser.newContext({ ...(baseURL && { baseURL }) });
   const page = await context.newPage();

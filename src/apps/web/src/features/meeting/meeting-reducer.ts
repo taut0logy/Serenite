@@ -22,6 +22,8 @@ export type Reaction = { seq: number; peerId: string; emoji: ReactionEmoji };
 const CHAT_KEEP = 200;
 const REACTIONS_KEEP = 20;
 
+export type TerminalView = TerminalReason | 'session_invalid';
+
 export type MeetingState = {
   phase: 'lobby' | 'joining' | 'waiting' | 'room' | 'terminal';
   peerId: string | null;
@@ -36,7 +38,7 @@ export type MeetingState = {
   speaker: string | null;
   endsAt: string | null;
   notice: RoomNotice | null;
-  terminal: TerminalReason | null;
+  terminal: TerminalView | null;
   error: string | null;
   reconnecting: boolean;
   chat: ChatMessage[];
@@ -57,7 +59,7 @@ export type MeetingAction =
   | { type: 'refused'; code: string }
   | { type: 'reconnecting'; on: boolean }
   | { type: 'voted'; option: number }
-  | { type: 'terminal'; reason: TerminalReason }
+  | { type: 'terminal'; reason: TerminalView }
   | { type: 'reset' };
 
 export const initialMeeting: MeetingState = {

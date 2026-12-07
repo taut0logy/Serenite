@@ -37,6 +37,9 @@ export function Meeting({ groupId, occurrenceId }: { groupId: string; occurrence
     if (resumed.current) return;
     resumed.current = true;
     void resume();
+    return () => {
+      resumed.current = false;
+    };
   }, [resume]);
 
   if (group.status === 'loading') return <LoadingStatus />;

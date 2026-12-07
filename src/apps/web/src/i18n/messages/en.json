@@ -1179,6 +1179,10 @@
         "title": "You are no longer in this session",
         "body": "You are welcome at the next one."
       },
+      "sessionInvalid": {
+        "title": "You are no longer in this session",
+        "body": "This session is no longer open to you. You can try to join again."
+      },
       "membershipEnded": {
         "title": "You are no longer in this group",
         "body": "Your membership in this group has ended, so the session has closed for you."

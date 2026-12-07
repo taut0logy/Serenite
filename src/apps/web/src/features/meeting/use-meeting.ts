@@ -1,19 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type {
-  ClientRequest,
-  HelloReply,
-  ReactionEmoji,
-  ServerNotice,
-  TerminalReason,
-} from '@serenite/contracts';
+import type { ClientRequest, HelloReply, ReactionEmoji, ServerNotice } from '@serenite/contracts';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { mintJoinToken } from '@/features/groups/groups-api';
 import { problemCode } from '@/features/groups/problem-message';
 import { createMediaSession, type MediaSession } from './media-session';
-import { initialMeeting, meetingReducer } from './meeting-reducer';
-import { nextDelay, shouldResume } from './reconnect';
+import { initialMeeting, meetingReducer, type TerminalView } from './meeting-reducer';
+import { nextDelay, shouldResume, terminalOfClose } from './reconnect';
 import { clearPass, loadPass, savePass } from './session-pass-store';
 import { createSignalingClient, MeetError, type SignalingClient } from './signaling-client';
 import type { LocalMedia } from './use-local-media';
@@ -21,12 +15,6 @@ import type { LocalMedia } from './use-local-media';
 type Producer = Awaited<ReturnType<MediaSession['publish']>>;
 type Credential = { joinToken: string } | { sessionPass: string };
 
-const CLOSE_REASON: Record<number, TerminalReason> = {
-  4401: 'removed',
-  4403: 'removed',
-  4409: 'replaced',
-  4410: 'ended',
-};
 const FATAL = ['meet.session_invalid', 'meet.meeting_ended', 'meet.token_invalid'];
 
 const wsUrl = () =>
@@ -64,7 +52,7 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
   }, []);
 
   const finish = useCallback(
-    (reason: TerminalReason) => {
+    (reason: TerminalView) => {
       clearPass(occurrenceId);
       teardown();
       if (reason !== 'denied') latest.current.local.stop();
@@ -170,7 +158,7 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
     media.current?.close();
     pubs.current = {};
     setTracks({});
-    let ended = false;
+    let fatal: string | null = null;
     for (let attempt = 0; ; attempt++) {
       await new Promise<void>((resolve) => {
         const timer = window.setTimeout(resolve, nextDelay(attempt));
@@ -187,14 +175,19 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
         return;
       } catch (error) {
         if (error instanceof MeetError && FATAL.includes(error.code)) {
-          ended = error.code === 'meet.meeting_ended';
+          fatal = error.code;
           break;
         }
       }
     }
     retrying.current = false;
     if (done.current) return;
-    const reason = ended ? 'ended' : 'media_failed';
+    const reason =
+      fatal === 'meet.meeting_ended'
+        ? 'ended'
+        : fatal === 'meet.session_invalid'
+          ? 'session_invalid'
+          : 'media_failed';
     dispatch({ type: 'terminal', reason });
     finish(reason);
   }, [finish, occurrenceId]);
@@ -216,7 +209,7 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
       if (c !== client.current || done.current || retrying.current) return;
       const { phase } = latest.current.state;
       if (phase !== 'room' && phase !== 'waiting') return;
-      const reason = CLOSE_REASON[code];
+      const reason = terminalOfClose(code, closeReason);
       if (reason) {
         dispatch({ type: 'terminal', reason });
         finish(reason);
@@ -286,8 +279,8 @@ export function useMeeting(occurrenceId: string, local: LocalMedia) {
         await connect({ sessionPass: pass });
         return;
       } catch (error) {
+        if (!(error instanceof MeetError) || !FATAL.includes(error.code)) throw error;
         clearPass(occurrenceId);
-        if (!(error instanceof MeetError)) throw error;
       }
     }
     for (let attempt = 0; ; attempt++) {

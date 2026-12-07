@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { TerminalReason } from '@serenite/contracts';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import type { TerminalView } from './meeting-reducer';
 import { useSignOut } from '@/features/account/use-sign-out';
 import { PausedNotice } from '@/features/groups/paused-notice';
 import { Link } from '@/i18n/navigation';
@@ -19,14 +20,15 @@ const KEYS = {
   time_up: 'timeUp',
   facilitator_absent: 'facilitatorAbsent',
   media_failed: 'mediaFailed',
-} as const satisfies Record<TerminalReason, string>;
+  session_invalid: 'sessionInvalid',
+} as const satisfies Record<TerminalView, string>;
 
 export function TerminalScreen({
   reason,
   groupId,
   onAskAgain,
 }: {
-  reason: TerminalReason;
+  reason: TerminalView;
   groupId: string;
   onAskAgain: () => void;
 }) {
@@ -53,7 +55,7 @@ export function TerminalScreen({
             {reason === 'replaced' ? t('useHere') : t('askAgain')}
           </Button>
         )}
-        {reason === 'media_failed' && (
+        {(reason === 'media_failed' || reason === 'session_invalid') && (
           <Button size="lg" onClick={() => window.location.reload()}>
             {t('rejoin')}
           </Button>

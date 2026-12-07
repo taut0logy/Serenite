@@ -4,11 +4,12 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+const policy = (own: string) => `camera=${own}, microphone=${own}, geolocation=()`;
+
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
 ];
 
@@ -18,7 +19,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   // dev pages are served through Traefik on 127.0.0.1:8081
   allowedDevOrigins: ['127.0.0.1'],
-  headers: () => Promise.resolve([{ source: '/:path*', headers: securityHeaders }]),
+  headers: () =>
+    Promise.resolve([
+      {
+        source: '/:path*',
+        headers: [...securityHeaders, { key: 'Permissions-Policy', value: policy('()') }],
+      },
+      {
+        source: '/:locale(en|bn)?/groups/:id/sessions/:occ',
+        headers: [{ key: 'Permissions-Policy', value: policy('(self)') }],
+      },
+    ]),
 };
 
 export default withNextIntl(config);

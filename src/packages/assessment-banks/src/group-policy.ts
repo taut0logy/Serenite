@@ -1,6 +1,7 @@
 import { BANDS } from './outcome.js';
 
 export const GROUP_POLICY = {
+  version: 'v1',
   levels: BANDS,
   leadRequiredFrom: 'MODERATE',
   maxGroups: 3,

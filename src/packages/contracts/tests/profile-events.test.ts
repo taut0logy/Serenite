@@ -3,6 +3,7 @@ import {
   AssessmentCompleted,
   AssessmentSummary,
   EligibilitySnapshot,
+  ResearchConsentChanged,
   RiskEscalated,
   SERVICE_POLICY,
 } from '../src/index.js';
@@ -62,5 +63,6 @@ test('only the intended services read profile events', () => {
       .sort();
   expect(readers(AssessmentCompleted.type)).toEqual(['matcher']);
   expect(readers(AssessmentSummary.type)).toEqual(['analytics', 'scheduler']);
+  expect(readers(ResearchConsentChanged.type)).toEqual(['analytics']);
   expect(readers(RiskEscalated.type)).toEqual(['groups']);
 });

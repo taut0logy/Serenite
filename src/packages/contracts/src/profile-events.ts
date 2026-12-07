@@ -57,4 +57,10 @@ export const ConsentChanged = assessment(
   z.object({ userId: id, consented: z.boolean(), changedAt: z.iso.datetime() }),
 );
 
+export const ResearchConsentChanged = assessment(
+  'researchConsent',
+  'changed',
+  z.strictObject({ userId: id, consented: z.boolean(), changedAt: z.iso.datetime() }),
+);
+
 export const UserPurged = assessment('user', 'purged', z.object({ userId: id }));

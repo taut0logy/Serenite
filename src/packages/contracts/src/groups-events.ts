@@ -32,6 +32,8 @@ export const MembershipJoined = groups(
     joinedAt: at,
     assessmentId: id,
     assessmentCompletedAt: at,
+    placement: z.enum(['direct', 'rematch']).optional(),
+    policyVersion: z.string().min(1).max(32).optional(),
   }),
 );
 

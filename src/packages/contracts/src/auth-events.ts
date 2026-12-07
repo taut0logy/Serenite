@@ -17,6 +17,12 @@ export const UserRegistered = userEvent(
   z.object({ userId: z.string().min(1), name: z.string(), email: z.email() }),
 );
 
+// Redacted twin of registered: ids and time only, no name or email.
+export const UserCreated = userEvent(
+  'created',
+  z.strictObject({ userId: z.string().min(1), createdAt: z.iso.datetime() }),
+);
+
 export const UserUpdated = userEvent(
   'updated',
   z.object({ userId: z.string().min(1), name: z.string(), image: z.string().nullable() }),

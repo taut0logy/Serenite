@@ -11,6 +11,7 @@ import {
   EmailRequested,
   inboxPrefix,
   NotificationCreated,
+  SERVICE_POLICY,
   SessionRevoked,
   UserDeleted,
   type ServiceName,
@@ -142,7 +143,7 @@ test('notify and scheduler each read only their own PROFILE durables', async () 
     'scheduler-summary',
     'matcher-assessments',
     'analytics-summary',
-    'analytics-consent',
+    'analytics-research-consent',
   ];
   for (const [service, own] of reads) {
     const js = jetstream(await connectAs(service));
@@ -151,6 +152,48 @@ test('notify and scheduler each read only their own PROFILE durables', async () 
       if (own.includes(durable)) await expect(read).resolves.toBeTruthy();
       else await expect(read).rejects.toThrow(/permission/i);
     }
+  }
+});
+
+test('analytics pulls each of its R3 durables and publishes only analytics.>', async () => {
+  const nc = await connectAs('analytics');
+  const js = jetstream(nc);
+  for (const { stream, durable } of SERVICE_POLICY.analytics.consume) {
+    await expect(js.consumers.get(stream, durable)).resolves.toBeTruthy();
+  }
+  await publishAndDrop(nc, 'ANALYTICS', 'analytics.user.purged.v1');
+  await expect(publishAndFlush(nc, 'profile.assessment.summary.v1')).rejects.toThrow(/permission/i);
+});
+
+test('analytics cannot read auth.user.registered, auth.email, profile.assessment.completed, profile.risk, groups.support, matcher or notify', async () => {
+  const js = jetstream(await connectAs('analytics'));
+  const others: Array<[string, string]> = [
+    ['AUTH', 'notify-user-registered'],
+    ['AUTH_EMAIL', 'notify-auth-email'],
+    ['PROFILE', 'matcher-assessments'],
+    ['PROFILE', 'groups-risk'],
+    ['PROFILE', 'notify-risk'],
+    ['GROUPS', 'notify-support-opened'],
+    ['GROUPS', 'matcher-groups'],
+  ];
+  for (const [stream, durable] of others) {
+    await expect(js.consumers.get(stream, durable)).rejects.toThrow(/permission/i);
+  }
+  const jsm = await jetstreamManager(await connectAs('analytics'));
+  for (const [stream, filter] of [
+    ['AUTH', 'auth.user.registered.v1'],
+    ['AUTH_EMAIL', 'auth.email.requested.v1'],
+    ['PROFILE', COMPLETED],
+    ['PROFILE', 'profile.risk.escalated.v1'],
+    ['GROUPS', 'groups.support.message.v1'],
+  ]) {
+    await expect(
+      jsm.consumers.add(stream!, {
+        durable_name: 'analytics-summary',
+        ack_policy: AckPolicy.Explicit,
+        filter_subject: filter!,
+      }),
+    ).rejects.toThrow(/permission/i);
   }
 });
 

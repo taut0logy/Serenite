@@ -1,6 +1,7 @@
 import {
   EmailRequested,
   SessionRevoked,
+  UserCreated,
   UserDeleted,
   UserRegistered,
   UserRolesChanged,
@@ -25,7 +26,7 @@ import { AttendanceRecorded, MeetingEnded, MeetingStarted } from './meet-events.
 import {
   AssessmentCompleted,
   AssessmentSummary,
-  ConsentChanged,
+  ResearchConsentChanged,
   RiskEscalated,
 } from './profile-events.js';
 import { OccurrencesTick, ReminderDue, RematchTick } from './scheduler-events.js';
@@ -132,12 +133,40 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
     ],
   },
   social: own('social'),
-  // summary only: full assessments stay with profile and matcher
+  // redacted events only: never registered, assessment.completed, risk, support, matcher or notify
   analytics: {
     ...own('analytics'),
     consume: [
+      { stream: 'AUTH', filter: UserCreated.type, durable: 'analytics-user-created' },
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'analytics-user-deleted' },
       { stream: 'PROFILE', filter: AssessmentSummary.type, durable: 'analytics-summary' },
-      { stream: 'PROFILE', filter: ConsentChanged.type, durable: 'analytics-consent' },
+      {
+        stream: 'PROFILE',
+        filter: ResearchConsentChanged.type,
+        durable: 'analytics-research-consent',
+      },
+      { stream: 'GROUPS', filter: GroupChanged.type, durable: 'analytics-group-changed' },
+      { stream: 'GROUPS', filter: MembershipJoined.type, durable: 'analytics-member-joined' },
+      { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'analytics-member-left' },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceScheduled.type,
+        durable: 'analytics-occurrence-scheduled',
+      },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceRescheduled.type,
+        durable: 'analytics-occurrence-rescheduled',
+      },
+      {
+        stream: 'GROUPS',
+        filter: OccurrenceCancelled.type,
+        durable: 'analytics-occurrence-cancelled',
+      },
+      { stream: 'GROUPS', filter: RematchResolved.type, durable: 'analytics-rematch-resolved' },
+      { stream: 'MEET', filter: MeetingStarted.type, durable: 'analytics-meeting-started' },
+      { stream: 'MEET', filter: MeetingEnded.type, durable: 'analytics-meeting-ended' },
+      { stream: 'MEET', filter: AttendanceRecorded.type, durable: 'analytics-attendance' },
     ],
   },
   realtime: {

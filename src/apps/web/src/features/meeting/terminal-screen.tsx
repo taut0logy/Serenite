@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { TerminalReason } from '@serenite/contracts';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { TerminalView } from './meeting-reducer';

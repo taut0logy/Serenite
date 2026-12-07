@@ -242,6 +242,6 @@ test('group.changed removes a replaced or archived-group facilitator and refuses
   expect(x.socket.readyState).toBe(WebSocket.OPEN);
   await publish('GROUPS', GroupChanged, 'g-o-fac2', group('o-fac2', null, 'archived'));
   expect((await terminal(f2.c)).reason).toBe('membership_ended');
-  const again = await gw.resume(f2.reply.data.sessionPass);
+  const again = await gw.resume(f2.reply.data.sessionPass as string);
   expect(again.reply).toMatchObject({ ok: false, error: { code: 'meet.session_invalid' } });
 });

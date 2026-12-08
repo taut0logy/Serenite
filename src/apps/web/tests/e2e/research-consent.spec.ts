@@ -70,7 +70,8 @@ test('R13 expired session on PUT detours with next and returns to the page', asy
 });
 
 test('R14 Bangla at 360 without horizontal scroll', async ({ page }) => {
-  await registerAndSignIn(page, 'r14', '/bn/account');
+  await registerAndSignIn(page, 'r14', '/account');
+  await page.goto('/bn/account');
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByText('গবেষণায় ব্যবহার বন্ধ আছে।')).toBeVisible();
   await page.getByRole('button', { name: 'পড়ে গবেষণায় ব্যবহারের অনুমতি দিন' }).click();

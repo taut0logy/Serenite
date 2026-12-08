@@ -77,7 +77,7 @@ export function ResearchConsentSection() {
           <Button
             variant="outline"
             size="lg"
-            className="justify-self-start"
+            className="h-auto min-h-touch justify-self-start py-2 whitespace-normal"
             onClick={() => (consented ? void change(false) : setAsking(true))}
           >
             {consented ? t('turnOff') : t('review')}

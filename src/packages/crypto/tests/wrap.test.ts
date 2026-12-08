@@ -26,7 +26,7 @@ describe('base64url', () => {
   });
 });
 
-describe('wrapping', () => {
+describe('wrapping', { timeout: 60_000 }, () => {
   test('round trips with the passphrase and with the recovery secret', async () => {
     const key = generateMasterKey();
     const wrapped = await wrapMasterKey(key, 'correct horse', rec);

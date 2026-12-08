@@ -22,6 +22,8 @@ create table if not exists kit.outbox_event (
 );
 create index if not exists outbox_event_pending_idx on kit.outbox_event (created_at)
   where published_at is null;
+alter table kit.outbox_event add column if not exists attempts int not null default 0;
+alter table kit.outbox_event add column if not exists retry_at timestamptz;
 create table if not exists kit.processed_event (
   event_id uuid,
   consumer text,

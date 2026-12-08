@@ -19,6 +19,14 @@ const Ping = defineEvent({
   data: z.object({ n: z.number() }),
 });
 
+const Stray = defineEvent({
+  service: 'nostream',
+  aggregate: 'thing',
+  name: 'pinged',
+  version: 1,
+  data: z.object({ n: z.number() }),
+});
+
 const log = pino({ level: 'silent' });
 const pool = new pg.Pool({ connectionString: testDatabaseUrl() });
 const db: SqlDb = pgAsSqlDb(pool);
@@ -105,6 +113,19 @@ test('failing publish with a backlog does not spin', async () => {
   await sleep(200);
   await relay.stop();
   expect(calls).toBeLessThanOrEqual(10);
+});
+
+test('a row that cannot be published holds up only its own subject', async () => {
+  await db.$transaction((tx) => enqueue(tx, Stray, args(1)));
+  await db.$transaction((tx) => enqueue(tx, Ping, { ...args(2), subject: 'thing-2' }));
+  const relay = startOutboxRelay({ db, js, log, pollMs: 10 });
+  for (let i = 0; i < 200 && (await streamCount('TEST')) === 0; i++) await sleep(10);
+  await relay.stop();
+  expect(await streamCount('TEST')).toBe(1);
+  const [stray] = await db.$queryRawUnsafe<{ attempts: number }[]>(
+    'select attempts from kit.outbox_event where published_at is null',
+  );
+  expect(stray?.attempts).toBeGreaterThan(0);
 });
 
 test('a slow publish marks each row as it goes instead of holding the batch', async () => {

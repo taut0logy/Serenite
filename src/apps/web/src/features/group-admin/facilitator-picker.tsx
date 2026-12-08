@@ -58,6 +58,12 @@ export function FacilitatorPicker({ group, onChanged }: { group: Group; onChange
     if (problemCode(result.error) === 'group.not_a_facilitator') void load();
   };
 
+  const errorNote = error && (
+    <p id="facilitator-error" role="alert" className="text-sm text-destructive">
+      {error}
+    </p>
+  );
+
   return (
     <AccountSection title={t('title')} description={t('description')}>
       <p className="text-sm">
@@ -70,7 +76,12 @@ export function FacilitatorPicker({ group, onChanged }: { group: Group; onChange
           onRetry={() => void load()}
         />
       )}
-      {people?.length === 0 && <p className="text-sm text-muted-foreground">{t('empty')}</p>}
+      {people?.length === 0 && (
+        <>
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+          {errorNote}
+        </>
+      )}
       {people && people.length > 0 && (
         <div className="grid gap-4">
           <div className="grid gap-2">
@@ -93,11 +104,7 @@ export function FacilitatorPicker({ group, onChanged }: { group: Group; onChange
                 </option>
               ))}
             </NativeSelect>
-            {error && (
-              <p id="facilitator-error" role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            {errorNote}
           </div>
           <Button
             disabled={pending || choice === UNCHOSEN}

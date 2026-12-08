@@ -6,10 +6,12 @@ import { toast } from 'sonner';
 import { LoadFailed } from '@/components/load-failed';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/features/auth/auth-client';
+import { problemKey } from '@/features/auth/problem';
 import { settleAuthed } from '@/features/auth/unauthorized';
 import { AccountSection } from './account-section';
 import { BackupCodes } from './backup-codes';
 import { ConfirmPasswordForm } from './confirm-password-form';
+import { ReauthNotice } from './reauth-notice';
 import { TotpSetup } from './totp-setup';
 import { useHasPassword } from './use-has-password';
 
@@ -22,34 +24,47 @@ type Step =
 
 export function TwoFactorSection({ enabled }: { enabled: boolean }) {
   const t = useTranslations('account.twoFactor');
-  const { has: hasPassword, failed, retry } = useHasPassword();
+  const { has: hasPassword, failed: failedCheck, retry } = useHasPassword();
   const account = useTranslations('account');
   const [step, setStep] = useState<Step>({ name: 'idle' });
+  const [reauth, setReauth] = useState(false);
   const idle = () => setStep({ name: 'idle' });
+  const needsPassword = hasPassword !== false;
+  const withPassword = (password: string) => (needsPassword ? { password } : {});
+  const failed = (error: unknown) => {
+    if (problemKey(error) !== 'reauthentication_required') return error;
+    setReauth(true);
+    idle();
+  };
 
   const enable = async (password: string) => {
-    const { data, error } = await settleAuthed(() => authClient.twoFactor.enable({ password }));
-    if (error || !data || !('totpURI' in data)) return error ?? new Error();
+    const { data, error } = await settleAuthed(() =>
+      authClient.twoFactor.enable(withPassword(password)),
+    );
+    if (error) return failed(error);
+    if (!data || !('totpURI' in data)) return new Error();
     setStep({ name: 'verify', uri: data.totpURI, codes: data.backupCodes });
   };
 
   const disable = async (password: string) => {
-    const { error } = await settleAuthed(() => authClient.twoFactor.disable({ password }));
-    if (error) return error;
+    const { error } = await settleAuthed(() =>
+      authClient.twoFactor.disable(withPassword(password)),
+    );
+    if (error) return failed(error);
     toast.success(t('disabledToast'));
     idle();
   };
 
   return (
     <AccountSection title={t('title')} description={t('description')}>
-      {failed && <LoadFailed message={account('checkFailed')} onRetry={() => void retry()} />}
+      {reauth && <ReauthNotice />}
+      {failedCheck && <LoadFailed message={account('checkFailed')} onRetry={() => void retry()} />}
       {step.name === 'idle' && (
         <>
           <p role="status" className="text-sm">
             {enabled ? t('on') : t('off')}
           </p>
-          {hasPassword === false && <p className="text-sm">{t('needsPassword')}</p>}
-          {hasPassword && (
+          {hasPassword !== null && (
             <Button
               variant={enabled ? 'outline' : 'default'}
               className="justify-self-start"
@@ -62,8 +77,9 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
       )}
       {step.name === 'password' && (
         <ConfirmPasswordForm
-          prompt={t('enablePrompt')}
+          prompt={needsPassword ? t('enablePrompt') : t('enableConfirm')}
           submitLabel={t('enable')}
+          needsPassword={needsPassword}
           onConfirm={enable}
           onCancel={idle}
         />
@@ -81,8 +97,9 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
       {step.name === 'codes' && <BackupCodes codes={step.codes} onDone={idle} />}
       {step.name === 'disable' && (
         <ConfirmPasswordForm
-          prompt={t('disablePrompt')}
+          prompt={needsPassword ? t('disablePrompt') : t('disableConfirm')}
           submitLabel={t('disable')}
+          needsPassword={needsPassword}
           onConfirm={disable}
           onCancel={idle}
         />

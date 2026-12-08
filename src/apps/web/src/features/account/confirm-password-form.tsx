@@ -15,10 +15,12 @@ export function ConfirmPasswordForm({
   prompt,
   submitLabel,
   variant,
+  needsPassword = true,
   onConfirm,
   onCancel,
 }: {
   prompt: string;
+  needsPassword?: boolean;
   submitLabel: string;
   variant?: 'destructive';
   onConfirm: (password: string) => Promise<unknown>;
@@ -29,7 +31,7 @@ export function ConfirmPasswordForm({
   const validation = useTranslations('auth.validation');
   const problem = useProblemMessage();
   const form = useForm({
-    resolver: zodResolver(passwordConfirmSchema(validation)),
+    resolver: zodResolver(passwordConfirmSchema(validation, needsPassword)),
     defaultValues: { password: '' },
   });
   const onSubmit = async ({ password }: { password: string }) => {
@@ -46,7 +48,13 @@ export function ConfirmPasswordForm({
       >
         <p className="text-sm">{prompt}</p>
         <FormError />
-        <PasswordField name="password" label={common('password')} autoComplete="current-password" />
+        {needsPassword && (
+          <PasswordField
+            name="password"
+            label={common('password')}
+            autoComplete="current-password"
+          />
+        )}
         <div className="flex flex-wrap gap-2">
           <SubmitButton label={submitLabel} pendingLabel={common('submitting')} variant={variant} />
           <Button type="button" variant="ghost" onClick={onCancel}>

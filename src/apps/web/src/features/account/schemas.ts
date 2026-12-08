@@ -19,8 +19,8 @@ export const profileSchema = (m: Translate, now = new Date()) =>
       .refine((v) => v === '' || v <= latestBirth(now), m('dob_young')),
   });
 
-export const passwordConfirmSchema = (m: Translate) =>
-  z.object({ password: z.string().min(1, m('password_required')) });
+export const passwordConfirmSchema = (m: Translate, needsPassword = true) =>
+  z.object({ password: needsPassword ? z.string().min(1, m('password_required')) : z.string() });
 
 export const totpCodeSchema = (m: Translate) =>
   z.object({

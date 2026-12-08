@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { betterAuth } from 'better-auth';
+import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
 import { admin } from 'better-auth/plugins/admin';
@@ -18,6 +18,7 @@ import type { Clock } from '../application/ports.js';
 import { isValidProfile } from '../domain/account.js';
 import { isRoleList, parseRoles } from '../domain/roles.js';
 import { transactionalOutbox } from './outbox-publisher.js';
+import { socialTwoFactor } from './social-two-factor.js';
 import type { Db } from './prisma.js';
 
 type OAuthClient = { clientId: string; clientSecret: string };
@@ -53,6 +54,20 @@ const DISABLED_ADMIN = [
   'revoke-user-sessions',
   'has-permission',
 ].map((p) => `/admin/${p}`);
+
+type HookContext = NonNullable<Parameters<NonNullable<UserUpdateAfter>>[1]>['context'];
+type UserUpdateAfter = NonNullable<
+  NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['user']>['update']
+>['after'];
+
+// Turning 2FA on should lock out anyone already holding another session.
+const revokeOtherSessions = async (context: HookContext, userId: string): Promise<void> => {
+  const current = context.session?.session.token;
+  const sessions = await context.internalAdapter.listSessions(userId);
+  for (const s of sessions) {
+    if (s.token !== current) await context.internalAdapter.deleteSession(s.token);
+  }
+};
 
 export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
   const { clock, config } = deps;
@@ -134,6 +149,9 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           before: (data) => Promise.resolve(validate(data)),
           after: async (user, ctx) => {
             if (ctx?.path === '/update-user') await userUpdated(events, user);
+            if (ctx?.path === '/two-factor/verify-totp' && user.twoFactorEnabled) {
+              await revokeOtherSessions(ctx.context, user.id);
+            }
             if (ctx?.path === '/admin/set-role') {
               await rolesChanged(
                 events,
@@ -152,7 +170,12 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       },
     },
     plugins: [
-      twoFactor({ issuer: 'Serenite', trustDeviceMaxAge: 30 * 24 * 60 * 60 }),
+      twoFactor({
+        issuer: 'Serenite',
+        trustDeviceMaxAge: 30 * 24 * 60 * 60,
+        allowPasswordless: true,
+      }),
+      socialTwoFactor(),
       admin({ adminRoles: ['admin'] }),
       jwt({
         jwks: { keyPairConfig: { alg: 'EdDSA', crv: 'Ed25519' } },

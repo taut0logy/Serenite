@@ -78,7 +78,13 @@ async function runFixture(
     ...(endpoint ? { OTEL_EXPORTER_OTLP_ENDPOINT: endpoint } : {}),
   };
   if (!endpoint) delete env.OTEL_EXPORTER_OTLP_ENDPOINT;
-  const args = ['--import', probe, '--import', '@serenite/service-kit/telemetry'];
+  const args = [
+    '--experimental-strip-types',
+    '--import',
+    probe,
+    '--import',
+    '@serenite/service-kit/telemetry',
+  ];
   const { stderr } = await run('node', [...args, 'tests/integration/telemetry-fixture.ts'], {
     env,
     timeout: 60_000,

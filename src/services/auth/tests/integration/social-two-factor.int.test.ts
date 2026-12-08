@@ -77,3 +77,21 @@ test('a social-only account needs a recent sign-in to change 2FA', async () => {
   expect(res.status).toBe(403);
   expect(await res.json()).toMatchObject({ code: 'auth.reauthentication_required' });
 });
+
+test('turning 2FA off forgets trusted devices', async () => {
+  github.email = 'trusted2fa@example.com';
+  const s = await h.socialSession(github.email);
+  github.id = s.userId;
+  const { totpURI } = (await (
+    await h.call('/two-factor/enable', { body: {}, cookie: s.cookie })
+  ).json()) as { totpURI: string };
+  await h.call('/two-factor/verify-totp', { body: { code: totp(totpURI) }, cookie: s.cookie });
+  const signedIn = await h.call('/two-factor/verify-totp', {
+    body: { code: totp(totpURI), trustDevice: true },
+    cookie: h.cookieOf(await githubCallback('/groups')),
+  });
+  expect(await h.trustedDevices(s.userId)).toBe(1);
+  const off = await h.call('/two-factor/disable', { body: {}, cookie: h.cookieOf(signedIn) });
+  expect(off.status).toBe(200);
+  expect(await h.trustedDevices(s.userId)).toBe(0);
+});

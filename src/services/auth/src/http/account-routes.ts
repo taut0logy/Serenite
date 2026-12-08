@@ -23,18 +23,9 @@ export function registerReauthGuards(
     if (!state.hasPassword) req.body = { ...req.body, password: undefined };
   };
 
-  app.post(
-    '/v1/auth/delete-user',
-    { schema: { body: z.object({ password: z.string().min(1).optional() }) } },
-    async (req, reply) => {
-      await guard(req);
-      return relay(await forward(req, reply), reply);
-    },
-  );
-
-  for (const action of TWO_FACTOR_SETTINGS) {
+  for (const path of ['delete-user', ...TWO_FACTOR_SETTINGS.map((a) => `two-factor/${a}`)]) {
     app.post(
-      `/v1/auth/two-factor/${action}`,
+      `/v1/auth/${path}`,
       { schema: { body: z.looseObject({ password: z.string().min(1).optional() }) } },
       async (req, reply) => {
         await guard(req);

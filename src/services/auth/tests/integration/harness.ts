@@ -282,6 +282,11 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
     };
   }
 
+  const trustedDevices = (userId: string) =>
+    db.verification.count({
+      where: { value: userId, identifier: { startsWith: 'trust-device-' } },
+    });
+
   const events = (type: string) =>
     db.$queryRawUnsafe<Array<{ subject: string; data: Record<string, unknown> }>>(
       `select subject, envelope->'data' as data from kit.outbox_event where type = $1 order by created_at, id`,
@@ -327,6 +332,7 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
     socialSession,
     cookieOf,
     events,
+    trustedDevices,
     logs,
     stop,
   };

@@ -31,7 +31,7 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
   const idle = () => setStep({ name: 'idle' });
   const needsPassword = hasPassword !== false;
   const withPassword = (password: string) => (needsPassword ? { password } : {});
-  const failed = (error: unknown) => {
+  const reauthOrError = (error: unknown) => {
     if (problemKey(error) !== 'reauthentication_required') return error;
     setReauth(true);
     idle();
@@ -41,7 +41,7 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
     const { data, error } = await settleAuthed(() =>
       authClient.twoFactor.enable(withPassword(password)),
     );
-    if (error) return failed(error);
+    if (error) return reauthOrError(error);
     if (!data || !('totpURI' in data)) return new Error();
     setStep({ name: 'verify', uri: data.totpURI, codes: data.backupCodes });
   };
@@ -50,7 +50,7 @@ export function TwoFactorSection({ enabled }: { enabled: boolean }) {
     const { error } = await settleAuthed(() =>
       authClient.twoFactor.disable(withPassword(password)),
     );
-    if (error) return failed(error);
+    if (error) return reauthOrError(error);
     toast.success(t('disabledToast'));
     idle();
   };

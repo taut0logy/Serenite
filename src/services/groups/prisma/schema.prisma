@@ -103,6 +103,7 @@ model JoinToken {
   occurrence   Occurrence @relation(fields: [occurrenceId], references: [id])
 
   @@index([userId, issuedAt])
+  @@index([issuedAt])
   @@map("join_token")
 }
 

@@ -5,6 +5,8 @@ import { lockUser } from './user-lock.js';
 
 export const createTokenLog = (db: Db | Tx): JoinTokenLog => ({
   record: async (entry) => void (await db.joinToken.create({ data: entry })),
+  pruneBefore: async (cutoff) =>
+    void (await db.joinToken.deleteMany({ where: { issuedAt: { lt: cutoff } } })),
 });
 
 export const createTokenIssuing =

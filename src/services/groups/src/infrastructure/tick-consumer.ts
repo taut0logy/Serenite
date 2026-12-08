@@ -3,8 +3,10 @@ import { OccurrencesTick, SERVICE_POLICY } from '@serenite/contracts';
 import { startConsumer } from '@serenite/service-kit';
 import type pino from 'pino';
 import { materializeOccurrences } from '../application/materialize-occurrences.js';
+import { pruneJoinTokens } from '../application/prune-join-tokens.js';
 import type { GroupDeps } from '../application/ports.js';
 import type { Db, Tx } from './prisma.js';
+import { createTokenLog } from './token-log.js';
 
 export function startTickConsumer(opts: {
   js: JetStreamClient;
@@ -25,6 +27,7 @@ export function startTickConsumer(opts: {
     handler: async (_event, tx) => {
       const deps = opts.deps(tx);
       await materializeOccurrences(deps, deps.clock());
+      await pruneJoinTokens(createTokenLog(tx), deps.clock());
     },
   });
 }

@@ -12,6 +12,7 @@ export interface JoinTokenLog {
     occurrenceId: string;
     issuedAt: Date;
   }): Promise<void>;
+  pruneBefore(cutoff: Date): Promise<void>;
 }
 
 export interface IssuingScope {

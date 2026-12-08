@@ -1,4 +1,5 @@
 export const TOKEN_OPENS_BEFORE_MS = 10 * 60_000;
+export const TOKEN_LOG_KEPT_MS = 30 * 24 * 60 * 60_000;
 
 export type TokenRefusal = 'occurrence.cancelled' | 'occurrence.not_open' | 'occurrence.ended';
 export type SessionState = 'upcoming' | 'live' | 'ended';

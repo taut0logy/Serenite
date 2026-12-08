@@ -174,3 +174,13 @@ test('purge removes the user token log', async () => {
       (await h.count('select count(*) as n from join_token where user_id = $1', user)) === 0,
   );
 });
+
+test('the tick drops token log rows older than 30 days', async () => {
+  const { occ, user } = await setup();
+  expect((await mint(user, occ.id)).status).toBe(201);
+  const rows = () => h.count('select count(*) as n from join_token where user_id = $1', user);
+  h.setNow(new Date(Date.parse(occ.startsAt) + 31 * 24 * 60 * 60_000));
+  await h.tick();
+  await waitFor(async () => (await rows()) === 0);
+  h.setNow(null);
+});

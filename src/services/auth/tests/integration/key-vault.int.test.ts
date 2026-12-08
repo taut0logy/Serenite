@@ -34,6 +34,7 @@ test('key vault round-trips opaque blobs and is never logged', async () => {
   });
   const next = vault(4);
   expect((await put(next)).status).toBe(204);
+  expect((await put(vault(4))).status).toBe(409);
   expect(await (await h.call('/keys', { token })).json()).toEqual({ mode: 'passphrase', ...next });
 
   const other = await h.accessToken((await h.verifiedSession('kv2@example.com')).cookie);

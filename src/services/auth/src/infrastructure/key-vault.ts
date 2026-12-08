@@ -34,7 +34,7 @@ export const createKeyVault = (db: Db): KeyVault => ({
           managed_key = excluded.managed_key,
           managed_key_id = excluded.managed_key_id,
           updated_at = now()
-        where wrapped_key.version <= excluded.version
+        where wrapped_key.version < excluded.version
           and (wrapped_key.mode = excluded.mode or ${allowModeChange})`) === 1
     );
   },

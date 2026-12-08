@@ -8,6 +8,7 @@ export type GroupErrorCode =
   | 'group.invalid_schedule'
   | 'group.not_member'
   | 'group.facilitator_required'
+  | 'group.facilitator_is_member'
   | 'occurrence.not_found'
   | 'occurrence.cancelled'
   | 'occurrence.not_open'
@@ -47,8 +48,10 @@ export class CapacityBelowMembersError extends GroupError {
   }
 }
 
+export type JoinRefusal = Ineligibility | 'leads_group';
+
 export class JoinRefusedError extends Error {
-  constructor(readonly reason: Ineligibility) {
+  constructor(readonly reason: JoinRefusal) {
     super(reason);
   }
 }

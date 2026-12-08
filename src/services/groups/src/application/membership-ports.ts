@@ -1,5 +1,6 @@
 import type { EligibilitySnapshot } from '@serenite/contracts';
-import type { GroupFacts, Ineligibility } from '@serenite/matching';
+import type { GroupFacts } from '@serenite/matching';
+import type { JoinRefusal } from './group-errors.js';
 
 export interface EligibilitySource {
   // Null when the user has no completed assessment.
@@ -24,8 +25,9 @@ export interface MembershipStore {
     decide: (facts: {
       groupCount: number;
       isMember: boolean;
+      leadsGroup: boolean;
       group: GroupFacts;
-    }) => Ineligibility | null;
+    }) => JoinRefusal | null;
   }): Promise<ActiveMembership & { id: string }>;
   leave(userId: string, groupId: string, now: Date, reason?: 'left' | 'rematched'): Promise<void>;
   mine(userId: string): Promise<ActiveMembership[]>;

@@ -19,12 +19,19 @@ export async function joinGroup(
     placement,
     now: deps.clock(),
     snapshot,
-    decide: ({ groupCount, isMember, group }) =>
-      checkEligibility(
-        { level: snapshot.overallSeverity, blocked: snapshot.riskEscalated, groupCount, isMember },
-        group,
-        GROUP_POLICY,
-      ),
+    decide: ({ groupCount, isMember, leadsGroup, group }) =>
+      leadsGroup
+        ? 'leads_group'
+        : checkEligibility(
+            {
+              level: snapshot.overallSeverity,
+              blocked: snapshot.riskEscalated,
+              groupCount,
+              isMember,
+            },
+            group,
+            GROUP_POLICY,
+          ),
   });
   return { membershipId: joined.id, groupId, joinedAt: joined.joinedAt };
 }

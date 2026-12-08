@@ -6,6 +6,7 @@ import { createSupportStore } from '../../src/infrastructure/prisma-support-stor
 import { createUserDirectory } from '../../src/infrastructure/prisma-user-directory.js';
 import { createUserPurge } from '../../src/infrastructure/prisma-user-purge.js';
 import { groupBody, startGroups, type Harness } from './harness.js';
+import { addUser } from './schedule-fixtures.js';
 
 let h: Harness;
 beforeAll(async () => {
@@ -96,6 +97,20 @@ test('band below min or above max is 403 eligibility.band_out_of_range; facilita
   const needsLead = await create({ minBand: 'MODERATE', maxBand: 'MODERATE' });
   const res = await join(eligible('MODERATE'), needsLead.id);
   expect([res.status, await code(res)]).toEqual([409, 'group.facilitator_required']);
+});
+
+test('a facilitator cannot join the group they lead, nor lead a group they belong to', async () => {
+  const g = await create();
+  const lead = eligible();
+  await addUser(h, lead, 'Lena Lead', ['user', 'facilitator']);
+  await h.admin$('PUT', `/v1/groups/${g.id}/facilitator`, { userId: lead });
+  const res = await join(lead, g.id);
+  expect([res.status, await code(res)]).toEqual([409, 'group.leads_group']);
+
+  const other = await create();
+  expect((await join(lead, other.id)).status).toBe(201);
+  const assign = await h.admin$('PUT', `/v1/groups/${other.id}/facilitator`, { userId: lead });
+  expect([assign.status, await code(assign)]).toEqual([409, 'group.facilitator_is_member']);
 });
 
 test('exit: two concurrent joins for the last seat, exactly one 201 and one 409 group.full; memberCount equals capacity', async () => {

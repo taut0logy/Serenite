@@ -63,6 +63,10 @@ export const createGroupStore = (db: Db | Tx): GroupStore => ({
           select: { roles: true },
         });
         if (!roles?.roles.includes('facilitator')) throw new GroupError('group.not_a_facilitator');
+        const member = { groupId: id, userId: patch.facilitatorId, leftAt: null };
+        if (await tx.membership.count({ where: member })) {
+          throw new GroupError('group.facilitator_is_member');
+        }
       }
       const group = await lockActive(tx, id);
       if (!group) throw new GroupError('group.not_found');

@@ -6,6 +6,7 @@ const PROBLEMS = {
   'group.limit_reached': { key: 'problems.limit', next: 'mine' },
   'eligibility.band_out_of_range': { key: 'problems.band', next: 'recommendations' },
   'group.facilitator_required': { key: 'problems.facilitator', next: null },
+  'group.leads_group': { key: 'problems.leadsGroup', next: null },
   'eligibility.assessment_required': { key: 'problems.assessment', next: 'checkin' },
   'eligibility.risk_escalated': { key: 'problems.risk', next: 'paused' },
   'eligibility.unavailable': { key: 'problems.unavailable', next: 'retry' },

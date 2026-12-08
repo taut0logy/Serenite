@@ -44,6 +44,7 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       const reason = decide({
         groupCount,
         isMember: isMember > 0,
+        leadsGroup: group.facilitatorId === userId,
         group: {
           minLevel: group.minBand,
           maxLevel: group.maxBand,

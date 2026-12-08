@@ -10,6 +10,7 @@ const KNOWN = [
   'group.not_a_facilitator',
   'group.invalid_schedule',
   'group.facilitator_required',
+  'group.facilitator_is_member',
   'occurrence.not_found',
   'occurrence.cancelled',
   'occurrence.past',

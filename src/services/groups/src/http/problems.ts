@@ -10,6 +10,7 @@ const status: Record<GroupErrorCode, number> = {
   'group.invalid_schedule': 422,
   'group.not_member': 404,
   'group.facilitator_required': 409,
+  'group.facilitator_is_member': 409,
   'occurrence.not_found': 404,
   'occurrence.cancelled': 409,
   'occurrence.not_open': 409,

@@ -1,8 +1,14 @@
-import { metrics, type Meter } from '@opentelemetry/api';
+import { metrics, type Attributes, type Counter, type Meter } from '@opentelemetry/api';
 import type { ZodApp } from './server.js';
 import type { SqlDb } from './messaging/sql.js';
 
 export const meter = (): Meter => metrics.getMeter('serenite');
+
+export function zeroedCounter(name: string, description: string, series: Attributes[]): Counter {
+  const counter = meter().createCounter(name, { description });
+  for (const attrs of series) counter.add(0, attrs);
+  return counter;
+}
 
 const HEALTH = new Set(['/healthz', '/readyz']);
 

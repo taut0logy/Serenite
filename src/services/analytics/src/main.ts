@@ -44,7 +44,7 @@ const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const pseudo = createHmacPseudonymizer(config.pseudonymKey);
 const consumers = await startConsumers({ js: jetstream(nc), db, pseudo, log });
 consumerReady = consumers.ready;
-let lastRollup: Date | null = null;
+let lastRollup = new Date();
 observeRollupAge(
   () => lastRollup,
   () => new Date(),

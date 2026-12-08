@@ -1,4 +1,4 @@
-import { meter } from '@serenite/service-kit';
+import { meter, zeroedCounter } from '@serenite/service-kit';
 import type { Sfu, SfuStats } from '../application/ports.js';
 
 const CACHE_MS = 15_000;
@@ -17,9 +17,9 @@ export function observeSfu(sfu: Sfu, now: () => number = Date.now): void {
     unit: 'By',
     description: 'Media bytes sent',
   });
-  const lost = m.createCounter('serenite.meet.rooms_lost', {
-    description: 'Rooms lost to a media worker failure',
-  });
+  const lost = zeroedCounter('serenite.meet.rooms_lost', 'Rooms lost to a media worker failure', [
+    {},
+  ]);
   sfu.onRoomLost(() => lost.add(1));
   let cached: { at: number; stats: SfuStats } | undefined;
   m.addBatchObservableCallback(

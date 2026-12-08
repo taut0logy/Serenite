@@ -98,3 +98,49 @@ tests:
             exp_annotations:
               summary: 'serenite/auth returns more than 5% 5xx'
               runbook: 'infra/compose/deploy.md#alert-higherrorrate'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_analytics_rollup_age_seconds{job="serenite/analytics"}'
+        values: '0+60x90'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: AnalyticsRollupStale
+        exp_alerts: []
+      - eval_time: 85m
+        alertname: AnalyticsRollupStale
+        exp_alerts:
+          - exp_labels: { severity: warning, job: serenite/analytics }
+            exp_annotations:
+              summary: 'The analytics rollup has not succeeded for over an hour'
+              runbook: 'infra/compose/deploy.md#alert-analyticsrollupstale'
+  - interval: 1m
+    input_series:
+      - series: 'up{job="collector"}'
+        values: '1 0 0 0 0 0 0 0'
+      - series: 'up{job="nats"}'
+        values: '1 1 1 1 1 1 1 1'
+      - series: 'up{job="prometheus"}'
+        values: '0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MonitoringDown
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MonitoringDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: collector }
+            exp_annotations:
+              summary: 'Prometheus cannot scrape collector'
+              runbook: 'infra/compose/deploy.md#alert-monitoringdown'
+  - interval: 1m
+    input_series:
+      - series: 'serenite_notify_deliveries_total{channel="push", result="gone"}'
+        values: '0+10x40'
+      - series: 'serenite_notify_deliveries_total{channel="push", result="skipped"}'
+        values: '0+10x40'
+      - series: 'serenite_notify_deliveries_total{channel="push", result="sent"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: NotifyDeliveryFailing
+        exp_alerts: []

@@ -1,13 +1,15 @@
-import { meter } from '@serenite/service-kit';
-import type { JobKind } from '../domain/job-plan.js';
+import { meter, zeroedCounter } from '@serenite/service-kit';
+import { JOB_KINDS, type JobKind } from '../domain/job-plan.js';
 import type { JobStore, Signals } from '../application/ports.js';
 
 const CACHE_MS = 15_000;
 
 export function schedulerSignals(): Signals {
-  const failures = meter().createCounter('serenite.scheduler.fire_failures', {
-    description: 'Jobs that threw while firing',
-  });
+  const failures = zeroedCounter(
+    'serenite.scheduler.fire_failures',
+    'Jobs that threw while firing',
+    JOB_KINDS.map((kind) => ({ kind })),
+  );
   return { fireFailed: (kind: JobKind) => failures.add(1, { kind }) };
 }
 

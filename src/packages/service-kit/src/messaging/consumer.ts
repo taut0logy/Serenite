@@ -43,6 +43,7 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   const keepAliveMs = Math.max(10, (config.ack_wait ?? 30_000_000_000) / 2_000_000);
   let stopped = false;
   let alive = true;
+  handled.add(0, { durable, outcome: 'dead_letter' });
 
   const deadLetter = async (msg: JsMsg, reason: string, detail: string): Promise<void> => {
     const h = headers();

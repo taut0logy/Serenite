@@ -210,7 +210,7 @@ This adds the Collector, Prometheus (15 days, 2 GB), Alertmanager, Loki (14 days
 
 Nothing but Grafana publishes a port. Grafana binds `127.0.0.1:3000`, has anonymous access and sign-up off and the admin password from `GF_SECURITY_ADMIN_PASSWORD` in `.env.grafana` (applied on first start only; later change it with `grafana cli admin reset-admin-password`). Reach it over an SSH tunnel only, `ssh -L 3000:127.0.0.1:3000 <host>`, then open `http://127.0.0.1:3000`; never route it through Traefik. Dev's `next dev` also uses port 3000, which does not clash because `obs` is a deploy-only profile there.
 
-Alerts are emailed to `ALERT_EMAIL_TO` through `ALERT_SMTP_SMARTHOST`. Critical alerts repeat hourly, warnings every 6 hours. Test the mail path with `--profile dev-mail` (Mailpit).
+Alerts are emailed to `ALERT_EMAIL_TO` through `ALERT_SMTP_SMARTHOST`. Alertmanager has no SMTP login yet, so production needs a relay that accepts the compose network without credentials, or an M8 change. Critical alerts repeat hourly, warnings every 6 hours. Test the mail path with `--profile dev-mail` (Mailpit).
 
 The Alertmanager config is rendered at start from `observability/alertmanager/alertmanager.tmpl.yml` with `sed`, so values must not contain `|` or `&`.
 
@@ -268,7 +268,11 @@ Meet workers use more than 85% of a core for 10 minutes. Run the stats call abov
 
 ### alert-analyticsrollupstale
 
-The daily rollup has not run for an hour. Run `dc logs --tail 100 analytics`, `dc exec analytics node -e "fetch('http://127.0.0.1:4091/readyz').then(r=>r.text()).then(console.log)"`, and `nats consumer report PROFILE` for lag on the analytics durables.
+The daily rollup has not succeeded for an hour (age counts from process start until the first success). Run `dc logs --tail 100 analytics`, `dc exec analytics node -e "fetch('http://127.0.0.1:4091/readyz').then(r=>r.text()).then(console.log)"`, and `nats consumer report PROFILE` for lag on the analytics durables.
+
+### alert-monitoringdown
+
+Prometheus cannot scrape the OpenTelemetry collector or the NATS exporter, so service readiness, dead-letter and lag alerts are blind. Run `dc ps otel-collector nats-exporter`, `dc logs --tail 100 otel-collector nats-exporter`, and `dc up -d otel-collector nats-exporter` with the same profile flags.
 
 ### alert-certificateexpiry
 

@@ -2,7 +2,15 @@
 
 import { createSession } from '@serenite/assessment-banks';
 import type { Bytes } from '@serenite/crypto';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { initialState, localEscalation, reduce, submittedElsewhere } from './assessment-machine';
 import type { Draft } from './context';
@@ -94,7 +102,8 @@ export function useAssessment(userId: string, key: Bytes) {
 
   useEffect(() => () => driver.stop(), [driver]);
 
-  useEffect(() => {
+  // Layout timing keeps a render from showing "saved" between an answer and its save.
+  useLayoutEffect(() => {
     const { phase, session, sittingId, pending } = state;
     if (!session || !sittingId) return;
     if (phase !== 'running' && phase !== 'finishing' && phase !== 'submitting') return;

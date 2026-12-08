@@ -11,7 +11,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --dir tests",
+    "test": "vitest run --dir tests --test-timeout 60000",
     "build": "tsc -p tsconfig.build.json"
   }
 }

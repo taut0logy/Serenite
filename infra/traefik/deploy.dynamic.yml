@@ -9,6 +9,9 @@ http:
       rateLimit: { average: 10, period: 1m, burst: 10 }
     rl-auth:
       rateLimit: { average: 120, period: 1m, burst: 60 }
+    # session reads and token mints follow every page and API call; credential posts stay on rl-auth
+    rl-auth-read:
+      rateLimit: { average: 600, period: 1m, burst: 200 }
     rl-classify:
       rateLimit: { average: 10, period: 1m, burst: 10 }
     rl-contributions:
@@ -49,6 +52,12 @@ http:
       priority: 200
       entryPoints: [web]
       middlewares: [rl-sign-up]
+      service: auth
+    auth-read:
+      rule: Method(`GET`) && PathRegexp(`(?i)^/v1/auth/(token|get-session)/*$`)
+      priority: 200
+      entryPoints: [web]
+      middlewares: [rl-auth-read]
       service: auth
     auth:
       rule: PathRegexp(`(?i)^/v1/auth(/.*)?$`)

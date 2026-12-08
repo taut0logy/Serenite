@@ -79,6 +79,11 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # one shard per viewport: the whole suite on one runner does not fit the hour
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, tablet, mobile]
     env:
       TAG: ci
       COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail
@@ -96,7 +101,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-auth:ci
           load: true
           cache-from: type=gha,scope=auth
-          cache-to: type=gha,scope=auth,mode=max
+          cache-to: type=gha,scope=auth,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -107,7 +112,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-notify:ci
           load: true
           cache-from: type=gha,scope=notify
-          cache-to: type=gha,scope=notify,mode=max
+          cache-to: type=gha,scope=notify,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -118,7 +123,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-profile:ci
           load: true
           cache-from: type=gha,scope=profile
-          cache-to: type=gha,scope=profile,mode=max
+          cache-to: type=gha,scope=profile,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -129,7 +134,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-groups:ci
           load: true
           cache-from: type=gha,scope=groups
-          cache-to: type=gha,scope=groups,mode=max
+          cache-to: type=gha,scope=groups,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -140,7 +145,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-matcher:ci
           load: true
           cache-from: type=gha,scope=matcher
-          cache-to: type=gha,scope=matcher,mode=max
+          cache-to: type=gha,scope=matcher,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -151,7 +156,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-meet:ci
           load: true
           cache-from: type=gha,scope=meet
-          cache-to: type=gha,scope=meet,mode=max
+          cache-to: type=gha,scope=meet,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -162,7 +167,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-scheduler:ci
           load: true
           cache-from: type=gha,scope=scheduler
-          cache-to: type=gha,scope=scheduler,mode=max
+          cache-to: type=gha,scope=scheduler,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -173,7 +178,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-analytics:ci
           load: true
           cache-from: type=gha,scope=analytics
-          cache-to: type=gha,scope=analytics,mode=max
+          cache-to: type=gha,scope=analytics,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -184,7 +189,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-realtime:ci
           load: true
           cache-from: type=gha,scope=realtime
-          cache-to: type=gha,scope=realtime,mode=max
+          cache-to: type=gha,scope=realtime,mode=max,ignore-error=true
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -192,7 +197,7 @@ jobs:
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
           cache-from: type=gha,scope=web
-          cache-to: type=gha,scope=web,mode=max
+          cache-to: type=gha,scope=web,mode=max,ignore-error=true
       - run: infra/compose/gen-env.sh
       - run: $COMPOSE up -d --wait
       - name: edge is serving
@@ -227,10 +232,11 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @serenite/web...
       - run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
       - name: e2e without the meeting specs
-        run: pnpm --filter @serenite/web e2e $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
+        run: pnpm --filter @serenite/web e2e --project=${{ matrix.project }} $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
       - name: e2e meeting specs
-        run: pnpm --filter @serenite/web e2e meeting
+        run: pnpm --filter @serenite/web e2e --project=${{ matrix.project }} meeting
       - name: obs profile alerts end to end
+        if: matrix.project == 'desktop'
         env:
           COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs
           OTEL_ENDPOINT: http://otel-collector:4318
@@ -240,7 +246,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             src/apps/web/playwright-report
             src/apps/web/test-results

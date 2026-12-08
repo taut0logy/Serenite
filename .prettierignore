@@ -8,6 +8,7 @@ dist
 /src/services/profile/openapi.json
 /src/services/groups/openapi.json
 /src/services/matcher/openapi.json
+/src/services/notify/openapi.json
 /client
 /agents
 /meet

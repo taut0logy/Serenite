@@ -113,15 +113,27 @@
                             ]
                           }
                         },
-                        "required": ["id", "kind", "ref", "createdAt", "readAt"],
+                        "required": [
+                          "id",
+                          "kind",
+                          "ref",
+                          "createdAt",
+                          "readAt"
+                        ],
                         "additionalProperties": false
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "nextCursor"],
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -155,7 +167,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -189,7 +206,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -219,7 +241,9 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["unread"],
+                  "required": [
+                    "unread"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -253,7 +277,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -284,7 +313,9 @@
                         }
                       }
                     },
-                    "required": ["ids"],
+                    "required": [
+                      "ids"
+                    ],
                     "additionalProperties": false
                   },
                   {
@@ -292,10 +323,14 @@
                     "properties": {
                       "all": {
                         "type": "boolean",
-                        "enum": [true]
+                        "enum": [
+                          true
+                        ]
                       }
                     },
-                    "required": ["all"],
+                    "required": [
+                      "all"
+                    ],
                     "additionalProperties": false
                   }
                 ]
@@ -340,7 +375,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -374,7 +414,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -411,7 +456,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "checkins": {
@@ -424,7 +472,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "support": {
@@ -437,7 +488,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "suggestions": {
@@ -450,7 +504,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "staff": {
@@ -463,11 +520,19 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         }
                       },
-                      "required": ["sessions", "checkins", "support", "suggestions"],
+                      "required": [
+                        "sessions",
+                        "checkins",
+                        "support",
+                        "suggestions"
+                      ],
                       "additionalProperties": false
                     },
                     "quietHours": {
@@ -484,7 +549,10 @@
                               "maxLength": 5
                             }
                           },
-                          "required": ["start", "end"],
+                          "required": [
+                            "start",
+                            "end"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -499,7 +567,10 @@
                     },
                     "locale": {
                       "type": "string",
-                      "enum": ["en", "bn"]
+                      "enum": [
+                        "en",
+                        "bn"
+                      ]
                     },
                     "version": {
                       "type": "integer",
@@ -551,7 +622,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -580,7 +656,10 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["email", "push"],
+                        "required": [
+                          "email",
+                          "push"
+                        ],
                         "additionalProperties": false
                       },
                       "checkins": {
@@ -593,7 +672,10 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["email", "push"],
+                        "required": [
+                          "email",
+                          "push"
+                        ],
                         "additionalProperties": false
                       },
                       "support": {
@@ -606,7 +688,10 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["email", "push"],
+                        "required": [
+                          "email",
+                          "push"
+                        ],
                         "additionalProperties": false
                       },
                       "suggestions": {
@@ -619,7 +704,10 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["email", "push"],
+                        "required": [
+                          "email",
+                          "push"
+                        ],
                         "additionalProperties": false
                       },
                       "staff": {
@@ -629,11 +717,18 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["push"],
+                        "required": [
+                          "push"
+                        ],
                         "additionalProperties": false
                       }
                     },
-                    "required": ["sessions", "checkins", "support", "suggestions"],
+                    "required": [
+                      "sessions",
+                      "checkins",
+                      "support",
+                      "suggestions"
+                    ],
                     "additionalProperties": false
                   },
                   "quietHours": {
@@ -650,7 +745,10 @@
                             "maxLength": 5
                           }
                         },
-                        "required": ["start", "end"],
+                        "required": [
+                          "start",
+                          "end"
+                        ],
                         "additionalProperties": false
                       },
                       {
@@ -665,7 +763,10 @@
                   },
                   "locale": {
                     "type": "string",
-                    "enum": ["en", "bn"]
+                    "enum": [
+                      "en",
+                      "bn"
+                    ]
                   },
                   "version": {
                     "type": "integer",
@@ -673,7 +774,13 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["categories", "quietHours", "timeZone", "locale", "version"],
+                "required": [
+                  "categories",
+                  "quietHours",
+                  "timeZone",
+                  "locale",
+                  "version"
+                ],
                 "additionalProperties": false
               }
             }
@@ -705,7 +812,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "checkins": {
@@ -718,7 +828,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "support": {
@@ -731,7 +844,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "suggestions": {
@@ -744,7 +860,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         },
                         "staff": {
@@ -757,11 +876,19 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["email", "push"],
+                          "required": [
+                            "email",
+                            "push"
+                          ],
                           "additionalProperties": false
                         }
                       },
-                      "required": ["sessions", "checkins", "support", "suggestions"],
+                      "required": [
+                        "sessions",
+                        "checkins",
+                        "support",
+                        "suggestions"
+                      ],
                       "additionalProperties": false
                     },
                     "quietHours": {
@@ -778,7 +905,10 @@
                               "maxLength": 5
                             }
                           },
-                          "required": ["start", "end"],
+                          "required": [
+                            "start",
+                            "end"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -793,7 +923,10 @@
                     },
                     "locale": {
                       "type": "string",
-                      "enum": ["en", "bn"]
+                      "enum": [
+                        "en",
+                        "bn"
+                      ]
                     },
                     "version": {
                       "type": "integer",
@@ -801,7 +934,13 @@
                       "maximum": 9007199254740991
                     }
                   },
-                  "required": ["categories", "quietHours", "timeZone", "locale", "version"],
+                  "required": [
+                    "categories",
+                    "quietHours",
+                    "timeZone",
+                    "locale",
+                    "version"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -835,7 +974,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -869,7 +1013,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -903,7 +1052,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -937,7 +1091,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -957,7 +1116,10 @@
                 "properties": {
                   "locale": {
                     "type": "string",
-                    "enum": ["en", "bn"]
+                    "enum": [
+                      "en",
+                      "bn"
+                    ]
                   },
                   "timeZone": {
                     "type": "string",
@@ -965,7 +1127,10 @@
                     "maxLength": 64
                   }
                 },
-                "required": ["locale", "timeZone"],
+                "required": [
+                  "locale",
+                  "timeZone"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1008,7 +1173,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1042,7 +1212,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1076,7 +1251,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1104,7 +1284,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["publicKey"],
+                  "required": [
+                    "publicKey"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1138,7 +1320,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1172,7 +1359,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1208,7 +1400,9 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["webpush"]
+                            "enum": [
+                              "webpush"
+                            ]
                           },
                           "createdAt": {
                             "type": "string",
@@ -1228,12 +1422,19 @@
                             ]
                           }
                         },
-                        "required": ["id", "kind", "createdAt", "lastSuccessAt"],
+                        "required": [
+                          "id",
+                          "kind",
+                          "createdAt",
+                          "lastSuccessAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1267,7 +1468,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1285,7 +1491,9 @@
                 "properties": {
                   "kind": {
                     "type": "string",
-                    "enum": ["webpush"]
+                    "enum": [
+                      "webpush"
+                    ]
                   },
                   "endpoint": {
                     "type": "string",
@@ -1306,11 +1514,18 @@
                         "pattern": "^[A-Za-z0-9_-]+$"
                       }
                     },
-                    "required": ["p256dh", "auth"],
+                    "required": [
+                      "p256dh",
+                      "auth"
+                    ],
                     "additionalProperties": false
                   }
                 },
-                "required": ["kind", "endpoint", "keys"],
+                "required": [
+                  "kind",
+                  "endpoint",
+                  "keys"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1335,7 +1550,9 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
-                  "required": ["id"],
+                  "required": [
+                    "id"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1369,7 +1586,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1403,7 +1625,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1437,7 +1664,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1497,7 +1729,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1531,7 +1768,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1565,7 +1807,12 @@
                       "type": "string"
                     }
                   },
-                  "required": ["type", "title", "status", "code"],
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
                   "additionalProperties": false
                 }
               }

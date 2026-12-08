@@ -78,14 +78,11 @@ jobs:
   images:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # one shard per viewport: the whole suite on one runner does not fit the hour
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [desktop, tablet, mobile]
+    timeout-minutes: 75
     env:
       TAG: ci
+      EDGE_SIGN_UP_PER_MIN: 600
+      EDGE_ALTCHA_PER_MIN: 600
       COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail
       CI: 'true'
     steps:
@@ -231,12 +228,17 @@ jobs:
           "
       - run: pnpm install --frozen-lockfile --filter @serenite/web...
       - run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
-      - name: e2e without the meeting specs
-        run: pnpm --filter @serenite/web e2e --project=${{ matrix.project }} $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
-      - name: e2e meeting specs
-        run: pnpm --filter @serenite/web e2e --project=${{ matrix.project }} meeting
+      # flows are viewport-independent; tablet and mobile flows run in the local closing runs
+      - name: e2e desktop without the meeting specs
+        run: pnpm --filter @serenite/web e2e --project=desktop $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
+      - name: e2e desktop meeting specs
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @serenite/web e2e --project=desktop meeting
+      - name: e2e 320 px layout on the mobile project
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @serenite/web e2e --project=mobile layout
       - name: obs profile alerts end to end
-        if: matrix.project == 'desktop'
+        if: ${{ !cancelled() }}
         env:
           COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs
           OTEL_ENDPOINT: http://otel-collector:4318
@@ -246,7 +248,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report
           path: |
             src/apps/web/playwright-report
             src/apps/web/test-results

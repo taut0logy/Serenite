@@ -3,10 +3,11 @@
 # scheduler 4081) are never routed; scheduler has no public port.
 http:
   middlewares:
+    # CI signs up many users from one IP; compose passes the production values by default
     rl-altcha:
-      rateLimit: { average: 30, period: 1m, burst: 20 }
+      rateLimit: { average: {{ env "EDGE_ALTCHA_PER_MIN" }}, period: 1m, burst: 20 }
     rl-sign-up:
-      rateLimit: { average: 10, period: 1m, burst: 10 }
+      rateLimit: { average: {{ env "EDGE_SIGN_UP_PER_MIN" }}, period: 1m, burst: {{ env "EDGE_SIGN_UP_PER_MIN" }} }
     rl-auth:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     # session reads and token mints follow every page and API call; credential posts stay on rl-auth

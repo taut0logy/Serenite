@@ -279,6 +279,9 @@ services:
     image: traefik:v3.8
     restart: unless-stopped
     ports: ['${EDGE_BIND:-127.0.0.1:8081}:80']
+    environment:
+      EDGE_SIGN_UP_PER_MIN: ${EDGE_SIGN_UP_PER_MIN:-10}
+      EDGE_ALTCHA_PER_MIN: ${EDGE_ALTCHA_PER_MIN:-30}
     volumes:
       - ../traefik/deploy.traefik.yml:/etc/traefik/traefik.yml:ro
       - ../traefik/deploy.dynamic.yml:/etc/traefik/dynamic.yml:ro

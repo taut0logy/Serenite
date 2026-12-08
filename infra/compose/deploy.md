@@ -63,21 +63,24 @@ Only Traefik publishes a port, `127.0.0.1:8081` by default (`EDGE_BIND` override
 
 Edge limits per client IP in `deploy.dynamic.yml`, on top of auth's own limits (sign-in 5 per minute, sign-up 3 per hour):
 
-| Route                                        | Average        | Burst |
-| -------------------------------------------- | -------------- | ----- |
-| `GET /v1/auth/altcha*`                       | 30 per minute  | 20    |
-| `POST /v1/auth/sign-up/email`                | 10 per minute  | 10    |
-| everything else under `/v1/auth/*`           | 120 per minute | 60    |
-| `POST /v1/profile/classify`                  | 10 per minute  | 10    |
-| `POST /v1/profile/calibration/contributions` | 5 per minute   | 5     |
-| everything else under `/v1/profile/*`        | 120 per minute | 60    |
-| `/v1/groups/support*` (crisis support)       | none at edge   |       |
-| everything else under `/v1/groups/*`         | 120 per minute | 60    |
-| `/v1/recommendations*`                       | 60 per minute  | 30    |
-| `GET /v1/meet/ws`                            | 60 per minute  | 30    |
-| everything else under `/v1/meet/*`           | 60 per minute  | 30    |
-| `/v1/notifications*`                         | 120 per minute | 60    |
-| `GET /v1/rt`                                 | 30 per minute  | 20    |
+| Route                                            | Average         | Burst |
+| ------------------------------------------------ | --------------- | ----- |
+| `GET /v1/auth/altcha*`                           | 30 per minute   | 20    |
+| `POST /v1/auth/sign-up/email`                    | 10 per minute   | 10    |
+| `GET /v1/auth/token`, `GET /v1/auth/get-session` | 1200 per minute | 400   |
+| everything else under `/v1/auth/*`               | 120 per minute  | 60    |
+| `POST /v1/profile/classify`                      | 10 per minute   | 10    |
+| `POST /v1/profile/calibration/contributions`     | 5 per minute    | 5     |
+| everything else under `/v1/profile/*`            | 120 per minute  | 60    |
+| `/v1/groups/support*` (crisis support)           | none at edge    |       |
+| everything else under `/v1/groups/*`             | 120 per minute  | 60    |
+| `/v1/recommendations*`                           | 60 per minute   | 30    |
+| `GET /v1/meet/ws`                                | 60 per minute   | 30    |
+| everything else under `/v1/meet/*`               | 60 per minute   | 30    |
+| `/v1/notifications*`                             | 120 per minute  | 60    |
+| `GET /v1/rt`                                     | 30 per minute   | 20    |
+
+The altcha and sign-up averages come from `EDGE_ALTCHA_PER_MIN` and `EDGE_SIGN_UP_PER_MIN` (defaults 30 and 10); only CI raises them, as its tests sign up many users from one address.
 
 Edge buckets are per connecting address. Behind a shared TLS proxy every user shares one bucket unless the proxy is listed in `trustedIPs` (with `ipStrategy.depth` on the limiters); size the limits for that or set both. Crisis support is deliberately not limited at the edge: groups limits messages per sender and thread (20 per minute) in the database, so other users cannot throttle a person in crisis.
 

@@ -14,7 +14,7 @@ has_series() { prom "count({__name__=~\"$1\"})" | grep -q '"value"'; }
 curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health -o /dev/null
 
 # the request metrics exist only after a request and the consumer ones after a delivery
-curl -s -o /dev/null http://127.0.0.1:8081/v1/groups
+curl -s --retry 10 --retry-connrefused -o /dev/null http://127.0.0.1:8081/v1/groups
 $COMPOSE run --rm -T --no-deps provision node --input-type=module -e "
 import { connect } from '@nats-io/transport-node';
 import { jetstream } from '@nats-io/jetstream';

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # docker build -f infra/docker/web.Dockerfile .
 # Runtime env: AUTH_URL is the internal base URL of the auth service for the server-side session check.
-FROM node:22-slim AS base
+FROM node:22-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 RUN corepack enable
 WORKDIR /repo
@@ -13,7 +13,7 @@ COPY . .
 RUN --mount=type=cache,target=/pnpm/store pnpm install --offline --frozen-lockfile --filter "@serenite/web..."
 RUN pnpm --filter "@serenite/web..." build
 
-FROM node:22-slim
+FROM node:22-trixie-slim
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /repo/src/apps/web/.next/standalone ./

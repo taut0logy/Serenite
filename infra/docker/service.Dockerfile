@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # docker build -f infra/docker/service.Dockerfile --build-arg SERVICE=auth --build-arg INTERNAL_PORT=4011 .
-FROM node:22-slim AS base
+FROM node:22-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
 RUN corepack enable
 WORKDIR /repo
@@ -18,7 +18,7 @@ RUN rm -rf /out/src /out/tests /out/tsconfig*.json \
  && cd /out/node_modules/.pnpm \
  && rm -rf next@* @next+* @img+* @rolldown+* @playwright+* playwright* lightningcss* typescript@*
 
-FROM node:22-slim
+FROM node:22-trixie-slim
 # the Prisma schema engine behind MIGRATE_ONLY needs libssl
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 ARG INTERNAL_PORT

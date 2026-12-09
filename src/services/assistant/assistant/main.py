@@ -1,0 +1,97 @@
+import asyncio
+import contextlib
+import os
+import sys
+
+import httpx
+import nats
+from fastapi import FastAPI
+
+from assistant.config import load_env
+from assistant.http.routes import create_app
+from assistant.infrastructure.consumers import on_support_closed, on_user_deleted, sweep_loop
+from assistant.infrastructure.pg_store import PgStore
+from assistant.migrate import MIGRATIONS
+from serenite_kit.app import install_jwks, require_user, run_apps
+from serenite_kit.consumer import run_consumer
+from serenite_kit.db import create_pool, ensure_kit_schema
+from serenite_kit.denylist import SessionDenylist, subscribe_revocations
+from serenite_kit.jwks import JwksKeySource
+from serenite_kit.jwt_verify import UserTokenVerifier
+from serenite_kit.migrate import migrate
+from serenite_kit.outbox import OutboxRelay
+from serenite_kit.service_token import ServiceSigner
+
+
+async def main() -> None:
+    load_env()
+    signer = ServiceSigner('assistant', os.environ['ASSISTANT_SIGNING_KEY'])
+    pool = create_pool(os.environ['DATABASE_URL'])
+    await pool.open()
+    async with pool.connection() as conn:
+        await ensure_kit_schema(conn)
+        await migrate(conn, MIGRATIONS)
+    nc = await nats.connect(
+        os.environ['NATS_URL'],
+        user='assistant',
+        password=os.environ['NATS_PASSWORD'],
+        inbox_prefix=b'_INBOX_assistant',
+    )
+    js = nc.jetstream()
+    denylist = SessionDenylist()
+    await subscribe_revocations(nc, denylist)
+    http = httpx.AsyncClient(timeout=5)
+    verifier = UserTokenVerifier(JwksKeySource(os.environ['AUTH_JWKS_URL'], http), denylist)
+    store = PgStore(pool)
+    relay = OutboxRelay(pool, js)
+    relay.start()
+    internal = FastAPI()
+    install_jwks(internal, signer)
+
+    async def ready() -> bool:
+        return nc.is_connected and await store.ping()
+
+    tasks = [
+        asyncio.create_task(
+            run_apps(
+                create_app(store, require_user(verifier)),
+                internal,
+                int(os.environ.get('ASSISTANT_PORT', '4110')),
+                int(os.environ.get('ASSISTANT_INTERNAL_PORT', '4111')),
+                ready,
+            )
+        ),
+        asyncio.create_task(
+            run_consumer(
+                js, pool, 'AUTH', 'assistant-user-deleted', 'auth.user.deleted.v1', on_user_deleted
+            )
+        ),
+        asyncio.create_task(
+            run_consumer(
+                js,
+                pool,
+                'GROUPS',
+                'assistant-support-closed',
+                'groups.support.closed.v1',
+                on_support_closed,
+            )
+        ),
+        asyncio.create_task(sweep_loop(store)),
+    ]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await relay.stop()
+        with contextlib.suppress(Exception):
+            await nc.drain()
+        await http.aclose()
+        await pool.close()
+
+
+if __name__ == '__main__':
+    if sys.platform == 'win32':
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    asyncio.run(main())

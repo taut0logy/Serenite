@@ -9,6 +9,7 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "assistant",
     "diary",
     "serenite-kit",
     "serenite-python",
@@ -44,6 +45,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl", hash = "sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026", size = 134521, upload-time = "2026-11-01T11:20:05.59Z" },
 ]
+
+[[package]]
+name = "assistant"
+version = "0.0.0"
+source = { editable = "src/services/assistant" }
+dependencies = [
+    { name = "serenite-kit" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "serenite-kit", editable = "src/packages/pykit" }]
 
 [[package]]
 name = "ast-serialize"

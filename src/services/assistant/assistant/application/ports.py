@@ -1,0 +1,75 @@
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+from uuid import UUID
+
+from assistant.domain.persona import Persona
+
+
+class AssistantError(Exception):
+    def __init__(self, code: str, status: int, **extra: Any) -> None:
+        super().__init__(code)
+        self.code = code
+        self.status = status
+        self.extra = extra
+
+
+def conflict(revision: int) -> AssistantError:
+    return AssistantError('assistant.revision_conflict', 412, revision=revision)
+
+
+def not_found() -> AssistantError:
+    return AssistantError('assistant.not_found', 404)
+
+
+@dataclass(frozen=True)
+class Precondition:
+    create: bool = False
+    revision: int | None = None
+
+
+@dataclass(frozen=True)
+class NotebookRow:
+    blob: str
+    revision: int
+
+
+@dataclass(frozen=True)
+class ConversationRow:
+    id: UUID
+    startedAt: datetime
+    pendingMemory: bool
+
+
+@dataclass(frozen=True)
+class TurnRow:
+    seq: int
+    blob: str
+
+
+class Tx(Protocol):
+    async def get_persona(self, user_id: str) -> Persona | None: ...
+    async def put_persona(self, user_id: str, persona: Persona) -> None: ...
+    async def get_notebook(self, user_id: str) -> NotebookRow | None: ...
+    async def insert_notebook(self, user_id: str, blob: str) -> bool: ...
+    async def update_notebook(self, user_id: str, blob: str) -> int: ...
+    async def create_conversation(self, user_id: str, conversation_id: UUID) -> None: ...
+    async def list_conversations(
+        self, user_id: str, since: datetime, floor: datetime
+    ) -> list[ConversationRow]: ...
+    async def owns_conversation(self, user_id: str, conversation_id: UUID) -> bool: ...
+    async def insert_turn(self, conversation_id: UUID, seq: int, blob: str) -> bool: ...
+    async def list_turns(self, conversation_id: UUID) -> list[TurnRow]: ...
+    async def delete_conversation(self, user_id: str, conversation_id: UUID) -> None: ...
+    async def delete_older(self, cutoff: datetime) -> int: ...
+    async def wipe(self, user_id: str) -> None: ...
+    async def erase_kept(self, user_id: str) -> None: ...
+
+
+class Store(Protocol):
+    def transaction(self) -> AbstractAsyncContextManager[Tx]: ...
+
+
+class UsageStore(Protocol):
+    async def bump(self, user_id: str, kind: str, bucket: str) -> int: ...

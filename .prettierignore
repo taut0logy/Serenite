@@ -10,6 +10,7 @@ dist
 /src/services/matcher/openapi.json
 /src/services/notify/openapi.json
 /src/services/diary/openapi.json
+/src/services/assistant/openapi.json
 /src/packages/pykit/serenite_kit/contracts.json
 /infra/traefik/deploy.dynamic.yml
 /client

@@ -8,6 +8,7 @@ from psycopg import AsyncConnection
 from assistant.application.conversations import sweep_conversations
 from assistant.application.ports import Store
 from assistant.application.purge import purge_user
+from assistant.infrastructure.pg_ladder import PgLadderTx
 from assistant.infrastructure.pg_store import PgTx
 
 log = logging.getLogger('serenite')
@@ -19,7 +20,7 @@ async def on_user_deleted(event: dict[str, Any], conn: AsyncConnection) -> None:
 
 
 async def on_support_closed(event: dict[str, Any], conn: AsyncConnection) -> None:
-    return None
+    await PgLadderTx(conn).reset(event['data']['memberId'])
 
 
 async def sweep_loop(store: Store, every: float = SWEEP_EVERY_S) -> None:

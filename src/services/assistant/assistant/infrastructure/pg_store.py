@@ -9,8 +9,8 @@ from psycopg_pool import AsyncConnectionPool
 from assistant.application.ports import ConversationRow, NotebookRow, TurnRow, Tx
 from assistant.domain.persona import Persona
 
-WIPE_TABLES = ('persona', 'notebook', 'conversations')
-KEPT_TABLES = ('usage',)
+WIPE_TABLES = ('persona', 'notebook', 'conversations', 'countdown', 'ladder')
+KEPT_TABLES = ('usage', 'alert_log')
 
 
 class PgTx:

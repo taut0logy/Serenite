@@ -9,6 +9,7 @@ import nats
 from fastapi import FastAPI
 
 from assistant.application.grade_turn import Classifier
+from assistant.application.ladder_actions import Ladder
 from assistant.application.memory_pass import MemoryDeps
 from assistant.application.ports import ChatModel
 from assistant.application.rule_sets import RuleCache
@@ -18,8 +19,10 @@ from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
 from assistant.infrastructure.classifier_fake import FakeClassifier
 from assistant.infrastructure.consumers import on_support_closed, on_user_deleted, sweep_loop
-from assistant.infrastructure.ladder_simple import SimpleLadder
+from assistant.infrastructure.contacts_none import NoContacts
+from assistant.infrastructure.countdown_loop import countdown_loop
 from assistant.infrastructure.model_fake import FakeChat
+from assistant.infrastructure.pg_ladder import PgLadder
 from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.infrastructure.pg_usage import PgUsage
@@ -85,7 +88,9 @@ async def main() -> None:
     cache = RuleCache(rules)
     usage = PgUsage(pool)
     prompts = Prompts()
-    ladder = SimpleLadder()
+    contacts = NoContacts()
+    ladder_store = PgLadder(pool)
+    ladder = Ladder(ladder_store, contacts)
     turns = TurnDeps(chat, classifier, cache, detect_risk, ladder, prompts, usage)
     live = LiveDeps(store, turns, ladder, verifier, denylist)
     memory = MemoryDeps(store, chat, prompts, usage)
@@ -123,6 +128,7 @@ async def main() -> None:
             )
         ),
         asyncio.create_task(sweep_loop(store)),
+        asyncio.create_task(countdown_loop(ladder_store, contacts, live.push_safety)),
     ]
     try:
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

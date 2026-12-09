@@ -87,7 +87,7 @@ async def _reach(deps: TurnDeps, s: Session, level: Level) -> SafetyView:
         return SafetyView(level.value, True, level.value >= 2)
 
 
-def _safety_frame(view: SafetyView) -> dict[str, Any]:
+def safety_frame(view: SafetyView) -> dict[str, Any]:
     frame: dict[str, Any] = {
         'type': 'safety',
         'level': view.level,
@@ -106,7 +106,7 @@ async def _raise_level(t: Turn, level: Level) -> None:
     if level.value <= s.level.value:
         return
     s.level = Level(level.value, level.countdown or s.level.countdown)
-    await t.emit(_safety_frame(await _reach(t.deps, s, s.level)))
+    await t.emit(safety_frame(await _reach(t.deps, s, s.level)))
     if t.reply.started and not allowed(t.reply.expression, s.level.value):
         t.reply.expression = 'concerned'
         await t.emit({'type': 'expression', 'id': 'concerned'})

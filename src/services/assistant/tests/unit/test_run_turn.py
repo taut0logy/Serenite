@@ -10,7 +10,6 @@ from assistant.domain.context_budget import Context, Message
 from assistant.domain.levels import Level, Rule
 from assistant.domain.persona import Persona
 from assistant.infrastructure.classifier_fake import FakeClassifier
-from assistant.infrastructure.ladder_simple import SimpleLadder
 from assistant.infrastructure.model_fake import FakeChat
 from assistant.infrastructure.prompts import Prompts
 from serenite_kit.risk import detect_risk
@@ -58,13 +57,20 @@ class BrokenLadder:
     async def not_now(self, user_id: str, conversation_id: Any) -> None: ...
 
 
+class StubLadder:
+    async def reach(self, user_id: str, conversation_id: Any, level: Level) -> SafetyView:
+        return SafetyView(level.value, level.value >= 1, level.value >= 2)
+
+    async def not_now(self, user_id: str, conversation_id: Any) -> None: ...
+
+
 def deps(**kw: Any) -> TurnDeps:
     base: dict[str, Any] = {
         'model': FakeChat(),
         'classifier': FakeClassifier(),
         'rules': Rules(),
         'floor': detect_risk,
-        'ladder': SimpleLadder(),
+        'ladder': StubLadder(),
         'prompts': Prompts(),
         'usage': Usage(),
         'first_token_s': 0.2,

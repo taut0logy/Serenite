@@ -16,6 +16,7 @@ from psycopg_pool import AsyncConnectionPool
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
+from assistant.application.ladder_actions import Ladder
 from assistant.application.memory_pass import MemoryDeps
 from assistant.application.rule_sets import RuleCache
 from assistant.application.run_turn import TurnDeps
@@ -23,8 +24,9 @@ from assistant.domain.persona import Persona
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
 from assistant.infrastructure.classifier_fake import FakeClassifier
-from assistant.infrastructure.ladder_simple import SimpleLadder
+from assistant.infrastructure.contacts_none import NoContacts
 from assistant.infrastructure.model_fake import FakeChat
+from assistant.infrastructure.pg_ladder import PgLadder
 from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.infrastructure.pg_usage import PgUsage
@@ -62,7 +64,7 @@ class Env:
 @pytest.fixture
 async def env(pool: Pool) -> AsyncIterator[Env]:
     store, usage, rules = PgStore(pool), PgUsage(pool), PgRules(pool)
-    prompts, model, ladder = Prompts(), FakeChat(), SimpleLadder()
+    prompts, model, ladder = Prompts(), FakeChat(), Ladder(PgLadder(pool), NoContacts())
     verifier = UserTokenVerifier(Keys())
     turns = TurnDeps(
         model,

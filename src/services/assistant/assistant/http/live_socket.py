@@ -9,8 +9,8 @@ from fastapi import FastAPI, WebSocket
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from starlette.websockets import WebSocketDisconnect
 
-from assistant.application.ports import AssistantError, LadderPort, Store
-from assistant.application.run_turn import Session, TurnDeps, run_turn
+from assistant.application.ports import AssistantError, LadderPort, SafetyView, Store
+from assistant.application.run_turn import Session, TurnDeps, run_turn, safety_frame
 from assistant.application.start_session import start_session
 from assistant.domain.context_budget import Context
 from serenite_kit.denylist import SessionDenylist
@@ -61,6 +61,13 @@ class LiveDeps:
     verifier: UserTokenVerifier
     denylist: SessionDenylist
     sockets: dict[str, WebSocket] = field(default_factory=dict)
+    connections: dict[str, 'Connection'] = field(default_factory=dict)
+
+    async def push_safety(self, user_id: str, view: SafetyView) -> None:
+        conn = self.connections.get(user_id)
+        if conn is not None:
+            with contextlib.suppress(Exception):
+                await conn.send(safety_frame(view))
 
 
 class Connection:
@@ -149,6 +156,7 @@ def register_live(app: FastAPI, deps: LiveDeps) -> None:
         conn = Connection(deps, ws, principal.user_id)
         previous = deps.sockets.get(principal.user_id)
         deps.sockets[principal.user_id] = ws
+        deps.connections[principal.user_id] = conn
         if previous is not None:
             with contextlib.suppress(Exception):
                 await previous.close(code=REPLACED)
@@ -165,5 +173,6 @@ def register_live(app: FastAPI, deps: LiveDeps) -> None:
             await conn.close()
             if deps.sockets.get(principal.user_id) is ws:
                 del deps.sockets[principal.user_id]
+                del deps.connections[principal.user_id]
         with contextlib.suppress(Exception):
             await ws.close()

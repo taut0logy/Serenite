@@ -23,6 +23,7 @@ const toGroup = (r: SupportGroup): Group => ({
   minBand: r.minBand,
   maxBand: r.maxBand,
   capacity: r.capacity,
+  waitlist: r.waitlist,
   facilitatorId: r.facilitatorId,
   facilitatorMissingSince: r.facilitatorMissingSince,
   status: r.status,

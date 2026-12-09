@@ -14,6 +14,7 @@ export async function endMemberships(
   where: { groupId?: string; userId?: string },
   reason: LeftReason,
   now: Date,
+  byAdmin = false,
 ): Promise<number> {
   const active = await tx.membership.updateManyAndReturn({
     where: { ...where, leftAt: null },
@@ -25,6 +26,7 @@ export async function endMemberships(
       userId,
       leftAt: now.toISOString(),
       reason,
+      ...(byAdmin && { byAdmin: true as const }),
     });
     await enqueue(tx, data.def, {
       subject: userId,

@@ -49,6 +49,7 @@ model SupportGroup {
   minBand                 Band        @map("min_band")
   maxBand                 Band        @map("max_band")
   capacity                Int
+  waitlist                Boolean     @default(false)
   facilitatorId           String?     @map("facilitator_id")
   facilitatorMissingSince DateTime?   @map("facilitator_missing_since") @db.Timestamptz
   status                  GroupStatus @default(active)

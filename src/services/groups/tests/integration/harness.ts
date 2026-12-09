@@ -32,7 +32,9 @@ import {
   connectNats,
   createLogger,
   createService,
+  createServiceTokenVerifier,
   createUserTokenVerifier,
+  signServiceToken,
   ensureKitSchema,
   startOutboxRelay,
   userAuth,
@@ -149,6 +151,8 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const signing = await loadSigningKey({ GROUPS_SIGNING_KEY: DEV_SIGNING_KEY });
 
   const profile = await startProfileStub(signing.publicJwk);
+  const profilePair = await generateKeyPair('EdDSA');
+  const profileJwk = await exportJWK(profilePair.publicKey);
   let frozen: Date | null = null;
   const clock = (): Date => frozen ?? new Date();
   const deps: JoinTokenDeps = {
@@ -183,7 +187,14 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
   registerHttp(app.public, { groups: deps, tokens: deps, support: supportDeps, sql: db });
-  registerInternalRoutes(app.internal, signing.publicJwk);
+  registerInternalRoutes(app.internal, {
+    publicJwk: signing.publicJwk,
+    groups: deps,
+    verify: createServiceTokenVerifier({
+      audience: 'groups',
+      trusted: { profile: createLocalJWKSet({ keys: [{ ...profileJwk, kid: 'profile' }] }) },
+    }),
+  });
   await app.start();
   const port = (s: typeof app.public) => (s.server.address() as AddressInfo).port;
   const base = `http://127.0.0.1:${port(app.public)}`;
@@ -383,12 +394,13 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     publish(UserRolesChanged, userId, version, { userId, roles });
   const remove = (userId: string, version = 1) => publish(UserDeleted, userId, version, { userId });
 
-  const token = (userId: string, roles: string[]): Promise<string> =>
+  const token = (userId: string, roles: string[], claims: Record<string, unknown> = {}) =>
     new SignJWT({
       sid: `s-${userId}`,
       roles,
       auth_time: Math.floor(Date.now() / 1000),
-      amr: ['pwd'],
+      amr: roles.includes('admin') ? ['pwd', 'otp'] : ['pwd'],
+      ...claims,
     })
       .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
       .setSubject(userId)
@@ -405,13 +417,14 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     body?: unknown,
     userId = `user-${randomUUID()}`,
     extraHeaders: Record<string, string> = {},
+    claims: Record<string, unknown> = {},
   ): Promise<Response> =>
     fetch(`${base}${path}`, {
       method,
       headers: {
-        authorization: `Bearer ${await token(userId, roles)}`,
+        authorization: `Bearer ${await token(userId, roles, claims)}`,
         ...(body !== undefined && { 'content-type': 'application/json' }),
-        ...(method === 'POST' && { 'idempotency-key': randomUUID() }),
+        ...(method !== 'GET' && { 'idempotency-key': randomUUID() }),
         ...extraHeaders,
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
@@ -419,14 +432,18 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const admin$ = (method: string, path: string, body?: unknown) =>
     call(['admin'], method, path, body);
 
-  const events = (subject: string) =>
+  const rows = (subject: string, audit: boolean) =>
     db.$queryRawUnsafe<
       Array<{ type: string; subject: string; version: number; data: Record<string, unknown> }>
     >(
       `select type, subject, (envelope->>'aggregateVersion')::float8 as version, envelope->'data' as data
-       from kit.outbox_event where subject = $1 order by created_at, id`,
+       from kit.outbox_event where subject = $1 and (type = 'groups.admin.action.v1') = $2
+       order by created_at, id`,
       subject,
+      audit,
     );
+  const events = (subject: string) => rows(subject, false);
+  const audits = (subject: string) => rows(subject, true);
 
   const count = async (sql: string, ...args: unknown[]): Promise<number> =>
     Number((await db.$queryRawUnsafe<Array<{ n: bigint }>>(sql, ...args))[0]!.n);
@@ -465,6 +482,13 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     base,
     internalBase,
     deps,
+    serviceToken: async (issuer: string) =>
+      signServiceToken({
+        issuer,
+        audience: 'groups',
+        privateKey: profilePair.privateKey,
+        kid: 'profile',
+      }),
     profile,
     setNow: (at: Date | null) => void (frozen = at),
     logs,
@@ -480,6 +504,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     remove,
     propose,
     events,
+    audits,
     count,
     stop,
   };

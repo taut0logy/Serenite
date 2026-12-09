@@ -1,14 +1,19 @@
 import { GROUP_POLICY } from '@serenite/assessment-banks';
 import { checkEligibility } from '@serenite/matching';
-import { GroupError, type JoinDeps } from './ports.js';
+import { moveRefusal } from '../domain/move-rules.js';
+import { GroupError, type JoinDeps, type PendingEvent } from './ports.js';
 
 export async function joinGroup(
   deps: JoinDeps,
   userId: string,
   groupId: string,
-  opts: { replacing?: string; placement?: 'direct' | 'rematch' } = {},
+  opts: {
+    replacing?: string;
+    placement?: 'direct' | 'rematch';
+    admin?: { audit: PendingEvent[] };
+  } = {},
 ) {
-  const { replacing, placement = 'direct' } = opts;
+  const { replacing, placement = 'direct', admin } = opts;
   const snapshot = await deps.eligibility.get(userId);
   if (!snapshot) throw new GroupError('eligibility.assessment_required');
   const joined = await deps.memberships.join({
@@ -17,10 +22,11 @@ export async function joinGroup(
     groupId,
     ...(replacing ? { replacing } : {}),
     placement,
+    ...(admin ? { admin } : {}),
     now: deps.clock(),
     snapshot,
-    decide: ({ groupCount, isMember, leadsGroup, group }) =>
-      leadsGroup
+    decide: ({ groupCount, isMember, leadsGroup, group, waitlist }) => {
+      const refusal = leadsGroup
         ? 'leads_group'
         : checkEligibility(
             {
@@ -31,7 +37,9 @@ export async function joinGroup(
             },
             group,
             GROUP_POLICY,
-          ),
+          );
+      return admin ? moveRefusal(refusal, waitlist) : refusal;
+    },
   });
   return { membershipId: joined.id, groupId, joinedAt: joined.joinedAt };
 }

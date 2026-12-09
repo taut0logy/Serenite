@@ -27,6 +27,7 @@ export type GroupErrorCode =
   | 'support.not_claimed'
   | 'support.own_thread'
   | 'support.rate_limited'
+  | 'support.not_a_responder'
   | 'auth.forbidden'
   | 'request.invalid';
 

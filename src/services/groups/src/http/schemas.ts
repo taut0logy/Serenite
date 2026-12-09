@@ -57,6 +57,7 @@ export const groupView = z.object({
   minBand: band,
   maxBand: band,
   capacity: z.number().int(),
+  waitlist: z.boolean(),
   memberCount: z.number().int(),
   hasFacilitator: z.boolean(),
   facilitatorName: z.string().nullable(),

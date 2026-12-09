@@ -1,5 +1,6 @@
 import { GROUP_POLICY, type Band } from '@serenite/assessment-banks';
 import { requiresLead } from '@serenite/matching';
+import { adminAudit, type AuditCtx } from './admin-audit.js';
 import { assertValid } from './create-group.js';
 import { groupChanged } from './group-changed.js';
 import { toViews, type GroupView } from './group-view.js';
@@ -10,6 +11,7 @@ import {
   type GroupDeps,
   type GroupFields,
   type GroupPatch,
+  type PendingEvent,
 } from './ports.js';
 
 const vacancySince = (group: Group, maxBand: Band, now: Date): Date | null =>
@@ -22,6 +24,7 @@ export async function applyPatch(
   id: string,
   expectedVersion: number,
   patch: GroupPatch,
+  extra: PendingEvent[] = [],
 ) {
   const group = await deps.groups.get(id);
   if (!group || group.status !== 'active') throw new GroupError('group.not_found');
@@ -33,7 +36,7 @@ export async function applyPatch(
       : patch;
   const next = { ...group, ...stored, version: expectedVersion + 1 };
   assertValid(next);
-  await deps.groups.update(id, expectedVersion, stored, [groupChanged(next)]);
+  await deps.groups.update(id, expectedVersion, stored, [groupChanged(next), ...extra]);
   return next;
 }
 
@@ -43,12 +46,18 @@ export async function updateGroup(
   expectedVersion: number,
   patch: { [K in keyof GroupFields]?: GroupFields[K] | undefined },
   viewerId?: string,
+  ctx?: AuditCtx,
 ): Promise<GroupView> {
-  return (
-    await toViews(
-      deps,
-      [await applyPatch(deps, id, expectedVersion, patch as GroupPatch)],
-      viewerId,
-    )
-  )[0]!;
+  const audit =
+    ctx && patch.capacity !== undefined
+      ? [
+          adminAudit(ctx, deps.clock(), {
+            action: 'group.capacity.changed',
+            targetType: 'group',
+            targetId: id,
+          }),
+        ]
+      : [];
+  const next = await applyPatch(deps, id, expectedVersion, patch as GroupPatch, audit);
+  return (await toViews(deps, [next], viewerId))[0]!;
 }

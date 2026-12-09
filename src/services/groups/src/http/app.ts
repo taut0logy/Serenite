@@ -5,6 +5,7 @@ import {
   type ZodApp,
 } from '@serenite/service-kit';
 import type { JoinTokenDeps, SupportDeps, SuggestionDeps } from '../application/ports.js';
+import { registerAdminSupportRoutes } from './admin-support-routes.js';
 import { registerAdminRoutes } from './admin-routes.js';
 import { registerMembershipRoutes } from './membership-routes.js';
 import { registerGroupRoutes } from './group-routes.js';
@@ -28,4 +29,5 @@ export function registerHttp(app: ZodApp, deps: HttpDeps): void {
   registerSuggestionRoutes(app, deps.groups);
   registerOccurrenceRoutes(app, deps.tokens);
   registerSupportRoutes(app, deps.support);
+  registerAdminSupportRoutes(app, deps.support);
 }

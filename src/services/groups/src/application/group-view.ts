@@ -11,6 +11,7 @@ export interface GroupView {
   minBand: Group['minBand'];
   maxBand: Group['maxBand'];
   capacity: number;
+  waitlist: boolean;
   memberCount: number;
   hasFacilitator: boolean;
   facilitatorName: string | null;
@@ -46,6 +47,7 @@ export async function toViews(
         minBand: g.minBand,
         maxBand: g.maxBand,
         capacity: g.capacity,
+        waitlist: g.waitlist,
         memberCount: counts.get(g.id) ?? 0,
         hasFacilitator: g.facilitatorId !== null,
         facilitatorName:

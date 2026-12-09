@@ -34,6 +34,7 @@ export const MembershipJoined = groups(
     assessmentCompletedAt: at,
     placement: z.enum(['direct', 'rematch']).optional(),
     policyVersion: z.string().min(1).max(32).optional(),
+    byAdmin: z.literal(true).optional(),
   }),
 );
 
@@ -45,6 +46,7 @@ export const MembershipLeft = groups(
     userId: id,
     leftAt: at,
     reason: z.enum(['left', 'rematched', 'group_archived', 'deleted']),
+    byAdmin: z.literal(true).optional(),
   }),
 );
 

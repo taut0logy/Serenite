@@ -146,7 +146,7 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
           response: { 200: threadView, ...problemResponses(400, 401, 403, 404, 409) },
         },
       },
-      (req) => claimThread(deps, req.user!, req.params.id).catch(asProblem),
+      (req) => claimThread(deps, req.user!, req.params.id, req.id).catch(asProblem),
     );
     r.post(
       '/v1/groups/support/threads/:id/close',
@@ -158,7 +158,7 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
           response: { 200: threadView, ...problemResponses(400, 401, 403, 404) },
         },
       },
-      (req) => closeThread(deps, req.user!, req.params.id).catch(asProblem),
+      (req) => closeThread(deps, req.user!, req.params.id, req.id).catch(asProblem),
     );
     r.post(
       '/v1/groups/support/threads/:id/release',
@@ -170,7 +170,7 @@ export function registerSupportRoutes(app: ZodApp, deps: SupportDeps): void {
           response: { 200: threadView, ...problemResponses(400, 401, 403, 404, 409) },
         },
       },
-      (req) => releaseThread(deps, req.user!, req.params.id).catch(asProblem),
+      (req) => releaseThread(deps, req.user!, req.params.id, req.id).catch(asProblem),
     );
     r.post(
       '/v1/groups/support/threads/:id/messages',

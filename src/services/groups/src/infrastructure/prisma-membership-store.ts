@@ -8,6 +8,7 @@ import {
 } from '../application/ports.js';
 import { GROUP_POLICY, GROUP_VIABILITY_FLOOR } from '@serenite/assessment-banks';
 import { endMemberships, pairVersion } from './membership-ending.js';
+import { emitAll } from './emit-events.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
 
@@ -21,7 +22,7 @@ const lockGroup = async (tx: Tx, id: string): Promise<boolean> =>
   ).length > 0;
 
 export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
-  join: ({ id, userId, groupId, replacing, placement, now, snapshot, decide }) =>
+  join: ({ id, userId, groupId, replacing, placement, admin, now, snapshot, decide }) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);
       if (await tx.purgedUser.findUnique({ where: { userId } })) {
@@ -33,7 +34,7 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       }
       if (!locked.get(groupId)) throw new GroupError('group.not_found');
       if (replacing && replacing !== groupId) {
-        await endMemberships(tx, { groupId: replacing, userId }, 'rematched', now);
+        await endMemberships(tx, { groupId: replacing, userId }, 'rematched', now, !!admin);
       }
       const group = await tx.supportGroup.findUniqueOrThrow({ where: { id: groupId } });
       const [memberCount, groupCount, isMember] = await Promise.all([
@@ -45,6 +46,7 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
         groupCount,
         isMember: isMember > 0,
         leadsGroup: group.facilitatorId === userId,
+        waitlist: group.waitlist,
         group: {
           minLevel: group.minBand,
           maxLevel: group.maxBand,
@@ -66,12 +68,14 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
         assessmentCompletedAt: snapshot.completedAt,
         placement,
         policyVersion: GROUP_POLICY.version,
+        ...(admin && { byAdmin: true as const }),
       });
       await enqueue(tx, event.def, {
         subject: userId,
         aggregateVersion: 2 * (await pairVersion(tx, groupId, userId)) - 1,
         data: event.data,
       });
+      if (admin) await emitAll(tx, userId, admin.audit);
       return { id, groupId, joinedAt: now };
     }),
   leave: (userId, groupId, now, reason = 'left') =>
@@ -82,6 +86,25 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
         throw new GroupError('group.not_member');
       }
     }),
+  removeMember: (userId, groupId, now, audit) =>
+    inTx(db, async (tx) => {
+      await lockUser(tx, userId);
+      await lockGroup(tx, groupId);
+      if ((await endMemberships(tx, { groupId, userId }, 'left', now, true)) === 0) {
+        throw new GroupError('group.not_member');
+      }
+      await emitAll(tx, userId, audit);
+    }),
+  members: (groupId) =>
+    db.membership.findMany({
+      where: { groupId, leftAt: null },
+      orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
+      select: { userId: true, joinedAt: true },
+    }),
+  facilitates: async (facilitatorId, memberId) =>
+    (await db.membership.count({
+      where: { userId: memberId, leftAt: null, group: { facilitatorId, status: 'active' } },
+    })) > 0,
   mine: async (userId) =>
     (
       await db.membership.findMany({

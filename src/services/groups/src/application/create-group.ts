@@ -24,6 +24,7 @@ export async function createGroup(
   const group = {
     ...fields,
     id: deps.newId(),
+    waitlist: false,
     facilitatorId: null,
     facilitatorMissingSince: null,
     status: 'active' as const,

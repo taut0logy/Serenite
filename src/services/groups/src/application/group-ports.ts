@@ -16,6 +16,7 @@ export interface Group extends GroupFields {
   id: string;
   facilitatorId: string | null;
   facilitatorMissingSince: Date | null;
+  waitlist: boolean;
   status: 'active' | 'archived';
   schedule: Schedule | null;
   ruleVersion: number;
@@ -24,7 +25,7 @@ export interface Group extends GroupFields {
 }
 
 export type GroupPatch = Partial<
-  GroupFields & Pick<Group, 'facilitatorId' | 'facilitatorMissingSince' | 'status'>
+  GroupFields & Pick<Group, 'facilitatorId' | 'facilitatorMissingSince' | 'status' | 'waitlist'>
 >;
 
 export interface PageCursor {

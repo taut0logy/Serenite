@@ -4,6 +4,7 @@ import {
   connectNats,
   createLogger,
   createService,
+  createServiceTokenVerifier,
   createUserTokenVerifier,
   dbReady,
   ensureKitSchema,
@@ -94,7 +95,15 @@ registerHttp(app.public, {
   support: supportDeps(),
   sql: db,
 });
-registerInternalRoutes(app.internal, signing.publicJwk);
+const profileJwks = process.env['PROFILE_JWKS_URL'];
+registerInternalRoutes(app.internal, {
+  publicJwk: signing.publicJwk,
+  groups: groupDeps(),
+  verify: createServiceTokenVerifier({
+    audience: 'groups',
+    trusted: profileJwks ? { profile: createRemoteJWKSet(new URL(profileJwks)) } : {},
+  }),
+});
 await app.start();
 await ensureKitSchema(db);
 

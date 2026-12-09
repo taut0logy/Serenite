@@ -190,6 +190,38 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       if (!cur) throw new GroupError('support.not_found');
       throw new GroupError(cur.status === 'claimed' ? 'support.not_holder' : 'support.not_claimed');
     }),
+  assign: (id, responderId, now, events) =>
+    inTx(db, async (tx) => {
+      await lockActor(tx, responderId);
+      const dir = await tx.userDirectory.findUnique({
+        where: { userId: responderId },
+        select: { roles: true },
+      });
+      if (!dir?.roles.some((r) => r === 'responder' || r === 'admin')) {
+        throw new GroupError('support.not_a_responder');
+      }
+      const [thread] = await tx.supportThread.updateManyAndReturn({
+        where: { id, status: { in: ['open', 'claimed'] }, NOT: { memberId: responderId } },
+        data: { status: 'claimed', claimedBy: responderId, claimedAt: now },
+      });
+      if (!thread) {
+        const cur = await tx.supportThread.findUnique({ where: { id } });
+        if (!cur) throw new GroupError('support.not_found');
+        throw new GroupError(
+          cur.memberId === responderId ? 'support.own_thread' : 'support.closed',
+        );
+      }
+      await emit(tx, thread.memberId, now, events(thread));
+      return thread;
+    }),
+  health: async (limit) => ({
+    threads: await db.supportThread.findMany({
+      where: { status: { in: ['open', 'claimed'] } },
+      orderBy: [{ openedAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    }),
+    unassigned: await db.supportThread.count({ where: { status: 'open' } }),
+  }),
   releaseHeldBy: (userId, now, events) =>
     inTx(db, async (tx) => {
       await lockUser(tx, userId);

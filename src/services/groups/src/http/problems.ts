@@ -29,6 +29,7 @@ const status: Record<GroupErrorCode, number> = {
   'support.not_claimed': 409,
   'support.own_thread': 403,
   'support.rate_limited': 429,
+  'support.not_a_responder': 422,
   'auth.forbidden': 403,
   'request.invalid': 400,
 };

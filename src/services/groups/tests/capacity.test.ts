@@ -12,6 +12,7 @@ const group: Group = {
   minBand: 'MILD',
   maxBand: 'MODERATE',
   capacity: 8,
+  waitlist: false,
   facilitatorId: null,
   facilitatorMissingSince: null,
   status: 'active',

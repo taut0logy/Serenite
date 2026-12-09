@@ -1,5 +1,6 @@
 import type { EventDef } from '@serenite/contracts';
 import type { Reauth } from '../domain/account.js';
+import type { AuditCursor, AuditEntry, AuditFilter } from '../domain/audit.js';
 import type { SealedKey, StoredKey } from '../domain/key-vault.js';
 
 export interface EventPublisher {
@@ -40,3 +41,10 @@ export class UnknownKeyIdError extends Error {
 export type SessionStart = (sessionId: string) => Promise<Date | null>;
 
 export type ReauthState = (headers: Headers) => Promise<Reauth | null>;
+
+export interface AuditStore {
+  append(entry: AuditEntry): Promise<void>;
+  // Newest first, after the cursor when given.
+  list(filter: AuditFilter, limit: number, after?: AuditCursor): Promise<AuditEntry[]>;
+  purgeBefore(cutoff: Date): Promise<number>;
+}

@@ -29,6 +29,7 @@ import { createAuth, socialProviders } from '../../src/infrastructure/better-aut
 import { createAesKeySealer } from '../../src/infrastructure/aes-key-sealer.js';
 import { createKeyVault, createSessionStart } from '../../src/infrastructure/key-vault.js';
 import { transactionalOutbox } from '../../src/infrastructure/outbox-publisher.js';
+import { createAuditStore } from '../../src/infrastructure/prisma-audit-store.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 import { createReauthState } from '../../src/infrastructure/reauth-state.js';
 import { createUserPurge } from '../../src/infrastructure/user-purge.js';
@@ -152,6 +153,7 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
       sessionStart: createSessionStart(db),
       clock,
     },
+    audit: { store: createAuditStore(db), clock },
   });
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;

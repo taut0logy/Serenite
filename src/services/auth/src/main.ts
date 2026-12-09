@@ -17,6 +17,9 @@ import { purgeUnverified } from './application/purge-unverified.js';
 import { parseSecrets } from './config.js';
 import { registerHttp } from './http/app.js';
 import { forwardTo } from './http/auth-routes.js';
+import { createAuditStore } from './infrastructure/prisma-audit-store.js';
+import { startAuditConsumers } from './infrastructure/audit-consumer.js';
+import { purgeAudit } from './application/purge-audit.js';
 import { createAltcha } from './infrastructure/altcha.js';
 import { createAuth, socialProviders } from './infrastructure/better-auth.js';
 import { createAesKeySealer } from './infrastructure/aes-key-sealer.js';
@@ -45,6 +48,7 @@ const nats = connectNats({
 });
 const denylist = new SessionDenylist();
 const clock = () => new Date();
+const auditStore = createAuditStore(db);
 const altcha = createAltcha(db, secrets.ALTCHA_HMAC_KEY);
 const sealer = createAesKeySealer(env('KEY_ENCRYPTION_KEY_ID'), secrets.KEY_ENCRYPTION_KEY);
 const auth = createAuth({
@@ -86,18 +90,21 @@ registerHttp(app.public, {
     sessionStart: createSessionStart(db),
     clock,
   },
+  audit: { store: auditStore, clock },
 });
 await app.start();
 
 const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const revocations = subscribeRevocations(nc, denylist, log);
+const auditConsumers = await startAuditConsumers({ js: jetstream(nc), db, log });
 const outbox = transactionalOutbox(db);
 const users = createUserPurge(outbox.db);
 const cleanup = (): void => {
   Promise.all([
     purgeUnverified({ users, events: outbox.events, clock }, { olderThanHours: 48 }),
     altcha.prune(),
+    purgeAudit({ store: auditStore, clock }),
   ]).catch((err: unknown) => log.error({ err }, 'cleanup failed'));
 };
 cleanup();
@@ -106,6 +113,7 @@ const hourly = setInterval(cleanup, HOUR_MS);
 const shutdown = async (): Promise<void> => {
   clearInterval(hourly);
   await relay.stop();
+  await auditConsumers.stop();
   revocations.unsubscribe();
   await app.stop();
   await nc.drain();

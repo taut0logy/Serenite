@@ -18,5 +18,6 @@ registerHttp(app.public, {
     sessionStart: unused,
     clock: unused,
   },
+  audit: { store: { append: unused, list: unused, purgeBefore: unused }, clock: unused },
 });
 await writeOpenApi(app.public, 'openapi.json');

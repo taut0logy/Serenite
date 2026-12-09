@@ -143,3 +143,21 @@ enum KeyMode {
 
   @@map("key_mode")
 }
+
+model AuditEntry {
+  id         String   @id
+  at         DateTime @db.Timestamptz
+  actorId    String   @map("actor_id")
+  actorRole  String   @map("actor_role")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  service    String
+  reason     String?
+  requestId  String   @map("request_id")
+
+  @@index([at])
+  @@index([actorId, at])
+  @@index([targetId, at])
+  @@map("audit_entry")
+}

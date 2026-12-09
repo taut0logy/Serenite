@@ -82,19 +82,20 @@ async def env(pool: AsyncConnectionPool) -> AsyncIterator[Env]:
     )
     store = PgContacts(pool, ContactVault({'k1': KEY}, 'k1', IDX))
     rules = PgRules(pool)
-    contacts = Contacts(store, messenger, PgUsage(pool), 'http://web')
+    contacts = Contacts(store, messenger, PgUsage(pool), 'http://web', sms_live=True)
     app = create_app(
         PgStore(pool),
         require_user(UserTokenVerifier(Keys())),
         rules,
         RuleCache(rules),
         contacts=contacts,
+        usage=PgUsage(pool),
     )
     install_problems(app)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url='http://assistant'
     ) as client:
-        yield Env(client, notify, ContactAlerter(store, messenger))
+        yield Env(client, notify, ContactAlerter(store, messenger, sms_live=True))
     await http.aclose()
 
 

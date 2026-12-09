@@ -20,6 +20,7 @@ from assistant.application.rule_sets import RuleCache
 from assistant.http.routes import create_app
 from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
+from assistant.infrastructure.pg_usage import PgUsage
 from assistant.migrate import run as run_migrations
 from serenite_kit.app import require_user
 from serenite_kit.db import create_pool
@@ -97,6 +98,7 @@ async def client(
         require_user(UserTokenVerifier(Keys())),
         rules,
         RuleCache(rules),
+        usage=PgUsage(pool),
     )
     install_problems(app)
     async with httpx.AsyncClient(

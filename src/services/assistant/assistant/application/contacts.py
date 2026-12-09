@@ -38,9 +38,10 @@ class Contacts:
         usage: UsageStore,
         origin: str,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        sms_live: bool = False,
     ) -> None:
         self._store, self._messenger, self._usage = store, messenger, usage
-        self._origin, self._clock = origin.rstrip('/'), clock
+        self._origin, self._clock, self._sms_live = origin.rstrip('/'), clock, sms_live
 
     async def add(self, user_id: str, contact: NewContact) -> UUID:
         now = self._clock()
@@ -57,7 +58,7 @@ class Contacts:
             'link': f'{self._origin}/contact-invite/{token}',
         }
         reached = False
-        for channel, to in contact.points():
+        for channel, to in contact.points(self._sms_live):
             try:
                 await self._messenger.send(channel, to, 'contact_invite', contact.locale, params)
                 reached = True

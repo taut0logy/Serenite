@@ -2,6 +2,7 @@ from datetime import datetime
 
 from assistant.application.ports import AssistantError, UsageStore
 from assistant.domain.limits import (
+    CONVERSATIONS_PER_DAY,
     MEMORY_PER_DAY,
     PCM_BYTES_PER_MINUTE,
     TEXT_PER_DAY,
@@ -18,6 +19,11 @@ async def spend_text_turn(usage: UsageStore, user_id: str, now: datetime) -> Non
     if await usage.bump(user_id, 'text_hour', now.strftime('%Y%m%d%H')) > TEXT_PER_HOUR:
         raise _limited()
     if await usage.bump(user_id, 'text_day', now.strftime('%Y%m%d')) > TEXT_PER_DAY:
+        raise _limited()
+
+
+async def spend_conversation(usage: UsageStore, user_id: str, now: datetime) -> None:
+    if await usage.bump(user_id, 'conversation_day', now.strftime('%Y%m%d')) > CONVERSATIONS_PER_DAY:
         raise _limited()
 
 

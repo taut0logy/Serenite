@@ -45,16 +45,19 @@ async def run_memory_pass(
 ) -> Notebook:
     now = deps.clock()
     async with deps.store.transaction() as tx:
+        if not await tx.owns_conversation(user_id, conversation_id):
+            raise not_found()
+    result = notebook
+    if any(m.role == 'user' for m in transcript):
+        await spend_memory_pass(deps.usage, user_id, now)
+        try:
+            ops, referenced = parse_ops(await _collect(deps, transcript, notebook))
+        except Exception:
+            raise AssistantError('assistant.model_unavailable', 502) from None
+        result = apply_ops(notebook, ops, referenced, now.date())
+    async with deps.store.transaction() as tx:
         await tx.lock_memory(user_id)
         if not await tx.owns_conversation(user_id, conversation_id):
             raise not_found()
-        result = notebook
-        if any(m.role == 'user' for m in transcript):
-            await spend_memory_pass(deps.usage, user_id, now)
-            try:
-                ops, referenced = parse_ops(await _collect(deps, transcript, notebook))
-            except Exception:
-                raise AssistantError('assistant.model_unavailable', 502) from None
-            result = apply_ops(notebook, ops, referenced, now.date())
         await tx.set_pending(conversation_id, False)
     return result

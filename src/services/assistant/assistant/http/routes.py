@@ -17,7 +17,7 @@ from assistant.application.conversations import (
 from assistant.application.delete_all import delete_all
 from assistant.application.memory_pass import MemoryDeps
 from assistant.application.notebook import load_notebook, save_notebook
-from assistant.application.ports import AssistantError, Precondition, Store
+from assistant.application.ports import AssistantError, Precondition, Store, UsageStore
 from assistant.application.rule_sets import RuleCache, RuleStore
 from assistant.application.save_persona import load_persona, save_persona
 from assistant.domain.limits import SEQ_MAX
@@ -54,6 +54,8 @@ def create_app(
     live: LiveDeps | None = None,
     memory: MemoryDeps | None = None,
     contacts: Contacts | None = None,
+    *,
+    usage: UsageStore,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(BodyLimit)
@@ -89,7 +91,7 @@ def create_app(
 
     @router.post('/conversations', status_code=201)
     async def post_conversation(user: User) -> Created:
-        return Created(id=await start_conversation(store, user.user_id))
+        return Created(id=await start_conversation(store, usage, user.user_id))
 
     @router.get('/conversations')
     async def get_conversations(user: User, since: datetime | None = None) -> Conversations:

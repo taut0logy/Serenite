@@ -119,8 +119,11 @@ async def main() -> None:
     prompts = Prompts()
     contact_store = PgContacts(pool, ContactVault.from_env())
     notify = NotifyClient(http, os.environ['NOTIFY_INTERNAL_URL'], signer)
-    contacts = ContactAlerter(contact_store, notify)
-    contact_service = Contacts(contact_store, notify, usage, os.environ['ASSISTANT_PUBLIC_ORIGIN'])
+    sms_live = os.environ.get('ASSISTANT_SMS_LIVE', 'false') == 'true'
+    contacts = ContactAlerter(contact_store, notify, sms_live=sms_live)
+    contact_service = Contacts(
+        contact_store, notify, usage, os.environ['ASSISTANT_PUBLIC_ORIGIN'], sms_live=sms_live
+    )
     ladder_store = PgLadder(pool)
     ladder = Ladder(ladder_store, contacts)
     turns = TurnDeps(chat, classifier, cache, detect_risk, ladder, prompts, usage)
@@ -138,7 +141,14 @@ async def main() -> None:
         asyncio.create_task(
             run_apps(
                 create_app(
-                    store, require_user(verifier), rules, cache, live, memory, contact_service
+                    store,
+                    require_user(verifier),
+                    rules,
+                    cache,
+                    live,
+                    memory,
+                    contact_service,
+                    usage=usage,
                 ),
                 internal,
                 int(os.environ.get('ASSISTANT_PORT', '4110')),

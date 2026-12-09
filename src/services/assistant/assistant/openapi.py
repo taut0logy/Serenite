@@ -17,6 +17,7 @@ def build() -> str:
         None,
         cast(Any, MemoryDeps(none, none, none, none)),
         Contacts(none, none, none, ''),
+        usage=none,
     )
     return json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + '\n'
 

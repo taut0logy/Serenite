@@ -1,11 +1,20 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from assistant.application.ports import AssistantError, ConversationRow, Store, TurnRow, not_found
+from assistant.application.ports import (
+    AssistantError,
+    ConversationRow,
+    Store,
+    TurnRow,
+    UsageStore,
+    not_found,
+)
+from assistant.application.usage_limits import spend_conversation
 from assistant.domain.limits import RETENTION_DAYS
 
 
-async def start_conversation(store: Store, user_id: str) -> UUID:
+async def start_conversation(store: Store, usage: UsageStore, user_id: str) -> UUID:
+    await spend_conversation(usage, user_id, datetime.now(UTC))
     conversation_id = uuid4()
     async with store.transaction() as tx:
         await tx.create_conversation(user_id, conversation_id)

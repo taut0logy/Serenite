@@ -63,13 +63,18 @@ async def counts(pool: AsyncConnectionPool, user: str) -> dict[str, int]:
     return out
 
 
-async def test_delete_all_keeps_usage_and_other_users(
+async def test_delete_all_keeps_usage_safety_state_and_other_users(
     client: httpx.AsyncClient, pool: AsyncConnectionPool
 ) -> None:
     await seed(client, pool, 'alice')
     await seed(client, pool, 'bob')
     assert (await client.delete('/v1/assistant', headers=token('alice'))).status_code == 204
-    assert await counts(pool, 'alice') == dict.fromkeys(TABLES, 0) | {'usage': 1, 'contacts': 1}
+    assert await counts(pool, 'alice') == dict.fromkeys(TABLES, 0) | {
+        'usage': 1,
+        'contacts': 1,
+        'ladder': 1,
+        'countdown': 1,
+    }
     assert await counts(pool, 'bob') == dict.fromkeys(TABLES, 1)
 
 

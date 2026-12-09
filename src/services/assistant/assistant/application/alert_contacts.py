@@ -18,12 +18,15 @@ class ContactAlerter:
         store: ContactStore,
         messenger: Messenger,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        sms_live: bool = False,
     ) -> None:
         self._store, self._messenger, self._clock = store, messenger, clock
+        self._sms_live = sms_live
 
     async def alert(self, user_id: str) -> int:
         now = self._clock()
-        targets = await self._store.targets(user_id, now - timedelta(days=1), ALERTS_PER_DAY)
+        found = await self._store.targets(user_id, now - timedelta(days=1), ALERTS_PER_DAY)
+        targets = [t for t in found if t.points(self._sms_live)]
         sent = 0
         for target in targets:
             try:
@@ -38,7 +41,7 @@ class ContactAlerter:
 
     async def _alert_one(self, user_id: str, target: Reach, now: datetime) -> bool:
         done: list[Channel] = []
-        for channel, to in target.points():
+        for channel, to in target.points(self._sms_live):
             try:
                 await self._messenger.send(
                     channel, to, 'contact_alert', target.locale, {'senderName': target.sender_name}

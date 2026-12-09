@@ -93,6 +93,7 @@ async def env(pool: Pool) -> AsyncIterator[Env]:
         RuleCache(rules),
         live,
         MemoryDeps(store, model, prompts, usage),
+        usage=usage,
     )
     install_problems(app)
     server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=0, log_config=None))

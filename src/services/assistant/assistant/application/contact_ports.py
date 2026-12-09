@@ -8,9 +8,11 @@ AddResult = Literal['ok', 'full', 'duplicate', 'blocked']
 Answer = Literal['accept', 'decline', 'never']
 
 
-def points(phone: str | None, email: str | None) -> list[tuple[Channel, str]]:
+def points(
+    phone: str | None, email: str | None, sms_live: bool = True
+) -> list[tuple[Channel, str]]:
     found: list[tuple[Channel, str]] = []
-    if phone:
+    if phone and sms_live:
         found.append(('sms', phone))
     if email:
         found.append(('email', email))
@@ -25,8 +27,8 @@ class NewContact:
     sender_name: str
     locale: Literal['en', 'bn']
 
-    def points(self) -> list[tuple[Channel, str]]:
-        return points(self.phone, self.email)
+    def points(self, sms_live: bool = True) -> list[tuple[Channel, str]]:
+        return points(self.phone, self.email, sms_live)
 
 
 @dataclass(frozen=True)
@@ -45,8 +47,8 @@ class Reach:
     phone: str | None
     email: str | None
 
-    def points(self) -> list[tuple[Channel, str]]:
-        return points(self.phone, self.email)
+    def points(self, sms_live: bool = True) -> list[tuple[Channel, str]]:
+        return points(self.phone, self.email, sms_live)
 
 
 class ContactStore(Protocol):

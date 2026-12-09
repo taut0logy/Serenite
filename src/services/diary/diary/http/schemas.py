@@ -3,7 +3,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from diary.domain.limits import ENTRY_MAX, RECORD_MAX, ROLLUP_MAX
+from diary.application.ports import Locale
+from diary.domain.limits import (
+    ANALYZE_TEXT_MAX,
+    ENTRY_MAX,
+    RECORD_MAX,
+    ROLLUP_MAX,
+    ROLLUP_RECORDS_MAX,
+)
+from diary.domain.periods import Kind
+from diary.domain.record import Record
 
 
 class Strict(BaseModel):
@@ -57,3 +66,24 @@ class DuePeriod(Strict):
 
 class Due(Strict):
     due: list[DuePeriod]
+
+
+class AnalyzeBody(Strict):
+    text: str = Field(min_length=1, max_length=ANALYZE_TEXT_MAX)
+    today: date
+    locale: Locale
+
+
+class AnalyzeOut(Strict):
+    concern: bool
+    record: Record | None
+
+
+class RollupAnalyzeBody(Strict):
+    kind: Kind
+    records: list[Record] = Field(min_length=1, max_length=ROLLUP_RECORDS_MAX)
+    locale: Locale
+
+
+class RollupAnalyzeOut(Strict):
+    record: Record | None

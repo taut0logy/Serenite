@@ -6,11 +6,16 @@ import sys
 import httpx
 import nats
 from fastapi import FastAPI
+from openai import AsyncOpenAI
 
+from diary.application.ports import Analyzer
 from diary.config import load_env
 from diary.http.routes import create_app
+from diary.infrastructure.analyzer_fake import FakeAnalyzer
+from diary.infrastructure.analyzer_openai import OpenAiAnalyzer
 from diary.infrastructure.consumers import on_user_deleted
 from diary.infrastructure.pg_store import PgStore
+from diary.infrastructure.usage_store import PgUsageStore
 from diary.migrate import MIGRATIONS
 from serenite_kit.app import require_user, run_apps
 from serenite_kit.consumer import run_consumer
@@ -20,6 +25,15 @@ from serenite_kit.jwks import JwksKeySource
 from serenite_kit.jwt_verify import UserTokenVerifier
 from serenite_kit.migrate import migrate
 from serenite_kit.outbox import OutboxRelay
+
+
+def make_analyzer() -> tuple[Analyzer, AsyncOpenAI | None]:
+    if os.environ.get('DIARY_ANALYZER', 'fake') != 'openai':
+        return FakeAnalyzer(), None
+    client = AsyncOpenAI(
+        base_url=os.environ['DIARY_LLM_BASE_URL'], api_key=os.environ['DIARY_LLM_API_KEY']
+    )
+    return OpenAiAnalyzer(client, os.environ['DIARY_LLM_MODEL']), client
 
 
 async def main() -> None:
@@ -42,6 +56,7 @@ async def main() -> None:
     verifier = UserTokenVerifier(JwksKeySource(os.environ['AUTH_JWKS_URL'], http), denylist)
     store = PgStore(pool)
     relay = OutboxRelay(pool, js)
+    analyzer, llm = make_analyzer()
     relay.start()
 
     async def ready() -> bool:
@@ -50,7 +65,7 @@ async def main() -> None:
     tasks = [
         asyncio.create_task(
             run_apps(
-                create_app(store, require_user(verifier)),
+                create_app(store, PgUsageStore(pool), analyzer, require_user(verifier)),
                 FastAPI(),
                 int(os.environ.get('DIARY_PORT', '4100')),
                 int(os.environ.get('DIARY_INTERNAL_PORT', '4101')),
@@ -73,6 +88,8 @@ async def main() -> None:
         with contextlib.suppress(Exception):
             await nc.drain()
         await http.aclose()
+        if llm:
+            await llm.close()
         await pool.close()
 
 

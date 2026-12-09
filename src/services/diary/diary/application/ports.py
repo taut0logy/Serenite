@@ -1,10 +1,13 @@
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
-from datetime import date
-from typing import Any, Protocol
+from datetime import date, datetime
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from diary.domain.periods import Kind
+from diary.domain.record import Record
+
+Locale = Literal['en', 'bn']
 
 
 class DiaryError(Exception):
@@ -72,3 +75,16 @@ class Tx(Protocol):
 
 class Store(Protocol):
     def transaction(self) -> AbstractAsyncContextManager[Tx]: ...
+
+
+class AnalyzerUnavailable(Exception):
+    pass
+
+
+class Analyzer(Protocol):
+    async def entry(self, text: str, today: date, locale: Locale) -> Record: ...
+    async def rollup(self, kind: Kind, records: list[Record], locale: Locale) -> Record: ...
+
+
+class UsageStore(Protocol):
+    async def take(self, user_id: str, now: datetime) -> bool: ...

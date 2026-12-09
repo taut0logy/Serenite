@@ -18,7 +18,9 @@ from nats.js import JetStreamContext
 from psycopg_pool import AsyncConnectionPool
 
 from diary.http.routes import create_app
+from diary.infrastructure.analyzer_fake import FakeAnalyzer
 from diary.infrastructure.pg_store import PgStore
+from diary.infrastructure.usage_store import PgUsageStore
 from diary.migrate import run as run_migrations
 from serenite_kit.app import require_user
 from serenite_kit.db import create_pool
@@ -91,7 +93,13 @@ async def js() -> AsyncIterator[JetStreamContext]:
 async def client(
     pool: AsyncConnectionPool[psycopg.AsyncConnection],
 ) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(PgStore(pool), require_user(UserTokenVerifier(Keys())), lambda: TODAY)
+    app = create_app(
+        PgStore(pool),
+        PgUsageStore(pool),
+        FakeAnalyzer(),
+        require_user(UserTokenVerifier(Keys())),
+        lambda: TODAY,
+    )
     install_problems(app)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url='http://diary'

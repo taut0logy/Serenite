@@ -6,20 +6,26 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
 
+from diary.application.analyze_entry import analyze_entry
+from diary.application.analyze_rollup import analyze_rollup
 from diary.application.delete_entry import delete_entry
 from diary.application.delete_everything import delete_everything
 from diary.application.due_rollups import due_rollups
 from diary.application.list_entries import list_entries, list_rollups
-from diary.application.ports import DiaryError, Precondition, Store
+from diary.application.ports import Analyzer, DiaryError, Precondition, Store, UsageStore
 from diary.application.save_entry import save_entry
 from diary.application.save_rollup import save_rollup
 from diary.http.deps import etag, preconditions
 from diary.http.schemas import (
+    AnalyzeBody,
+    AnalyzeOut,
     Due,
     DuePeriod,
     Entries,
     EntryBody,
     EntryOut,
+    RollupAnalyzeBody,
+    RollupAnalyzeOut,
     RollupBody,
     RollupOut,
     Rollups,
@@ -27,6 +33,7 @@ from diary.http.schemas import (
 )
 from serenite_kit.jwt_verify import UserPrincipal
 from serenite_kit.problems import problem
+from serenite_kit.risk import detect_risk
 
 From = Annotated[date, Query(alias='from')]
 To = Annotated[date, Query(alias='to')]
@@ -39,6 +46,8 @@ def utc_today() -> date:
 
 def create_app(
     store: Store,
+    usage: UsageStore,
+    analyzer: Analyzer,
     user_dep: Callable[[Request], Awaitable[UserPrincipal]],
     today: Callable[[], date] = utc_today,
 ) -> FastAPI:
@@ -92,6 +101,21 @@ def create_app(
         revision = await save_rollup(store, user.user_id, kind, start, body.blob, pre)
         response.headers['ETag'] = etag(revision)
         return {'revision': revision}
+
+    @router.post('/analyze')
+    async def post_analyze(body: AnalyzeBody, user: User) -> AnalyzeOut:
+        now = datetime.now(UTC)
+        concern, record = await analyze_entry(
+            usage, analyzer, detect_risk, user.user_id, body.text, body.today, body.locale, now
+        )
+        return AnalyzeOut(concern=concern, record=record)
+
+    @router.post('/rollups/analyze')
+    async def post_rollup_analyze(body: RollupAnalyzeBody, user: User) -> RollupAnalyzeOut:
+        record = await analyze_rollup(
+            usage, analyzer, user.user_id, body.kind, body.records, body.locale, datetime.now(UTC)
+        )
+        return RollupAnalyzeOut(record=record)
 
     @router.delete('', status_code=204)
     async def remove_all(user: User) -> Response:

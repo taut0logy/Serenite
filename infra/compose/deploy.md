@@ -173,6 +173,12 @@ A message in `dlq.scheduler-*` or `dlq.notify-*` means that consumer gave up aft
 ## Diary
 
 The Python diary service stores only ciphertext. Its health is `GET http://diary:4101/readyz`; `migrate-diary` runs `python -m diary.migrate` first. `.env.diary` has `DIARY_ANALYZER=fake` by default; to use a model set `DIARY_ANALYZER=openai`, `DIARY_LLM_BASE_URL`, `DIARY_LLM_MODEL` and, by hand (gen-env.sh leaves it empty), `DIARY_LLM_API_KEY`.
+With `openai` the service refuses to start if any of the three is empty. Entry text is sent to that provider once
+per summary: use a paid provider with zero data retention (or self-host); free OpenRouter models may log prompts.
+Request bodies are capped at 256 KB (Traefik `diary-body` and the service itself). Revoked sessions are held in
+memory, so after a diary restart a revoked token can work until it expires (about 10 minutes), as in the other
+services. The analyse budget is 30 calls an hour per person in fixed UTC hours, with no global cap on concurrent
+provider calls; add one before switching to a paid provider at scale.
 
 Upgrading to diary: `gen:nats` is unchanged, copy `.env.diary.example` to `.env.diary`, add `PG_DIARY_PASSWORD` to `.env.postgres` and `.env.diary`. On an existing Postgres volume the init script does not run again, so as the superuser:
 

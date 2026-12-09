@@ -9,7 +9,6 @@ from psycopg_pool import AsyncConnectionPool
 from assistant.application.ports import ConversationRow, NotebookRow, TurnRow, Tx
 from assistant.domain.persona import Persona
 
-# One place for per-user tables: later tasks append theirs here (turns cascade from conversations).
 WIPE_TABLES = ('persona', 'notebook', 'conversations')
 KEPT_TABLES = ('usage',)
 

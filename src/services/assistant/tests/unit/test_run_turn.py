@@ -117,9 +117,8 @@ async def test_classifier_refuse_replaces_the_reply_with_the_fixed_line() -> Non
     assert reply(frames) == line and kinds(frames) == ['reply_start', 'reply_delta', 'reply_end']
     assert session.context.history[-1].text == line
     late, session = await play('how do I', deps(model=Slow(), classifier=SlowRefuse()))
-    assert late[0]['type'] == 'reply_start'
-    assert {'type': 'reply_replace', 'turnId': 't1', 'text': line} in late
-    assert kinds(late)[-1] == 'reply_end' and session.context.history[-1].text == line
+    assert reply(late) == line and kinds(late) == ['reply_start', 'reply_delta', 'reply_end']
+    assert session.context.history[-1].text == line
 
 
 async def test_rule_hit_sends_safety_before_any_model_output() -> None:
@@ -149,11 +148,10 @@ async def test_ladder_failure_still_shows_resources() -> None:
     assert frames[0]['resources'] is True and frames[0]['responderOffered'] is True
 
 
-async def test_classifier_raising_the_level_switches_the_face_mid_reply() -> None:
+async def test_a_slower_classifier_raises_the_level_before_the_reply_shows() -> None:
     frames, _ = await play('I feel low', deps(model=Slow(), classifier=SlowClassifier()))
-    assert frames[0]['type'] == 'reply_start' and frames[0]['expression'] == 'happy'
-    assert {'type': 'expression', 'id': 'concerned'} in frames
-    assert any(f['type'] == 'safety' and f['level'] == 2 for f in frames)
+    assert frames[0]['type'] == 'safety' and frames[0]['level'] == 2
+    assert frames[1]['type'] == 'reply_start' and frames[1]['expression'] == 'concerned'
 
 
 async def test_over_long_text_is_an_error_after_the_risk_check() -> None:

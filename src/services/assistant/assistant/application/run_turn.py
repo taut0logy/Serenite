@@ -69,6 +69,7 @@ class Turn:
     emit: Emit
     lang: str
     reply: Reply = field(default_factory=Reply)
+    cleared: asyncio.Event = field(default_factory=asyncio.Event)
 
 
 def reply_lang(persona: Persona, text: str) -> str:
@@ -113,6 +114,10 @@ async def _raise_level(t: Turn, level: Level) -> None:
 
 async def _say(t: Turn, text: str, expression: str) -> None:
     if not t.reply.started:
+        # nothing reaches the screen before the classifier verdict
+        await t.cleared.wait()
+        if not allowed(expression, t.session.level.value):
+            expression = 'concerned'
         t.reply.started = True
         t.reply.expression = expression
         await t.emit({'type': 'reply_start', 'turnId': t.id, 'expression': expression})
@@ -173,12 +178,7 @@ async def _model_down(t: Turn) -> None:
 
 
 async def _refuse(t: Turn) -> None:
-    line = t.deps.prompts.refusal(t.lang)
-    if t.reply.started:
-        t.reply.text = line
-        await t.emit({'type': 'reply_replace', 'turnId': t.id, 'text': line})
-    else:
-        await _say(t, line, 'concerned')
+    await _say(t, t.deps.prompts.refusal(t.lang), 'concerned')
     await t.emit({'type': 'reply_end', 'turnId': t.id})
 
 
@@ -214,8 +214,10 @@ async def run_turn(deps: TurnDeps, session: Session, turn_id: str, text: str, em
         if judged.refuse:
             streamer.cancel()
             await asyncio.gather(streamer, return_exceptions=True)
+            t.cleared.set()
             await _refuse(t)
         else:
+            t.cleared.set()
             await streamer
     finally:
         streamer.cancel()

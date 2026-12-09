@@ -26,8 +26,8 @@ class CompanionVoices:
     male: str
     female: str
 
-    def of(self, companion: str) -> str:
-        return self.male if companion == 'faisal' else self.female
+    def of(self, voice: str) -> str:
+        return self.male if voice == 'male' else self.female
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ class Speaker:
     async def _say(self, text: str, last: bool) -> None:
         if self._tts is None:
             self._tts = self._deps.tts.session(
-                self._deps.voices.of(self._session.persona.companion), self._lang(text)
+                self._deps.voices.of(self._session.persona.voice), self._lang(text)
             )
             self._pump = asyncio.create_task(self._play(self._tts))
         await self._tts.say(text, last)

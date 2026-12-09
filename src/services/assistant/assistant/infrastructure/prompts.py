@@ -2,7 +2,7 @@ import json
 
 from assistant.domain.context_budget import Context, Message
 from assistant.domain.notebook_ops import Notebook
-from assistant.domain.persona import COMPANION_NAMES, Persona
+from assistant.domain.persona import Persona
 from assistant.domain.tags import POOL
 
 REFUSAL = {
@@ -60,8 +60,7 @@ class Prompts:
     def system(self, persona: Persona, level: int) -> str:
         tags = ' '.join(f'[{t}]' for t in sorted(POOL))
         parts = [
-            f'You are {COMPANION_NAMES[persona.companion]}, a supportive companion in a mental '
-            'health support app.',
+            f'You are {persona.name}, a supportive companion in a mental health support app.',
             LANGUAGE[persona.language],
             TONE[persona.tone],
             'You are an AI. Never claim to be human. Never diagnose, and never discuss '

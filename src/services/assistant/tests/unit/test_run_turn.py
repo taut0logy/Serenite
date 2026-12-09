@@ -14,7 +14,7 @@ from assistant.infrastructure.model_fake import FakeChat
 from assistant.infrastructure.prompts import Prompts
 from serenite_kit.risk import detect_risk
 
-PERSONA = Persona(companion='layla', language='en', tone='gentle', diaryLink=False)
+PERSONA = Persona(name='Mira', voice='female', language='en', tone='gentle', diaryLink=False)
 
 
 class Rules:

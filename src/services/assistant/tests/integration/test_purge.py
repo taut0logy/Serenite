@@ -26,7 +26,13 @@ TABLES = (
 
 async def seed(client: httpx.AsyncClient, pool: AsyncConnectionPool, user: str) -> None:
     h = token(user)
-    persona = {'companion': 'layla', 'language': 'en', 'tone': 'direct', 'diaryLink': True}
+    persona = {
+        'name': 'Mira',
+        'voice': 'female',
+        'language': 'en',
+        'tone': 'direct',
+        'diaryLink': True,
+    }
     await client.put('/v1/assistant/persona', json=persona, headers=h)
     await client.put(
         '/v1/assistant/notebook', json={'blob': 'YQ'}, headers={**h, 'If-None-Match': '*'}

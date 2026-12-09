@@ -19,7 +19,7 @@ class Voice:
         self.audio: list[bytes] = []
         self.ended = False
         self.stt, self.tts = FakeStt(), FakeTts(kw.pop('tts_delay', 0.0))
-        persona = PERSONA.model_copy(update={'companion': kw.pop('companion', 'layla')})
+        persona = PERSONA.model_copy(update={'voice': kw.pop('voice', 'female')})
         self.turns: TurnDeps = deps(**kw)
         session = Session('u', uuid4(), persona, Context())
         self.session = VoiceSession(
@@ -72,9 +72,9 @@ async def test_voice_turn_speaks_each_sentence_and_streams_audio() -> None:
     await v.session.close()
 
 
-async def test_the_voice_follows_the_companion() -> None:
-    for companion, voice in (('faisal', 'male-id'), ('layla', 'female-id')):
-        v = Voice(companion=companion)
+async def test_the_voice_follows_the_persona_setting() -> None:
+    for kind, voice in (('male', 'male-id'), ('female', 'female-id')):
+        v = Voice(voice=kind)
         await v.session.feed(b'hello there')
         await v.session.feed(b'<end>')
         await v.until('reply_end')

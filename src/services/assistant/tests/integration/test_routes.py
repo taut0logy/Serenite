@@ -14,10 +14,16 @@ BLOB = 'aGVsbG8:d29ybGQ'
 async def test_persona_round_trip(client: httpx.AsyncClient) -> None:
     h = token('alice')
     assert (await client.get('/v1/assistant/persona', headers=h)).status_code == 404
-    body = {'companion': 'faisal', 'language': 'mixed', 'tone': 'gentle', 'diaryLink': False}
+    body = {
+        'name': 'Mira',
+        'voice': 'male',
+        'language': 'mixed',
+        'tone': 'gentle',
+        'diaryLink': False,
+    }
     assert (await client.put('/v1/assistant/persona', json=body, headers=h)).status_code == 200
     assert (await client.get('/v1/assistant/persona', headers=h)).json() == body
-    bad = await client.put('/v1/assistant/persona', json={**body, 'companion': 'Mira'}, headers=h)
+    bad = await client.put('/v1/assistant/persona', json={**body, 'voice': 'robot'}, headers=h)
     assert bad.status_code == 422
 
 

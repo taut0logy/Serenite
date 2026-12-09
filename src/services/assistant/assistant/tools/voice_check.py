@@ -81,7 +81,7 @@ async def run(args: argparse.Namespace) -> None:
     if args.voices:
         return await list_voices(key, tts_model)
     stt = SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5'))
-    voice = args.voice or soniox_voices(env).of('faisal' if args.voice_kind == 'male' else 'layla')
+    voice = args.voice or soniox_voices(env).of(args.voice_kind)
     lines = read_lines(args.say)
     if args.hear:
         print('clip\tlang\tcer')

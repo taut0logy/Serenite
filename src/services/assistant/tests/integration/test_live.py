@@ -40,7 +40,7 @@ from serenite_kit.problems import install_problems
 from serenite_kit.risk import detect_risk
 
 Pool = AsyncConnectionPool[AsyncConnection]
-PERSONA = Persona(companion='layla', language='en', tone='gentle', diaryLink=False)
+PERSONA = Persona(name='Mira', voice='female', language='en', tone='gentle', diaryLink=False)
 EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 SECRET = 'zebra-pancake-7731'
 

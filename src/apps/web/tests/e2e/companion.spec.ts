@@ -54,7 +54,9 @@ test('C1-C12 companion: persona, chat, face, voice, notebook, delete everything'
   await page.getByRole('button', { name: 'Save notebook' }).click();
   await expect(page.getByRole('button', { name: 'Save notebook' })).toBeDisabled();
   await page.reload();
-  await expect(page.getByText('Sleep before midnight')).toBeVisible();
+  await expect(
+    page.getByRole('paragraph').filter({ hasText: 'Sleep before midnight' }),
+  ).toBeVisible();
   await expect(page.getByText('Walking helps.')).toHaveCount(0);
 
   await page.goto('/companion/settings');

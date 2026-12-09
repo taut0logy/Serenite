@@ -13,7 +13,7 @@ from assistant.infrastructure.tts_soniox import SonioxTtsSession
 @asynccontextmanager
 async def server(handler: Callable[[ServerConnection], Awaitable[None]]) -> AsyncIterator[str]:
     async with serve(handler, '127.0.0.1', 0) as srv:
-        yield f'ws://127.0.0.1:{srv.sockets[0].getsockname()[1]}'
+        yield f'ws://127.0.0.1:{next(iter(srv.sockets)).getsockname()[1]}'
 
 
 def tokens(*items: tuple[str, bool]) -> str:

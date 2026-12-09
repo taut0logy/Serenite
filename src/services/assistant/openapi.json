@@ -457,6 +457,14 @@
       "Persona": {
         "additionalProperties": false,
         "properties": {
+          "companion": {
+            "enum": [
+              "faisal",
+              "layla"
+            ],
+            "title": "Companion",
+            "type": "string"
+          },
           "diaryLink": {
             "title": "Diarylink",
             "type": "boolean"
@@ -470,12 +478,6 @@
             "title": "Language",
             "type": "string"
           },
-          "name": {
-            "maxLength": 30,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
           "tone": {
             "enum": [
               "gentle",
@@ -486,7 +488,7 @@
           }
         },
         "required": [
-          "name",
+          "companion",
           "language",
           "tone",
           "diaryLink"

@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 import os
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 
 import httpx
 import nats
@@ -16,7 +16,7 @@ from assistant.application.memory_pass import MemoryDeps
 from assistant.application.ports import ChatModel
 from assistant.application.rule_sets import RuleCache
 from assistant.application.run_turn import TurnDeps
-from assistant.application.voice_session import VoiceDeps
+from assistant.application.voice_session import CompanionVoices, VoiceDeps
 from assistant.config import load_env
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
@@ -70,17 +70,26 @@ def make_providers() -> tuple[Classifier, ChatModel, list[Closer]]:
     return classifier, chat, [close_classifier, close_chat]
 
 
+SONIOX_VOICES = CompanionVoices('Shane', 'Iris')
+
+
+def soniox_voices(env: Mapping[str, str]) -> CompanionVoices:
+    return CompanionVoices(
+        env.get('ASSISTANT_TTS_VOICE_MALE') or SONIOX_VOICES.male,
+        env.get('ASSISTANT_TTS_VOICE_FEMALE') or SONIOX_VOICES.female,
+    )
+
+
 def make_voice() -> VoiceDeps:
     env = os.environ
     if env.get('ASSISTANT_PROVIDERS', 'fake') == 'fake':
-        return VoiceDeps(FakeStt(), FakeTts(), 'fake')
+        return VoiceDeps(FakeStt(), FakeTts(), CompanionVoices('fake-male', 'fake-female'))
     stt_name = env.get('ASSISTANT_STT_PROVIDER', 'soniox')
     tts_name = env.get('ASSISTANT_TTS_PROVIDER', 'soniox')
     if stt_name != 'soniox' or tts_name != 'soniox':
         raise SystemExit(f'unknown speech provider {stt_name}/{tts_name}')
-    for name in ('SONIOX_API_KEY', 'ASSISTANT_TTS_VOICE'):
-        if not env.get(name):
-            raise SystemExit(f'{name} must be set when ASSISTANT_PROVIDERS=live')
+    if not env.get('SONIOX_API_KEY'):
+        raise SystemExit('SONIOX_API_KEY must be set when ASSISTANT_PROVIDERS=live')
     from assistant.infrastructure.stt_soniox import SonioxStt
     from assistant.infrastructure.tts_soniox import SonioxTts
 
@@ -88,7 +97,7 @@ def make_voice() -> VoiceDeps:
     return VoiceDeps(
         SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5')),
         SonioxTts(key, env.get('ASSISTANT_TTS_MODEL', 'tts-rt-v2')),
-        env['ASSISTANT_TTS_VOICE'],
+        soniox_voices(env),
     )
 
 

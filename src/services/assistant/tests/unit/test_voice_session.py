@@ -6,7 +6,7 @@ from uuid import uuid4
 from test_run_turn import PERSONA, deps
 
 from assistant.application.run_turn import Session, TurnDeps
-from assistant.application.voice_session import VoiceDeps, VoiceSession
+from assistant.application.voice_session import CompanionVoices, VoiceDeps, VoiceSession
 from assistant.domain.context_budget import Context, Message
 from assistant.domain.limits import PCM_BYTES_PER_MINUTE, VOICE_MINUTES_PER_DAY
 from assistant.infrastructure.stt_fake import FakeStt
@@ -19,11 +19,12 @@ class Voice:
         self.audio: list[bytes] = []
         self.ended = False
         self.stt, self.tts = FakeStt(), FakeTts(kw.pop('tts_delay', 0.0))
+        persona = PERSONA.model_copy(update={'companion': kw.pop('companion', 'layla')})
         self.turns: TurnDeps = deps(**kw)
-        session = Session('u', uuid4(), PERSONA, Context())
+        session = Session('u', uuid4(), persona, Context())
         self.session = VoiceSession(
             self.turns,
-            VoiceDeps(self.stt, self.tts, 'v'),
+            VoiceDeps(self.stt, self.tts, CompanionVoices('male-id', 'female-id')),
             session,
             self._emit,
             self._chunk,
@@ -69,6 +70,16 @@ async def test_voice_turn_speaks_each_sentence_and_streams_audio() -> None:
     assert v.tts.sessions[0].said == ['I hear you.', 'Tell me more.']
     assert v.audio == [b'I hear you.', b'Tell me more.']
     await v.session.close()
+
+
+async def test_the_voice_follows_the_companion() -> None:
+    for companion, voice in (('faisal', 'male-id'), ('layla', 'female-id')):
+        v = Voice(companion=companion)
+        await v.session.feed(b'hello there')
+        await v.session.feed(b'<end>')
+        await v.until('reply_end')
+        assert v.tts.sessions[0].voice == voice
+        await v.session.close()
 
 
 class Endless:

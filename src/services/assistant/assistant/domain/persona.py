@@ -1,16 +1,14 @@
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict
 
-from assistant.domain.limits import NAME_MAX
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX)]
+COMPANION_NAMES = {'faisal': 'Faisal', 'layla': 'Layla'}
 
 
 class Persona(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
-    name: Name
+    companion: Literal['faisal', 'layla']
     language: Literal['bn', 'en', 'mixed']
     tone: Literal['gentle', 'direct']
     diaryLink: bool

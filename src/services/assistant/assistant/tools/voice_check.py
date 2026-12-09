@@ -9,6 +9,7 @@ import httpx
 from assistant.config import load_env
 from assistant.infrastructure.stt_soniox import SonioxStt
 from assistant.infrastructure.tts_soniox import SAMPLE_RATE, SonioxTts
+from assistant.main import soniox_voices
 
 CHUNK = 3200
 
@@ -80,7 +81,7 @@ async def run(args: argparse.Namespace) -> None:
     if args.voices:
         return await list_voices(key, tts_model)
     stt = SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5'))
-    voice = args.voice or env['ASSISTANT_TTS_VOICE']
+    voice = args.voice or soniox_voices(env).of('faisal' if args.voice_kind == 'male' else 'layla')
     lines = read_lines(args.say)
     if args.hear:
         print('clip\tlang\tcer')
@@ -102,7 +103,10 @@ def main() -> None:
     parser.add_argument('--say', type=Path, help='file of lang|sentence lines')
     parser.add_argument('--hear', type=Path, help='folder of 16 kHz mono clips, one per line')
     parser.add_argument('--out', type=Path, default=Path('.voice-check'))
-    parser.add_argument('--voice')
+    parser.add_argument('--voice', help='explicit voice id, overrides --voice-kind')
+    parser.add_argument(
+        '--voice-kind', '--voice-gender', default='female', choices=['male', 'female']
+    )
     parser.add_argument('--voices', action='store_true', help='list voices of the TTS model')
     asyncio.run(run(parser.parse_args()))
 

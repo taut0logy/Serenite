@@ -22,10 +22,19 @@ EmitAudio = Callable[[bytes], Awaitable[None]]
 
 
 @dataclass(frozen=True)
+class CompanionVoices:
+    male: str
+    female: str
+
+    def of(self, companion: str) -> str:
+        return self.male if companion == 'faisal' else self.female
+
+
+@dataclass(frozen=True)
 class VoiceDeps:
     stt: SpeechToText
     tts: TextToSpeech
-    voice: str
+    voices: CompanionVoices
 
 
 class Speaker:
@@ -52,7 +61,9 @@ class Speaker:
 
     async def _say(self, text: str, last: bool) -> None:
         if self._tts is None:
-            self._tts = self._deps.tts.session(self._deps.voice, self._lang(text))
+            self._tts = self._deps.tts.session(
+                self._deps.voices.of(self._session.persona.companion), self._lang(text)
+            )
             self._pump = asyncio.create_task(self._play(self._tts))
         await self._tts.say(text, last)
 

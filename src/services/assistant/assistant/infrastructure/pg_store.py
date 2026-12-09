@@ -19,18 +19,23 @@ class PgTx:
 
     async def get_persona(self, user_id: str) -> Persona | None:
         cur = await self._c.execute(
-            'select name, language, tone, diary_link from persona where user_id = %s', (user_id,)
+            'select companion, language, tone, diary_link from persona where user_id = %s',
+            (user_id,),
         )
         row = await cur.fetchone()
-        return Persona(name=row[0], language=row[1], tone=row[2], diaryLink=row[3]) if row else None
+        return (
+            Persona(companion=row[0], language=row[1], tone=row[2], diaryLink=row[3])
+            if row
+            else None
+        )
 
     async def put_persona(self, user_id: str, p: Persona) -> None:
         await self._c.execute(
-            'insert into persona (user_id, name, language, tone, diary_link) '
+            'insert into persona (user_id, companion, language, tone, diary_link) '
             'values (%s, %s, %s, %s, %s) on conflict (user_id) do update set '
-            'name = excluded.name, language = excluded.language, tone = excluded.tone, '
+            'companion = excluded.companion, language = excluded.language, tone = excluded.tone, '
             'diary_link = excluded.diary_link',
-            (user_id, p.name, p.language, p.tone, p.diaryLink),
+            (user_id, p.companion, p.language, p.tone, p.diaryLink),
         )
 
     async def get_notebook(self, user_id: str) -> NotebookRow | None:

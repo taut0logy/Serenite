@@ -20,7 +20,7 @@ from assistant.application.ladder_actions import Ladder
 from assistant.application.memory_pass import MemoryDeps
 from assistant.application.rule_sets import RuleCache
 from assistant.application.run_turn import TurnDeps
-from assistant.application.voice_session import VoiceDeps
+from assistant.application.voice_session import CompanionVoices, VoiceDeps
 from assistant.domain.persona import Persona
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
@@ -40,7 +40,7 @@ from serenite_kit.problems import install_problems
 from serenite_kit.risk import detect_risk
 
 Pool = AsyncConnectionPool[AsyncConnection]
-PERSONA = Persona(name='Mira', language='en', tone='gentle', diaryLink=False)
+PERSONA = Persona(companion='layla', language='en', tone='gentle', diaryLink=False)
 EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 SECRET = 'zebra-pancake-7731'
 
@@ -84,7 +84,12 @@ async def env(pool: Pool) -> AsyncIterator[Env]:
         first_token_s=0.3,
     )
     live = LiveDeps(
-        store, turns, ladder, verifier, SessionDenylist(), VoiceDeps(FakeStt(), FakeTts(), 'v')
+        store,
+        turns,
+        ladder,
+        verifier,
+        SessionDenylist(),
+        VoiceDeps(FakeStt(), FakeTts(), CompanionVoices('m', 'f')),
     )
     app = create_app(
         store,

@@ -1,3 +1,5 @@
+import logging
+from collections.abc import Awaitable, Callable
 from datetime import date
 
 from openai import AsyncOpenAI, OpenAIError
@@ -8,6 +10,7 @@ from diary.application.ports import AnalyzerUnavailable, Locale
 from diary.domain.periods import Kind
 from diary.domain.record import Record
 from diary.infrastructure.prompt import entry_messages, rollup_messages
+from serenite_kit.logs import get_logger
 
 TIMEOUT = 20
 
@@ -24,6 +27,7 @@ class OpenAiAnalyzer:
         return await self._ask(rollup_messages(kind, records, locale))
 
     async def _ask(self, messages: list[ChatCompletionMessageParam]) -> Record:
+        failure: Exception | None = None
         for _ in range(2):
             try:
                 reply = await self._client.chat.completions.create(
@@ -32,10 +36,22 @@ class OpenAiAnalyzer:
                     response_format={'type': 'json_object'},
                     temperature=0.3,
                 )
-            except OpenAIError:
+            except OpenAIError as exc:
+                failure = exc
                 break
             try:
                 return Record.model_validate_json(reply.choices[0].message.content or '')
-            except (ValidationError, IndexError, TypeError, AttributeError):
-                continue
+            except (ValidationError, IndexError, TypeError, AttributeError) as exc:
+                failure = exc
+        get_logger().warning('analyzer failed', extra={'error': type(failure).__name__})
         raise AnalyzerUnavailable from None
+
+
+def build_openai(
+    base_url: str, api_key: str, model: str
+) -> tuple[OpenAiAnalyzer, Callable[[], Awaitable[None]]]:
+    # The SDK may log request bodies (the diary text) at debug level.
+    for name in ('openai', 'httpx', 'httpcore'):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    client = AsyncOpenAI(base_url=base_url, api_key=api_key)
+    return OpenAiAnalyzer(client, model), client.close

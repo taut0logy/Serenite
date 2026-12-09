@@ -2,17 +2,16 @@ import asyncio
 import contextlib
 import os
 import sys
+from collections.abc import Awaitable, Callable
 
 import httpx
 import nats
 from fastapi import FastAPI
-from openai import AsyncOpenAI
 
 from diary.application.ports import Analyzer
 from diary.config import load_env
 from diary.http.routes import create_app
 from diary.infrastructure.analyzer_fake import FakeAnalyzer
-from diary.infrastructure.analyzer_openai import OpenAiAnalyzer
 from diary.infrastructure.consumers import on_user_deleted
 from diary.infrastructure.pg_store import PgStore
 from diary.infrastructure.usage_store import PgUsageStore
@@ -27,18 +26,22 @@ from serenite_kit.migrate import migrate
 from serenite_kit.outbox import OutboxRelay
 
 
-def make_analyzer() -> tuple[Analyzer, AsyncOpenAI | None]:
+def make_analyzer() -> tuple[Analyzer, Callable[[], Awaitable[None]] | None]:
     kind = os.environ.get('DIARY_ANALYZER', 'fake')
     if kind not in ('fake', 'openai'):
         raise SystemExit(f'DIARY_ANALYZER must be fake or openai, not {kind}')
     if kind == 'fake':
         return FakeAnalyzer(), None
-    # SDK debug logging would print diary text.
-    os.environ.pop('OPENAI_LOG', None)
-    client = AsyncOpenAI(
-        base_url=os.environ['DIARY_LLM_BASE_URL'], api_key=os.environ['DIARY_LLM_API_KEY']
+    for name in ('DIARY_LLM_BASE_URL', 'DIARY_LLM_API_KEY', 'DIARY_LLM_MODEL'):
+        if not os.environ.get(name):
+            raise SystemExit(f'{name} must be set when DIARY_ANALYZER=openai')
+    from diary.infrastructure.analyzer_openai import build_openai
+
+    return build_openai(
+        os.environ['DIARY_LLM_BASE_URL'],
+        os.environ['DIARY_LLM_API_KEY'],
+        os.environ['DIARY_LLM_MODEL'],
     )
-    return OpenAiAnalyzer(client, os.environ['DIARY_LLM_MODEL']), client
 
 
 async def main() -> None:
@@ -61,7 +64,7 @@ async def main() -> None:
     verifier = UserTokenVerifier(JwksKeySource(os.environ['AUTH_JWKS_URL'], http), denylist)
     store = PgStore(pool)
     relay = OutboxRelay(pool, js)
-    analyzer, llm = make_analyzer()
+    analyzer, close_llm = make_analyzer()
     relay.start()
 
     async def ready() -> bool:
@@ -93,8 +96,8 @@ async def main() -> None:
         with contextlib.suppress(Exception):
             await nc.drain()
         await http.aclose()
-        if llm:
-            await llm.close()
+        if close_llm:
+            await close_llm()
         await pool.close()
 
 

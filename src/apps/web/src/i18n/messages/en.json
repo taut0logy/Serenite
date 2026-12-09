@@ -1656,7 +1656,8 @@
       "too_long": "That message is too long. Please shorten it a little.",
       "rate_limited": "We need to pause here for a while. Please come back a little later.",
       "model_unavailable": "The companion could not answer just now. Please try again in a moment.",
-      "busy": "Please wait for the reply to finish."
+      "busy": "Please wait for the reply to finish.",
+      "too_large": "There is too much saved to open this conversation here. Please try again; if it keeps happening, tidy your notebook."
     },
     "voice": {
       "start": "Talk by voice",

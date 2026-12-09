@@ -16,6 +16,7 @@ class UserPrincipal:
     user_id: str
     session_id: str
     roles: tuple[str, ...]
+    expires_at: float = 0.0
 
 
 def _invalid() -> AppError:
@@ -83,4 +84,6 @@ class UserTokenVerifier:
             raise _invalid()
         if self._denylist is not None and self._denylist.has(sid):
             raise AppError('auth.session_revoked', 401)
-        return UserPrincipal(user_id=sub, session_id=sid, roles=tuple(roles))
+        return UserPrincipal(
+            user_id=sub, session_id=sid, roles=tuple(roles), expires_at=float(claims['exp'])
+        )

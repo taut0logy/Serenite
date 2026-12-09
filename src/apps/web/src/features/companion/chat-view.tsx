@@ -16,7 +16,13 @@ import type { MemoryState, useConversation } from './use-conversation';
 
 type Conversation = ReturnType<typeof useConversation>;
 
-const KNOWN_ERRORS = ['too_long', 'rate_limited', 'model_unavailable', 'busy'] as const;
+const KNOWN_ERRORS = [
+  'too_long',
+  'rate_limited',
+  'model_unavailable',
+  'busy',
+  'too_large',
+] as const;
 const typing: Phase[] = ['idle', 'ready'];
 
 export function ChatView({

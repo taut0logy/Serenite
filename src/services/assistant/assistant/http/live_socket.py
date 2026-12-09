@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import json
+import time
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -15,15 +16,16 @@ from assistant.application.start_session import start_session
 from assistant.application.voice_session import VoiceDeps, VoiceSession
 from assistant.domain.context_budget import Context
 from serenite_kit.denylist import SessionDenylist
-from serenite_kit.jwt_verify import UserTokenVerifier
+from serenite_kit.jwt_verify import UserPrincipal, UserTokenVerifier
 from serenite_kit.logs import get_logger
 from serenite_kit.problems import AppError
-from serenite_kit.ws_auth import authenticate_socket
+from serenite_kit.ws_auth import UNAUTHORIZED, authenticate_socket
 
 TEXT_MAX = 64 * 1024
 BINARY_MAX = 32 * 1024
 TOO_BIG = 1009
 REPLACED = 4409
+WATCH_S = 5.0
 
 
 class Frame(BaseModel):
@@ -75,6 +77,16 @@ class LiveDeps:
         if conn is not None:
             with contextlib.suppress(Exception):
                 await conn.send(safety_frame(view))
+
+
+def _stale(deps: LiveDeps, principal: UserPrincipal) -> bool:
+    return deps.denylist.has(principal.session_id) or time.time() > principal.expires_at
+
+
+async def _watch(ws: WebSocket, deps: LiveDeps, principal: UserPrincipal) -> None:
+    while not _stale(deps, principal):
+        await asyncio.sleep(WATCH_S)
+    await ws.close(code=UNAUTHORIZED)
 
 
 class Connection:
@@ -199,9 +211,13 @@ def register_live(app: FastAPI, deps: LiveDeps) -> None:
         if previous is not None:
             with contextlib.suppress(Exception):
                 await previous.close(code=REPLACED)
+        watcher = asyncio.create_task(_watch(ws, deps, principal))
         try:
             while True:
                 frame = await _read(ws)
+                if _stale(deps, principal):
+                    await ws.close(code=UNAUTHORIZED)
+                    break
                 if frame is None:
                     await conn.error('request.invalid')
                 elif isinstance(frame, bytes):
@@ -212,6 +228,7 @@ def register_live(app: FastAPI, deps: LiveDeps) -> None:
         except WebSocketDisconnect:
             pass
         finally:
+            watcher.cancel()
             await conn.close()
             if deps.sockets.get(principal.user_id) is ws:
                 del deps.sockets[principal.user_id]

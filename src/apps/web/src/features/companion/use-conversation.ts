@@ -20,6 +20,7 @@ import {
   type ServerFrame,
 } from './live-client';
 import { runMemoryPass } from './memory-pass';
+import { clampStart, CLOSE_TOO_BIG } from './start-clamp';
 import { saveLine } from './transcript-store';
 import { openVoiceIO, voiceSupported, type VoiceIO } from './voice-io';
 
@@ -135,6 +136,10 @@ export function useConversation(
       stopIo();
       client.current = null;
       if (code === CLOSE_REPLACED) return dispatch({ type: 'phase', phase: 'replaced' });
+      if (code === CLOSE_TOO_BIG) {
+        dispatch({ type: 'phase', phase: 'lost' });
+        return dispatch({ type: 'frame', frame: { type: 'error', code: 'assistant.too_large' } });
+      }
       if (code !== CLOSE_UNAUTHORIZED || refreshed.current)
         return dispatch({ type: 'phase', phase: code === CLOSE_UNAUTHORIZED ? 'expired' : 'lost' });
       refreshed.current = true;
@@ -165,12 +170,12 @@ export function useConversation(
       client.current = live;
       live.start(
         conversationId.current,
-        {
+        clampStart({
           notebook: notebook.current.book,
           ...(diary.current && { diary: diary.current }),
           followUps: followUps(notebook.current.book, today),
           history: lines.current.slice(-HISTORY),
-        },
+        }),
         mode.current,
       );
       if (mode.current === 'text' && unsent.current !== null && !answered.current)

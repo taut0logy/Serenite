@@ -5,6 +5,7 @@ import {
   type ConversationState,
 } from '../src/features/companion/conversation-state';
 import { wordsLeft } from '../src/features/companion/countdown-words';
+import { clampStart } from '../src/features/companion/start-clamp';
 import { openLive, parseFrame, type ServerFrame } from '../src/features/companion/live-client';
 
 const frame = (f: object) => parseFrame(JSON.stringify(f));
@@ -111,4 +112,25 @@ test('close codes reach the caller', () => {
   });
   ws.onclose?.({ code: 4409 });
   expect(onClose).toHaveBeenCalledWith(4409);
+});
+
+test('the start frame drops monthly, weekly, then oldest history to fit', () => {
+  const big = 'x'.repeat(10_000);
+  const context = {
+    notebook: { notes: [] },
+    diary: { daily: ['d'], weekly: ['w1', big], monthly: [big, big, big] },
+    followUps: [],
+    history: [
+      { role: 'user' as const, text: 'old' },
+      { role: 'assistant' as const, text: big },
+    ],
+  };
+  expect(clampStart(context as never, 25_000).diary?.monthly.length).toBeLessThan(3);
+  expect(clampStart(context as never, 1_000_000)).toEqual(context);
+  const tight = clampStart(context, 200);
+  expect(tight.diary?.monthly).toEqual([]);
+  expect(tight.diary?.weekly).toEqual([]);
+  expect(tight.diary?.daily).toEqual(['d']);
+  expect(tight.history).toEqual([]);
+  expect(context.diary.monthly).toHaveLength(3);
 });

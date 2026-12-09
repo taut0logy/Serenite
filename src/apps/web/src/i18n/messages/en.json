@@ -1403,6 +1403,12 @@
       "support": "Talk to someone on Serenite",
       "dismiss": "I have seen this",
       "always": "Need support right now?"
+    },
+    "leave": {
+      "title": "Leave this day?",
+      "body": "What you have written here is not saved yet. If you go to another day, it will be lost.",
+      "keep": "Keep writing",
+      "discard": "Discard and go"
     }
   }
 }

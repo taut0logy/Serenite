@@ -33,6 +33,7 @@ export function EntryEditor({
   initial,
   onDone,
   onCancel,
+  onDirtyChange,
 }: {
   userId: string;
   vaultKey: Bytes;
@@ -42,6 +43,7 @@ export function EntryEditor({
   initial: EntryBody;
   onDone: (saved: Saved | null) => void;
   onCancel?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const t = useTranslations('diary.editor');
   const problem = useProblemMessage();
@@ -54,6 +56,11 @@ export function EntryEditor({
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const base = useRef(revision);
   const dirty = text !== initial.text || mood !== initial.mood;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty]);
 
   useEffect(() => {
     if (!dirty) return;

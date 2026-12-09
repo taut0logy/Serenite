@@ -1,9 +1,17 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Bytes } from '@serenite/crypto';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CrisisNote } from './crisis-note';
@@ -19,6 +27,8 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
   const today = localToday();
   const [day, setDay] = useState(today);
   const [concern, setConcern] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const dirty = useRef(new Set<string>());
   const data = useDay(userId, vaultKey, day);
   const { reload } = data;
 
@@ -39,6 +49,12 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
     };
   }, []);
 
+  const go = (next: string) => {
+    if (next === day) return;
+    if (dirty.current.size > 0) setAsking(next);
+    else setDay(next);
+  };
+
   const heading = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(
     new Date(`${day}T00:00:00Z`),
   );
@@ -53,19 +69,17 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
             type="date"
             value={day}
             max={today}
-            onChange={(e) =>
-              e.target.value && setDay(e.target.value <= today ? e.target.value : today)
-            }
+            onChange={(e) => e.target.value && go(e.target.value <= today ? e.target.value : today)}
           />
         </div>
-        <Button variant="outline" size="lg" onClick={() => setDay(addDays(day, -1))}>
+        <Button variant="outline" size="lg" onClick={() => go(addDays(day, -1))}>
           {t('previous')}
         </Button>
         <Button
           variant="outline"
           size="lg"
           disabled={day >= today}
-          onClick={() => setDay(addDays(day, 1))}
+          onClick={() => go(addDays(day, 1))}
         >
           {t('next')}
         </Button>
@@ -77,8 +91,32 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
         vaultKey={vaultKey}
         day={day}
         data={data}
+        onDirtyChange={(id, on) => dirty.current[on ? 'add' : 'delete'](id)}
         onSaved={(saved) => saved?.concern && setConcern(true)}
       />
+      <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('leave.title')}</DialogTitle>
+            <DialogDescription>{t('leave.body')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button size="lg" autoFocus onClick={() => setAsking(null)}>
+              {t('leave.keep')}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                if (asking) setDay(asking);
+                setAsking(null);
+              }}
+            >
+              {t('leave.discard')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

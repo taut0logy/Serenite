@@ -15,12 +15,14 @@ export function DayView({
   day,
   data,
   onSaved,
+  onDirtyChange,
 }: {
   userId: string;
   vaultKey: Bytes;
   day: string;
   data: ReturnType<typeof useDay>;
   onSaved: (saved: Saved | null) => void;
+  onDirtyChange: (id: string, dirty: boolean) => void;
 }) {
   const t = useTranslations('diary');
   const [editing, setEditing] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export function DayView({
         revision={null}
         initial={{ text: '', mood: null }}
         onDone={savedNew}
+        onDirtyChange={(d) => onDirtyChange(fresh, d)}
       />
       {status === 'loading' && <LoadingStatus />}
       {status === 'failed' && (
@@ -72,6 +75,7 @@ export function DayView({
               initial={entry.body}
               onDone={savedEdit}
               onCancel={() => setEditing(null)}
+              onDirtyChange={(d) => onDirtyChange(entry.id, d)}
             />
           ) : (
             <EntryCard

@@ -10,7 +10,7 @@ import uvicorn
 from fastapi import FastAPI, Request, Response
 
 from serenite_kit.jwt_verify import UserPrincipal, UserTokenVerifier
-from serenite_kit.logs import get_logger
+from serenite_kit.logs import get_logger, install_uvicorn_error_filter
 from serenite_kit.problems import AppError, install_problems, problem
 
 _REQUEST_ID = re.compile(r'[A-Za-z0-9-]{1,64}')
@@ -79,6 +79,7 @@ async def run_apps(
     internal_port: int,
     ready: Callable[[], Awaitable[bool]],
 ) -> None:
+    install_uvicorn_error_filter()
     for app in (public, internal):
         install_problems(app)
         install_access_log(app)

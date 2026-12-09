@@ -37,6 +37,7 @@ class Session:
     persona: Persona
     context: Context
     level: Level = Level(0, False)
+    reached: Level = Level(0, False)
 
 
 @dataclass(frozen=True)
@@ -78,13 +79,13 @@ def reply_lang(persona: Persona, text: str) -> str:
     return 'bn' if BENGALI.search(text) else 'en'
 
 
-async def _reach(deps: TurnDeps, s: Session, level: Level) -> SafetyView:
+async def _reach(deps: TurnDeps, s: Session, level: Level) -> tuple[SafetyView, bool]:
     try:
         async with asyncio.timeout(LADDER_TIMEOUT_S):
-            return await deps.ladder.reach(s.user_id, s.conversation_id, level)
+            return await deps.ladder.reach(s.user_id, s.conversation_id, level), True
     except Exception as exc:
         get_logger().error('ladder failed', extra={'error': type(exc).__name__})
-        return SafetyView(level.value, True, level.value >= 2)
+        return SafetyView(level.value, True, level.value >= 2), False
 
 
 def safety_frame(view: SafetyView) -> dict[str, Any]:
@@ -103,10 +104,13 @@ def safety_frame(view: SafetyView) -> dict[str, Any]:
 
 async def _raise_level(t: Turn, level: Level) -> None:
     s = t.session
-    if level.value <= s.level.value:
+    if level.value <= s.reached.value and not (level.countdown and not s.reached.countdown):
         return
-    s.level = Level(level.value, level.countdown or s.level.countdown)
-    await t.emit(safety_frame(await _reach(t.deps, s, s.level)))
+    s.level = Level(max(level.value, s.level.value), level.countdown or s.level.countdown)
+    view, ok = await _reach(t.deps, s, s.level)
+    if ok:
+        s.reached = s.level
+    await t.emit(safety_frame(view))
     if t.reply.started and not allowed(t.reply.expression, s.level.value):
         t.reply.expression = 'concerned'
         await t.emit({'type': 'expression', 'id': 'concerned'})

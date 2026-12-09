@@ -174,3 +174,37 @@ async def test_sixty_first_turn_in_an_hour_is_rate_limited() -> None:
     assert frames == [{'type': 'error', 'code': 'assistant.rate_limited'}]
     frames, _ = await play('end it all', deps(usage=Usage(start=60)))
     assert kinds(frames) == ['safety', 'error']
+
+
+class Recording:
+    def __init__(self, fail_first: bool = False) -> None:
+        self.calls: list[Level] = []
+        self.fail_first = fail_first
+
+    async def reach(self, user_id: str, conversation_id: Any, level: Level) -> SafetyView:
+        self.calls.append(level)
+        if self.fail_first and len(self.calls) == 1:
+            raise RuntimeError('down')
+        return SafetyView(level.value, True, level.value >= 2)
+
+    async def not_now(self, user_id: str, conversation_id: Any) -> None: ...
+
+
+async def two_turns(d: TurnDeps, first: str, second: str) -> None:
+    async def emit(frame: dict[str, Any]) -> None: ...
+
+    session = Session('u1', uuid4(), PERSONA, Context())
+    await run_turn(d, session, 't1', first, emit)
+    await run_turn(d, session, 't2', second, emit)
+
+
+async def test_signed_level_two_after_classifier_level_two_starts_the_countdown() -> None:
+    ladder = Recording()
+    await two_turns(deps(ladder=ladder, classifier=SlowClassifier()), 'I feel low', 'end it all')
+    assert ladder.calls == [Level(2, False), Level(2, True)]
+
+
+async def test_a_failed_ladder_write_is_retried_on_the_next_hit_at_that_level() -> None:
+    ladder = Recording(fail_first=True)
+    await two_turns(deps(ladder=ladder), 'end it all', 'end it all')
+    assert ladder.calls == [Level(2, True), Level(2, True)]

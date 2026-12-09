@@ -16,7 +16,7 @@ function problemOf(error: unknown, response: Response) {
   return new CompanionProblem(code, status, typeof revision === 'number' ? revision : null);
 }
 
-function unwrap<T>({
+export function unwrap<T>({
   data,
   error,
   response,
@@ -70,6 +70,22 @@ export const companionApi = {
         body: { blob },
       }),
     ),
+
+  recentConversations: async (since: string) =>
+    unwrap(
+      await authedApi.assistant.GET('/v1/assistant/conversations', {
+        params: { query: { since } },
+      }),
+    ).conversations,
+
+  deleteConversation: async (id: string) =>
+    unwrap(
+      await authedApi.assistant.DELETE('/v1/assistant/conversations/{conversation_id}', {
+        params: { path: { conversation_id: id } },
+      }),
+    ),
+
+  deleteAll: async () => unwrap(await authedApi.assistant.DELETE('/v1/assistant')),
 
   turns: async (id: string) =>
     unwrap(

@@ -10,6 +10,7 @@ const PROTECTED = [
   '/notifications',
   '/diary',
   '/companion',
+  '/admin',
 ];
 
 function split(pathname: string) {

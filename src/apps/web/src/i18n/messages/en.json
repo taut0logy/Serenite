@@ -14,6 +14,7 @@
       "support": "Support",
       "queue": "Queue",
       "manageGroups": "Manage groups",
+      "riskRules": "Risk phrases",
       "groups": "Groups",
       "diary": "Diary",
       "companion": "Companion"
@@ -400,7 +401,8 @@
       "confirm": "Delete everything",
       "done": "Your diary is deleted.",
       "expired": "Your session ended. Your words are still here. Sign in again in a new tab, then come back and try again.",
-      "signIn": "Sign in again"
+      "signIn": "Sign in again",
+      "notesLeft": "Notes from your diary may remain in the companion notebook. You can remove them there."
     }
   },
   "vault": {
@@ -1460,6 +1462,178 @@
         "ai": "Hatched, dashed line: the mood the diary read",
         "differ": "Dot: the two are far apart"
       }
+    }
+  },
+  "assistantProblems": {
+    "expired": "Your session ended. Your changes are still here. Sign in again in a new tab, then come back and try again.",
+    "signIn": "Sign in again",
+    "contacts_full": "You already have three people. Remove one to add someone new.",
+    "contact_exists": "This person is already in your list.",
+    "contact_unavailable": "We cannot add this person.",
+    "rate_limited": "You have added many people today. Please try again tomorrow.",
+    "invite_failed": "We could not send the invitation. Please check the details and try again.",
+    "forbidden": "This page is for admins only.",
+    "rule_set_not_draft": "This version is no longer a draft. Reload the list to see its state."
+  },
+  "companionContacts": {
+    "title": "People we can tell",
+    "description": "Add up to three people you trust. If we think you may be in danger, we can tell them that you may need support.",
+    "back": "Back to the companion",
+    "storage": "Contact details are stored encrypted with a server key, so alerts can be sent when you are not able to act. Nobody else can read them, and you can remove a person at any time.",
+    "loadFailed": "We could not load your contacts.",
+    "empty": "You have not added anyone yet.",
+    "listTitle": "Your people",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "removeFailed": "We could not remove this person. Please try again.",
+    "removed": "Removed.",
+    "states": {
+      "invited": "Waiting for their answer",
+      "accepted": "Agreed to be told",
+      "declined": "Said no",
+      "blocked": "Asked not to be contacted"
+    },
+    "channels": {
+      "sms": "By text message",
+      "email": "By email"
+    },
+    "smsNote": "Text messages are not live yet. Add an email as well, so we can reach them now.",
+    "form": {
+      "title": "Add a person",
+      "name": "Their name",
+      "senderName": "How they know you",
+      "senderNameHint": "We put this name in the message so they know who it is from, for example your first name or \"your cousin Rafi\".",
+      "phone": "Phone number (optional)",
+      "phoneHint": "Use a Bangladeshi number like 01XXXXXXXXX, or a full number starting with +.",
+      "email": "Email (optional)",
+      "acknowledged": "I understand that my contacts may be told that I may need support, even if I later object.",
+      "submit": "Send the invitation",
+      "sending": "Sending...",
+      "sent": "Invitation sent.",
+      "issues": {
+        "name": "Please enter their name, up to 60 characters.",
+        "senderName": "Please say how they know you, up to 60 characters.",
+        "reach": "Please add a phone number or an email.",
+        "phone": "That phone number does not look right. Use 01XXXXXXXXX or a full number starting with +.",
+        "email": "That email does not look right.",
+        "acknowledged": "Please tick the box to continue."
+      }
+    }
+  },
+  "companionSettings": {
+    "title": "Companion settings",
+    "back": "Back to the companion",
+    "diary": {
+      "title": "Diary link",
+      "body": "Let the companion use short summaries of your diary, so it can follow how you have been. They are read on your device and sent only while you talk.",
+      "switch": "Use my diary in conversations",
+      "saved": "Saved.",
+      "failed": "We could not save this. Please try again.",
+      "none": "Set up the companion first, then you can change this."
+    },
+    "transcripts": {
+      "title": "Recent conversations",
+      "body": "Conversations from the last 30 days, saved encrypted. Deleting one removes it for good; your notebook keeps what was written there.",
+      "empty": "No saved conversations in the last 30 days.",
+      "loadFailed": "We could not load your conversations.",
+      "item": "Conversation on {date}",
+      "delete": "Delete",
+      "deleteLabel": "Delete the conversation on {date}",
+      "deleted": "Conversation deleted.",
+      "deleteFailed": "We could not delete this. Please try again."
+    },
+    "wipe": {
+      "title": "Delete everything in the companion",
+      "body": "This removes your companion settings, notebook, saved conversations and memory for good. It cannot be undone.",
+      "keep": "The people on your contact list and the log of past alerts stay, because they protect other people. Remove contacts yourself on the contacts page.",
+      "start": "Delete everything",
+      "dialogTitle": "Delete everything in the companion?",
+      "word": "delete",
+      "type": "Type {word} to confirm",
+      "cancel": "Keep it",
+      "confirm": "Delete everything",
+      "done": "The companion is cleared.",
+      "failed": "We could not delete everything. Please try again."
+    },
+    "contacts": {
+      "title": "People we can tell",
+      "body": "Add or remove the people we may contact if we are worried about you.",
+      "open": "Open contacts"
+    }
+  },
+  "contactInvite": {
+    "title": "A message from someone who trusts you",
+    "loading": "One moment...",
+    "ask": "{name} would like to add you as a person we can tell if they may need support. We would only contact you if we are worried about their safety, and only by this message. You can say no, and you can ask us never to contact you again.",
+    "unavailable": "This invitation is not available any more. It may have been answered or have expired.",
+    "failed": "We could not load this invitation. Please try again.",
+    "retry": "Try again",
+    "accept": "Yes, you can tell me",
+    "decline": "No, not now",
+    "never": "Never contact me",
+    "working": "Saving your answer...",
+    "answerFailed": "We could not save your answer. Please try again.",
+    "done": {
+      "accept": "Thank you. You are now on their list.",
+      "decline": "Thank you. We will not contact you.",
+      "never": "Understood. We will not contact you again."
+    },
+    "closing": "You can close this page now."
+  },
+  "riskRules": {
+    "title": "Risk phrases",
+    "description": "The phrases the companion treats as signs of risk. A new version only takes effect after an admin signs it off.",
+    "loadFailed": "We could not load the risk phrases.",
+    "version": "Version {version}",
+    "status": {
+      "draft": "Draft",
+      "active": "In use",
+      "retired": "Retired"
+    },
+    "createdBy": "Created by {who}",
+    "createdAt": "Created {when}",
+    "signedBy": "Signed off by {who}",
+    "signedAt": "Signed off {when}",
+    "notSigned": "Not signed off yet",
+    "phrases": "{count} phrases",
+    "edit": "Edit as a new draft",
+    "copy": "Start a new draft from this one",
+    "signOff": "Sign off",
+    "levels": {
+      "1": "Show help",
+      "2": "Call a responder",
+      "3": "Tell contacts"
+    },
+    "langs": {
+      "en": "English",
+      "bn": "Bangla"
+    },
+    "table": {
+      "title": "Draft phrases",
+      "hint": "Saving creates a new draft version. Nothing changes for people until it is signed off.",
+      "phrase": "Phrase",
+      "level": "What happens",
+      "language": "Language",
+      "remove": "Remove this phrase",
+      "add": "Add a phrase",
+      "save": "Save as a new draft",
+      "saving": "Saving...",
+      "saved": "Draft saved.",
+      "cancel": "Close without saving",
+      "issues": {
+        "empty": "Add at least one phrase.",
+        "tooMany": "There are too many phrases in this draft.",
+        "blankPhrase": "A phrase is empty.",
+        "longPhrase": "A phrase is too long.",
+        "duplicate": "The same phrase appears twice in one language."
+      },
+      "row": "Phrase {row}: {issue}"
+    },
+    "confirm": {
+      "title": "Sign off version {version}?",
+      "body": "From now on the companion will use these phrases for everyone, and the version in use now will be retired. Only sign off a version you have read and checked.",
+      "action": "Sign off",
+      "done": "Version signed off."
     }
   },
   "companion": {

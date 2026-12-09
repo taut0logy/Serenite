@@ -15,6 +15,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { authClient } from '@/features/auth/auth-client';
+import { companionApi } from '../companion/companion-api';
+import { purgeDiaryNotes } from '../companion/purge-diary-notes';
+import { readVault } from '../vault/use-vault';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { diaryApi } from './diary-api';
@@ -28,6 +32,7 @@ export function DeleteEverythingSection() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
+  const { data: session } = authClient.useSession();
   const word = t('word');
   const confirmed = typed.trim().normalize('NFC').toLowerCase() === word.normalize('NFC');
 
@@ -38,6 +43,17 @@ export function DeleteEverythingSection() {
     setExpired(false);
   };
 
+  const dropNotes = async () => {
+    try {
+      const userId = session?.user.id;
+      const read = userId ? await readVault(userId) : null;
+      if (userId && read?.key) await purgeDiaryNotes(read.key, userId, companionApi);
+      else if (userId) toast.message(t('notesLeft'));
+    } catch {
+      toast.message(t('notesLeft'));
+    }
+  };
+
   const confirm = async () => {
     setPending(true);
     setMessage(null);
@@ -46,6 +62,7 @@ export function DeleteEverythingSection() {
       await diaryApi.deleteAll();
       close(false);
       toast.success(t('done'));
+      await dropNotes();
     } catch (cause) {
       if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
       else setMessage(problem(cause));

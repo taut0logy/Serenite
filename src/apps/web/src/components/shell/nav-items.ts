@@ -1,7 +1,15 @@
 interface NavItem {
   href: string;
   label:
-    'home' | 'assessment' | 'diary' | 'companion' | 'groups' | 'support' | 'queue' | 'manageGroups';
+    | 'home'
+    | 'assessment'
+    | 'diary'
+    | 'companion'
+    | 'groups'
+    | 'support'
+    | 'queue'
+    | 'manageGroups'
+    | 'riskRules';
   roles?: readonly string[];
 }
 
@@ -14,4 +22,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/support', label: 'support' },
   { href: '/support/queue', label: 'queue', roles: ['responder', 'admin'] },
   { href: '/groups/manage', label: 'manageGroups', roles: ['admin', 'facilitator'] },
+  { href: '/admin/risk-rules', label: 'riskRules', roles: ['admin'] },
 ];

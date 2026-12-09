@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import re
 import signal
 import time
 import uuid
@@ -12,6 +13,8 @@ from serenite_kit.jwt_verify import UserPrincipal, UserTokenVerifier
 from serenite_kit.logs import get_logger
 from serenite_kit.problems import AppError, install_problems, problem
 
+_REQUEST_ID = re.compile(r'[A-Za-z0-9-]{1,64}')
+
 
 def install_access_log(app: FastAPI) -> None:
     log = get_logger()
@@ -19,7 +22,8 @@ def install_access_log(app: FastAPI) -> None:
     @app.middleware('http')
     async def _access(request: Request, call_next: Callable[[Request], Awaitable[Response]]):  # type: ignore[no-untyped-def]
         started = time.perf_counter()
-        request_id = request.headers.get('x-request-id') or str(uuid.uuid4())
+        given = request.headers.get('x-request-id', '')
+        request_id = given if _REQUEST_ID.fullmatch(given) else str(uuid.uuid4())
         status = 500
         try:
             response = await call_next(request)

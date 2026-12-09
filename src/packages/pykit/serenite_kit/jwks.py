@@ -27,16 +27,24 @@ class JwksKeySource:
         self._ttl = ttl_s
         self._keys: dict[str, Ed25519PublicKey] = {}
         self._fetched_at: float | None = None
+        self._tried_at: float | None = None
         self._lock = asyncio.Lock()
 
     async def key(self, kid: str) -> Ed25519PublicKey:
         async with self._lock:
             now = time.monotonic()
-            age = None if self._fetched_at is None else now - self._fetched_at
-            fresh = age is not None and age < self._ttl
-            if kid not in self._keys or not fresh:
-                if age is None or age >= 30:
+            fresh = self._fetched_at is not None and now - self._fetched_at < self._ttl
+            may_try = self._tried_at is None or now - self._tried_at >= 30
+            if (kid not in self._keys or not fresh) and may_try:
+                self._tried_at = now
+                try:
                     await self._fetch(now)
+                except Exception:
+                    # A stale key still verifies while auth is down.
+                    if kid not in self._keys:
+                        raise
+            elif kid not in self._keys and self._fetched_at is None:
+                raise ConnectionError('jwks unavailable')
             if kid not in self._keys:
                 raise UnknownKeyError(kid)
             return self._keys[kid]

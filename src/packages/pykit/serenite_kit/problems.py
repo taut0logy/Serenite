@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from serenite_kit.logs import get_logger
+
 PROBLEM_JSON = 'application/problem+json'
 
 
@@ -40,8 +42,15 @@ def install_problems(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return problem(exc.status_code, 'request.invalid' if exc.status_code < 500 else 'internal')
+        code = {404: 'route.not_found', 405: 'route.method_not_allowed'}.get(exc.status_code)
+        response = problem(
+            exc.status_code, code or ('request.invalid' if exc.status_code < 500 else 'internal')
+        )
+        response.headers.update(exc.headers or {})
+        return response
 
     @app.exception_handler(Exception)
-    async def _unhandled(_: Request, __: Exception) -> JSONResponse:
+    async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
+        # Type name only: exception messages can carry request values.
+        get_logger().error('unhandled', extra={'error': type(exc).__name__})
         return problem(500, 'internal')

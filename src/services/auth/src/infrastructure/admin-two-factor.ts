@@ -19,7 +19,10 @@ export const adminTwoFactor = (): BetterAuthPlugin => ({
           const name = ctx.context.createAuthCookie('trust_device').name;
           const cookie = await ctx.getSignedCookie(name, ctx.context.secret);
           const identifier = typeof cookie === 'string' ? cookie.split('!')[1] : undefined;
-          if (identifier) await internalAdapter.deleteVerificationByIdentifier(identifier);
+          if (!identifier) return;
+          const record = await internalAdapter.findVerificationValue(identifier);
+          if (record?.value === user.id)
+            await internalAdapter.deleteVerificationByIdentifier(identifier);
         }),
       },
     ],

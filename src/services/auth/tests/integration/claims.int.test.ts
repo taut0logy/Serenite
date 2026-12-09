@@ -13,9 +13,15 @@ async function withTotp(email: string) {
     body: { password: 'correct-horse-battery' },
     cookie: s.cookie,
   });
-  const { totpURI } = (await enabled.json()) as { totpURI: string };
-  await h.call('/two-factor/verify-totp', { body: { code: totp(totpURI) }, cookie: s.cookie });
-  return { ...s, totpURI };
+  const { totpURI, backupCodes } = (await enabled.json()) as {
+    totpURI: string;
+    backupCodes: string[];
+  };
+  const enrolled = await h.call('/two-factor/verify-totp', {
+    body: { code: totp(totpURI) },
+    cookie: s.cookie,
+  });
+  return { ...s, totpURI, backupCodes, enrolledCookie: h.cookieOf(enrolled) };
 }
 
 async function signInWithTotp(email: string, uri: string, cookie?: string) {
@@ -48,6 +54,31 @@ test('a session created through TOTP verification carries otp', async () => {
   const { verified } = await signInWithTotp(email, u.totpURI);
   const principal = await h.verifier(await h.accessToken(h.cookieOf(verified!)));
   expect(principal.amr).toEqual(['pwd', 'otp']);
+});
+
+test('enrolling TOTP does not mint otp, signing in again with the code does', async () => {
+  const email = 'claims-enroll@example.com';
+  const u = await withTotp(email);
+  expect((await h.verifier(await h.accessToken(u.enrolledCookie))).amr).toEqual(['pwd']);
+  const { verified } = await signInWithTotp(email, u.totpURI);
+  expect((await h.verifier(await h.accessToken(h.cookieOf(verified!)))).amr).toContain('otp');
+});
+
+test('a backup code sign-in carries otp, and disabling 2FA drops it', async () => {
+  const email = 'claims-backup@example.com';
+  const u = await withTotp(email);
+  const pending = await h.signIn(email);
+  const res = await h.call('/two-factor/verify-backup-code', {
+    body: { code: u.backupCodes[0] },
+    cookie: h.cookieOf(pending),
+  });
+  const cookie = h.cookieOf(res);
+  expect((await h.verifier(await h.accessToken(cookie))).amr).toEqual(['pwd', 'otp']);
+  const off = await h.call('/two-factor/disable', {
+    body: { password: 'correct-horse-battery' },
+    cookie,
+  });
+  expect((await h.verifier(await h.accessToken(h.cookieOf(off)))).amr).toEqual(['pwd']);
 });
 
 test('an admin is challenged even with a trusted device, a member is not', async () => {

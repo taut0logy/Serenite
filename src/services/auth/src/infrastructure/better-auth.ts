@@ -171,13 +171,19 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       },
       session: {
         create: {
-          before: (session, ctx) =>
-            Promise.resolve({
-              data: {
-                ...session,
-                mfa: session['mfa'] === true || TWO_FACTOR_PATHS.has(ctx?.path ?? ''),
-              },
-            }),
+          before: async (session, ctx) => {
+            const path = ctx?.path ?? '';
+            if (path === '/two-factor/disable') return { data: { ...session, mfa: false } };
+            // Only answering a sign-in challenge proves 2FA, not enrolling a new secret.
+            const challenged =
+              ctx !== null &&
+              TWO_FACTOR_PATHS.has(path) &&
+              !!(await ctx.getSignedCookie(
+                ctx.context.createAuthCookie('two_factor').name,
+                ctx.context.secret,
+              ));
+            return { data: { ...session, mfa: session['mfa'] === true || challenged } };
+          },
         },
         delete: { before: (session) => sessionRevoked(events, clock, session.id) },
       },

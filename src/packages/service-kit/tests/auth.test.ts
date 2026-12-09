@@ -111,8 +111,12 @@ test.each<[string, () => Promise<string>]>([
   ['missing sid', () => mint({ sid: undefined })],
   ['empty sub', () => mint({}, { sub: '' })],
   ['empty roles', () => mint({ roles: [] })],
-  ['missing auth_time', () => mint({ auth_time: undefined })],
-  ['missing amr', () => mint({ amr: undefined })],
+  ['string auth_time', () => mint({ auth_time: '5' })],
+  ['float auth_time', () => mint({ auth_time: 1.5 })],
+  ['negative auth_time', () => mint({ auth_time: -1 })],
+  ['future auth_time', () => mint({ auth_time: now() + 3600 })],
+  ['non-array amr', () => mint({ amr: 'otp' })],
+  ['non-string amr', () => mint({ amr: [1] })],
   ['unknown kid', () => mint({}, { kid: 'k2' })],
 ])('%s -> 401 auth.invalid_token', async (_, token) => {
   await expect(verify(await token())).rejects.toMatchObject({
@@ -239,4 +243,14 @@ test('requireAdmin needs the admin role and an otp proof', async () => {
   expect(await get('/console', { ...admin, amr: ['pwd', 'otp'] })).toBe('ok');
   expect(await get('/console', admin)).toMatchObject({ code: 'auth.two_factor_required' });
   expect(await get('/console', { amr: ['pwd', 'otp'] })).toMatchObject({ code: 'auth.forbidden' });
+});
+
+test('a token without auth_time or amr still works but fails the guards closed', async () => {
+  const old = { sid: 's-old', auth_time: undefined, amr: undefined };
+  expect(await verify(await mint(old))).toMatchObject({ authTime: 0, amr: [] });
+  expect(await get('/me', old)).toBe('ok');
+  expect(await get('/fresh', old)).toMatchObject({ code: 'auth.reauth_required' });
+  expect(await get('/console', { ...old, roles: ['admin'] })).toMatchObject({
+    code: 'auth.two_factor_required',
+  });
 });

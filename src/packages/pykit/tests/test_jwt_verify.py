@@ -82,8 +82,13 @@ async def test_unknown_kid_and_missing_kid_are_the_tokens_fault() -> None:
         {'aud': 'other'},
         {'sid': None},
         {'sub': ''},
-        {'auth_time': None},
-        {'amr': None},
+        {'auth_time': '5'},
+        {'auth_time': 1.5},
+        {'auth_time': -1},
+        {'auth_time': True},
+        {'auth_time': int(time.time()) + 3600},
+        {'amr': 'otp'},
+        {'amr': [1]},
     ],
 )
 async def test_bad_claims(over: dict[str, Any]) -> None:
@@ -165,3 +170,16 @@ async def test_require_admin_rejects(over: dict[str, Any], code: str) -> None:
 async def test_require_admin_accepts_admin_with_otp() -> None:
     p = principal(roles=('admin',), amr=('pwd', 'otp'))
     assert await require_admin(Verified(p))(None) is p  # type: ignore[arg-type]
+
+
+async def test_token_without_auth_time_or_amr_fails_the_guards_closed() -> None:
+    p = await UserTokenVerifier(Keys()).verify(
+        sign(claims(auth_time=None, amr=None, roles=['admin']))
+    )
+    assert (p.auth_time, p.amr) == (0, ())
+    with pytest.raises(AppError) as e:
+        await require_fresh(Verified(p))(None)  # type: ignore[arg-type]
+    assert e.value.code == 'auth.reauth_required'
+    with pytest.raises(AppError) as e:
+        await require_admin(Verified(p))(None)  # type: ignore[arg-type]
+    assert e.value.code == 'auth.two_factor_required'

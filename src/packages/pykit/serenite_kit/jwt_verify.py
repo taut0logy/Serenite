@@ -73,7 +73,7 @@ class UserTokenVerifier:
         if time.time() - iat - self._tol > MAX_TOKEN_AGE_S:
             raise AppError('auth.token_expired', 401)
         sub, sid, roles = claims.get('sub'), claims.get('sid'), claims.get('roles')
-        auth_time, amr = claims.get('auth_time'), claims.get('amr')
+        auth_time, amr = claims.get('auth_time', 0), claims.get('amr', [])
         if (
             not isinstance(sub, str)
             or not isinstance(sid, str)
@@ -84,6 +84,8 @@ class UserTokenVerifier:
             or not all(isinstance(r, str) and r in ROLES for r in roles)
             or not isinstance(auth_time, int)
             or isinstance(auth_time, bool)
+            or auth_time < 0
+            or auth_time > time.time() + self._tol
             or not isinstance(amr, list)
             or not all(isinstance(m, str) for m in amr)
         ):

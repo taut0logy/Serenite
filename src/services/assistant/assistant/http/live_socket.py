@@ -1,7 +1,6 @@
 import asyncio
 import contextlib
 import json
-import time
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -80,7 +79,7 @@ class LiveDeps:
 
 
 def _stale(deps: LiveDeps, principal: UserPrincipal) -> bool:
-    return deps.denylist.has(principal.session_id) or time.time() > principal.expires_at
+    return deps.denylist.has(principal.session_id)
 
 
 async def _watch(ws: WebSocket, deps: LiveDeps, principal: UserPrincipal) -> None:

@@ -70,6 +70,10 @@ def make_voice() -> VoiceDeps:
     env = os.environ
     if env.get('ASSISTANT_PROVIDERS', 'fake') == 'fake':
         return VoiceDeps(FakeStt(), FakeTts(), 'fake')
+    stt_name = env.get('ASSISTANT_STT_PROVIDER', 'soniox')
+    tts_name = env.get('ASSISTANT_TTS_PROVIDER', 'soniox')
+    if stt_name != 'soniox' or tts_name != 'soniox':
+        raise SystemExit(f'unknown speech provider {stt_name}/{tts_name}')
     for name in ('SONIOX_API_KEY', 'ASSISTANT_TTS_VOICE'):
         if not env.get(name):
             raise SystemExit(f'{name} must be set when ASSISTANT_PROVIDERS=live')

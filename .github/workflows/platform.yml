@@ -82,7 +82,10 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy --strict src/packages/pykit src/services/diary
+      - name: mypy per package (test conftests share a module name)
+        run: |
+          uv run mypy --strict src/packages/pykit
+          uv run mypy --strict src/services/diary
       - name: python tests and openapi document
         run: |
           uv run pytest src/packages/pykit src/services/diary

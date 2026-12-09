@@ -20,6 +20,7 @@ from assistant.application.ladder_actions import Ladder
 from assistant.application.memory_pass import MemoryDeps
 from assistant.application.rule_sets import RuleCache
 from assistant.application.run_turn import TurnDeps
+from assistant.application.voice_session import VoiceDeps
 from assistant.domain.persona import Persona
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
@@ -31,6 +32,8 @@ from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.infrastructure.pg_usage import PgUsage
 from assistant.infrastructure.prompts import Prompts
+from assistant.infrastructure.stt_fake import FakeStt
+from assistant.infrastructure.tts_fake import FakeTts
 from serenite_kit.app import require_user
 from serenite_kit.denylist import SessionDenylist
 from serenite_kit.jwt_verify import UserTokenVerifier
@@ -76,7 +79,9 @@ async def env(pool: Pool) -> AsyncIterator[Env]:
         usage,
         first_token_s=0.3,
     )
-    live = LiveDeps(store, turns, ladder, verifier, SessionDenylist())
+    live = LiveDeps(
+        store, turns, ladder, verifier, SessionDenylist(), VoiceDeps(FakeStt(), FakeTts(), 'v')
+    )
     app = create_app(
         store,
         require_user(verifier),
@@ -227,3 +232,35 @@ async def test_junk_from_the_model_leaves_the_conversation_pending(env: Env) -> 
     assert out.status_code == 502 and out.json()['code'] == 'assistant.model_unavailable'
     async with env.store.transaction() as tx:
         assert (await tx.list_conversations('finn', EPOCH, EPOCH))[0].pendingMemory is True
+
+
+async def test_voice_turn_returns_transcripts_reply_and_audio(env: Env) -> None:
+    cid = await env.conversation('gina')
+    ws = await env.open('gina')
+    await ws.send(json.dumps({'type': 'start', 'conversationId': cid, 'mode': 'voice'}))
+    await until(ws, 'ready')
+    await ws.send(b'hello there')
+    await ws.send(b'<end>')
+    kinds: list[str] = []
+    audio: list[bytes] = []
+    async with asyncio.timeout(5):
+        while len(audio) < 2 or 'reply_end' not in kinds:
+            raw = await ws.recv()
+            if isinstance(raw, bytes):
+                audio.append(raw)
+            else:
+                kinds.append(json.loads(raw)['type'])
+    assert kinds[:2] == ['transcript', 'transcript']
+    assert kinds.index('transcript') < kinds.index('reply_start')
+    assert audio == [b'I hear you.', b'Tell me more.']
+    await ws.close()
+
+
+async def test_stray_audio_in_text_mode_is_invalid(env: Env) -> None:
+    ws = await env.open('hana')
+    cid = await env.conversation('hana')
+    await ws.send(json.dumps({'type': 'start', 'conversationId': cid, 'mode': 'text'}))
+    await until(ws, 'ready')
+    await ws.send(b'stray audio')
+    assert (await until(ws, 'error'))[-1]['code'] == 'request.invalid'
+    await ws.close()

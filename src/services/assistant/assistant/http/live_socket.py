@@ -12,6 +12,7 @@ from starlette.websockets import WebSocketDisconnect
 from assistant.application.ports import AssistantError, LadderPort, SafetyView, Store
 from assistant.application.run_turn import Session, TurnDeps, run_turn, safety_frame
 from assistant.application.start_session import start_session
+from assistant.application.voice_session import VoiceDeps, VoiceSession
 from assistant.domain.context_budget import Context
 from serenite_kit.denylist import SessionDenylist
 from serenite_kit.jwt_verify import UserTokenVerifier
@@ -50,7 +51,12 @@ class End(Frame):
     type: Literal['end']
 
 
-Incoming = TypeAdapter(Annotated[Start | UserText | NotNow | End, Field(discriminator='type')])
+class BargeIn(Frame):
+    type: Literal['barge_in']
+
+
+Inbound = Start | UserText | NotNow | End | BargeIn
+Incoming = TypeAdapter(Annotated[Inbound, Field(discriminator='type')])
 
 
 @dataclass
@@ -60,6 +66,7 @@ class LiveDeps:
     ladder: LadderPort
     verifier: UserTokenVerifier
     denylist: SessionDenylist
+    voice: VoiceDeps | None = None
     sockets: dict[str, WebSocket] = field(default_factory=dict)
     connections: dict[str, 'Connection'] = field(default_factory=dict)
 
@@ -75,14 +82,27 @@ class Connection:
         self.deps, self.ws, self.user_id = deps, ws, user_id
         self.session: Session | None = None
         self.task: asyncio.Task[None] | None = None
+        self.voice: VoiceSession | None = None
         self._lock = asyncio.Lock()
+        self.ended = False
 
     async def send(self, frame: dict[str, Any]) -> None:
         async with self._lock:
             await self.ws.send_text(json.dumps(frame))
 
+    async def send_audio(self, pcm: bytes) -> None:
+        async with self._lock:
+            await self.ws.send_bytes(pcm)
+
     async def error(self, code: str) -> None:
         await self.send({'type': 'error', 'code': code})
+
+    async def audio(self, pcm: bytes) -> bool:
+        if self.voice is None:
+            await self.error('request.invalid')
+            return True
+        await self.voice.feed(pcm)
+        return not self.ended
 
     async def _run(self, session: Session, frame: UserText) -> None:
         try:
@@ -94,7 +114,7 @@ class Connection:
             with contextlib.suppress(Exception):
                 await self.error('internal')
 
-    async def handle(self, frame: Start | UserText | NotNow | End) -> bool:
+    async def handle(self, frame: Inbound) -> bool:
         if isinstance(frame, End):
             return False
         if isinstance(frame, Start):
@@ -103,7 +123,10 @@ class Connection:
             await self.error('assistant.not_started')
         elif isinstance(frame, NotNow):
             await self.deps.ladder.not_now(self.user_id, self.session.conversation_id)
-        elif self.task and not self.task.done():
+        elif isinstance(frame, BargeIn):
+            if self.voice is not None:
+                await self.voice.barge_in()
+        elif (self.task and not self.task.done()) or (self.voice and self.voice.busy):
             await self.error('assistant.busy')
         else:
             self.task = asyncio.create_task(self._run(self.session, frame))
@@ -112,21 +135,37 @@ class Connection:
     async def _start(self, frame: Start) -> None:
         if self.session is not None:
             return await self.error('assistant.already_started')
+        if frame.mode == 'voice' and self.deps.voice is None:
+            return await self.error('assistant.voice_unavailable')
         try:
             self.session = await start_session(
                 self.deps.store, self.user_id, frame.conversationId, frame.context
             )
         except AssistantError as exc:
             return await self.error(exc.code)
+        if frame.mode == 'voice' and self.deps.voice is not None:
+            self.voice = VoiceSession(
+                self.deps.turns,
+                self.deps.voice,
+                self.session,
+                self.send,
+                self.send_audio,
+                self._end,
+            )
         await self.send({'type': 'ready'})
 
+    async def _end(self) -> None:
+        self.ended = True
+
     async def close(self) -> None:
+        if self.voice is not None:
+            await self.voice.close()
         if self.task and not self.task.done():
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
 
 
-async def _read(ws: WebSocket) -> Start | UserText | NotNow | End | None:
+async def _read(ws: WebSocket) -> Inbound | bytes | None:
     msg = await ws.receive()
     if msg['type'] == 'websocket.disconnect':
         raise WebSocketDisconnect(msg.get('code', 1000))
@@ -134,7 +173,7 @@ async def _read(ws: WebSocket) -> Start | UserText | NotNow | End | None:
         if len(msg['bytes']) > BINARY_MAX:
             await ws.close(code=TOO_BIG)
             raise WebSocketDisconnect(TOO_BIG)
-        return None
+        return bytes(msg['bytes'])
     text = msg.get('text') or ''
     if len(text.encode()) > TEXT_MAX:
         await ws.close(code=TOO_BIG)
@@ -165,6 +204,9 @@ def register_live(app: FastAPI, deps: LiveDeps) -> None:
                 frame = await _read(ws)
                 if frame is None:
                     await conn.error('request.invalid')
+                elif isinstance(frame, bytes):
+                    if not await conn.audio(frame):
+                        break
                 elif not await conn.handle(frame):
                     break
         except WebSocketDisconnect:

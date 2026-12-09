@@ -225,3 +225,7 @@ async def run_turn(deps: TurnDeps, session: Session, turn_id: str, text: str, em
     if t.reply.text:
         session.context.history.append(Message(role='assistant', text=t.reply.text))
     del session.context.history[:-TURNS_KEPT]
+
+
+async def screen_partial(deps: TurnDeps, session: Session, text: str, emit: Emit) -> None:
+    await _screen(Turn(deps, session, '', text, emit, reply_lang(session.persona, text)))

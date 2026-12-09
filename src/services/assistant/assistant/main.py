@@ -14,6 +14,7 @@ from assistant.application.memory_pass import MemoryDeps
 from assistant.application.ports import ChatModel
 from assistant.application.rule_sets import RuleCache
 from assistant.application.run_turn import TurnDeps
+from assistant.application.voice_session import VoiceDeps
 from assistant.config import load_env
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
@@ -27,6 +28,8 @@ from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.infrastructure.pg_usage import PgUsage
 from assistant.infrastructure.prompts import Prompts
+from assistant.infrastructure.stt_fake import FakeStt
+from assistant.infrastructure.tts_fake import FakeTts
 from assistant.migrate import MIGRATIONS
 from serenite_kit.app import install_jwks, require_user, run_apps
 from serenite_kit.consumer import run_consumer
@@ -63,6 +66,24 @@ def make_providers() -> tuple[Classifier, ChatModel, list[Closer]]:
     return classifier, chat, [close_classifier, close_chat]
 
 
+def make_voice() -> VoiceDeps:
+    env = os.environ
+    if env.get('ASSISTANT_PROVIDERS', 'fake') == 'fake':
+        return VoiceDeps(FakeStt(), FakeTts(), 'fake')
+    for name in ('SONIOX_API_KEY', 'ASSISTANT_TTS_VOICE'):
+        if not env.get(name):
+            raise SystemExit(f'{name} must be set when ASSISTANT_PROVIDERS=live')
+    from assistant.infrastructure.stt_soniox import SonioxStt
+    from assistant.infrastructure.tts_soniox import SonioxTts
+
+    key = env['SONIOX_API_KEY']
+    return VoiceDeps(
+        SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5')),
+        SonioxTts(key, env.get('ASSISTANT_TTS_MODEL', 'tts-rt-v2')),
+        env['ASSISTANT_TTS_VOICE'],
+    )
+
+
 async def main() -> None:
     load_env()
     classifier, chat, closers = make_providers()
@@ -92,7 +113,7 @@ async def main() -> None:
     ladder_store = PgLadder(pool)
     ladder = Ladder(ladder_store, contacts)
     turns = TurnDeps(chat, classifier, cache, detect_risk, ladder, prompts, usage)
-    live = LiveDeps(store, turns, ladder, verifier, denylist)
+    live = LiveDeps(store, turns, ladder, verifier, denylist, make_voice())
     memory = MemoryDeps(store, chat, prompts, usage)
     relay = OutboxRelay(pool, js)
     relay.start()

@@ -58,6 +58,165 @@
     "verifiedOn": "2026-09-01"
   },
   "events": {
+    "assistant.contact.alerted.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+            },
+            "channel": {
+              "enum": [
+                "sms",
+                "email"
+              ],
+              "type": "string"
+            },
+            "contactId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "userId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "contactId",
+            "channel",
+            "at"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "assistant",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "assistant.contact.alerted.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    },
+    "assistant.risk.flagged.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+            },
+            "level": {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "userId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "level",
+            "at"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "assistant",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "assistant.risk.flagged.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    },
     "auth.session.revoked.v1": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -261,6 +420,163 @@
         "data"
       ],
       "type": "object"
+    },
+    "groups.support.closed.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "closedAt": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+            },
+            "memberId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "threadId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "threadId",
+            "memberId",
+            "closedAt"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "groups",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "groups.support.closed.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    }
+  },
+  "messages": {
+    "DeliverMessage": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "sms",
+            "email"
+          ],
+          "type": "string"
+        },
+        "locale": {
+          "enum": [
+            "en",
+            "bn"
+          ],
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": false,
+          "properties": {
+            "link": {
+              "format": "uri",
+              "type": "string"
+            },
+            "senderName": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "senderName"
+          ],
+          "type": "object"
+        },
+        "template": {
+          "enum": [
+            "contact_invite",
+            "contact_alert"
+          ],
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 254,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "to",
+        "template",
+        "locale",
+        "params"
+      ],
+      "type": "object"
+    }
+  },
+  "policies": {
+    "assistant": {
+      "consume": [
+        {
+          "durable": "assistant-user-deleted",
+          "filter": "auth.user.deleted.v1",
+          "stream": "AUTH"
+        },
+        {
+          "durable": "assistant-support-closed",
+          "filter": "groups.support.closed.v1",
+          "stream": "GROUPS"
+        }
+      ],
+      "publish": [
+        "assistant.>"
+      ],
+      "subscribe": [
+        "auth.session.revoked.v1"
+      ]
     }
   },
   "policy": {
@@ -285,6 +601,13 @@
     "admin"
   ],
   "streams": {
+    "ASSISTANT": {
+      "maxAgeHours": 720,
+      "name": "ASSISTANT",
+      "subjects": [
+        "assistant.>"
+      ]
+    },
     "AUTH": {
       "maxAgeHours": 720,
       "name": "AUTH",
@@ -298,6 +621,13 @@
       "name": "DIARY",
       "subjects": [
         "diary.>"
+      ]
+    },
+    "GROUPS": {
+      "maxAgeHours": 720,
+      "name": "GROUPS",
+      "subjects": [
+        "groups.>"
       ]
     }
   }

@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { ContactAlerted, RiskFlagged } from './assistant-events.js';
+import { SupportClosed } from './groups-events.js';
+import { DeliverMessage } from './notify-internal.js';
 import { DiaryEntrySaved } from './diary-events.js';
 import { UserDeleted, SessionRevoked } from './auth-events.js';
 import { ROLES } from './http.js';
@@ -22,17 +25,24 @@ const sort = (v: unknown): unknown =>
       : v;
 
 const events = Object.fromEntries(
-  [DiaryEntrySaved, UserDeleted, SessionRevoked].map((e) => [e.type, z.toJSONSchema(e.envelope)]),
+  [DiaryEntrySaved, RiskFlagged, ContactAlerted, SupportClosed, UserDeleted, SessionRevoked].map(
+    (e) => [e.type, z.toJSONSchema(e.envelope)],
+  ),
 );
 
 const { region, verifiedOn, resources, riskPatterns } = crisis;
 const out = {
   events,
   policy: SERVICE_POLICY.diary,
+  policies: { assistant: SERVICE_POLICY.assistant },
   streams: Object.fromEntries(
-    STREAMS.filter((s) => s.name === 'AUTH' || s.name === 'DIARY').map((s) => [s.name, s]),
+    STREAMS.filter((s) => ['AUTH', 'DIARY', 'GROUPS', 'ASSISTANT'].includes(s.name)).map((s) => [
+      s.name,
+      s,
+    ]),
   ),
   roles: ROLES,
+  messages: { DeliverMessage: z.toJSONSchema(DeliverMessage) },
   crisis: { region, verifiedOn, resources, riskPatterns },
 };
 process.stdout.write(`${JSON.stringify(sort(out), null, 2)}\n`);

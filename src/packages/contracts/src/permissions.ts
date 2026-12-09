@@ -1,3 +1,4 @@
+import { RiskFlagged } from './assistant-events.js';
 import { DiaryEntrySaved } from './diary-events.js';
 import {
   EmailRequested,
@@ -42,6 +43,7 @@ export const SERVICE_NAMES = [
   'social',
   'analytics',
   'diary',
+  'assistant',
   'realtime',
   'notify',
 ] as const;
@@ -84,6 +86,7 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'MEET', filter: MeetingStarted.type, durable: 'groups-meeting-started' },
       { stream: 'MEET', filter: MeetingEnded.type, durable: 'groups-meeting-ended' },
       { stream: 'MEET', filter: AttendanceRecorded.type, durable: 'groups-attendance' },
+      { stream: 'ASSISTANT', filter: RiskFlagged.type, durable: 'groups-companion-risk' },
     ],
   },
   matcher: {
@@ -139,6 +142,13 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
     ...own('diary'),
     consume: [{ stream: 'AUTH', filter: UserDeleted.type, durable: 'diary-user-deleted' }],
   },
+  assistant: {
+    ...own('assistant'),
+    consume: [
+      { stream: 'AUTH', filter: UserDeleted.type, durable: 'assistant-user-deleted' },
+      { stream: 'GROUPS', filter: SupportClosed.type, durable: 'assistant-support-closed' },
+    ],
+  },
   // redacted events only: never registered, assessment.completed, risk, support, matcher or notify
   analytics: {
     ...own('analytics'),
@@ -174,6 +184,7 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'MEET', filter: MeetingEnded.type, durable: 'analytics-meeting-ended' },
       { stream: 'MEET', filter: AttendanceRecorded.type, durable: 'analytics-attendance' },
       { stream: 'DIARY', filter: DiaryEntrySaved.type, durable: 'analytics-diary-saved' },
+      { stream: 'ASSISTANT', filter: RiskFlagged.type, durable: 'analytics-companion-risk' },
     ],
   },
   realtime: {

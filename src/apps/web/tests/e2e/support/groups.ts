@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { query, sql } from './db';
+import { query, resetRateLimits, sql } from './db';
+import { PASSWORD } from './flows';
+import { totp } from './totp';
 
 export const groupsDb = (statement: string) => query('groups', statement);
 export const matcherDb = (statement: string) => query('matcher', statement);
@@ -19,15 +21,40 @@ export const bearer = async (page: Page): Promise<string> => {
 
 const authed = async (page: Page) => ({ authorization: `Bearer ${await bearer(page)}` });
 
+// Admin sessions go stale after 10 minutes; a fresh code sign-in revives them.
+export const adminLogins = new WeakMap<Page, { email: string; secret: string }>();
+
+const reauth = async (page: Page) => {
+  const login = adminLogins.get(page);
+  if (!login) throw new Error('no 2FA login recorded for this admin page');
+  const headers = { origin: new URL(page.url()).origin };
+  resetRateLimits();
+  await page.request.post('/v1/auth/sign-in/email', {
+    headers,
+    data: { email: login.email, password: PASSWORD },
+  });
+  const res = await page.request.post('/v1/auth/two-factor/verify-totp', {
+    headers,
+    data: { code: totp(login.secret) },
+  });
+  if (!res.ok()) throw new Error(`reauth ${res.status()}`);
+};
+
 export const grantRole = async (
   adminPage: Page,
   email: string,
   role: 'facilitator' | 'responder',
 ) => {
-  const res = await adminPage.request.put(`/v1/auth/admin/users/${userId(email)}/roles`, {
-    headers: { ...(await authed(adminPage)), 'idempotency-key': randomUUID() },
-    data: { roles: ['user', role], reason: 'e2e setup' },
-  });
+  const put = async () =>
+    adminPage.request.put(`/v1/auth/admin/users/${userId(email)}/roles`, {
+      headers: { ...(await authed(adminPage)), 'idempotency-key': randomUUID() },
+      data: { roles: ['user', role], reason: 'e2e setup' },
+    });
+  let res = await put();
+  if (res.status() === 403 && (await res.text()).includes('auth.reauth_required')) {
+    await reauth(adminPage);
+    res = await put();
+  }
   if (!res.ok()) throw new Error(`grant role ${res.status()} ${await res.text()}`);
 };
 

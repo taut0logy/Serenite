@@ -18,6 +18,7 @@ import { isValidProfile } from '../domain/account.js';
 import { isSuspended } from '../domain/admin-users.js';
 import { isRoleList, parseRoles } from '../domain/roles.js';
 import { adminTwoFactor } from './admin-two-factor.js';
+import { lapsedBan } from './lapsed-ban.js';
 import { activeAdminCount } from './prisma-admin-users.js';
 import { transactionalOutbox } from './outbox-publisher.js';
 import { socialTwoFactor } from './social-two-factor.js';
@@ -77,6 +78,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       throw APIError.from('BAD_REQUEST', { code: 'INVALID_PROFILE', message: 'Invalid profile' });
     }
   };
+  const lapsed = lapsedBan(events, deps.db, clock);
   return betterAuth({
     baseURL: config.baseURL,
     basePath: '/v1/auth',
@@ -144,8 +146,13 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           },
         },
         update: {
-          before: (data) => Promise.resolve(validate(data)),
+          before: (data, ctx) => {
+            validate(data);
+            lapsed.before(data, ctx);
+            return Promise.resolve();
+          },
           after: async (user, ctx) => {
+            await lapsed.after(user, ctx);
             if (ctx?.path === '/update-user') await userUpdated(events, user);
             // Turning 2FA on locks out other sessions; turning it off forgets trusted devices.
             if (ctx?.path === '/two-factor/verify-totp' && user.twoFactorEnabled) {

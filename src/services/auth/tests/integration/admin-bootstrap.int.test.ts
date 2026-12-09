@@ -80,3 +80,20 @@ test('the sweep ends a lapsed suspension once, with an event and a system audit 
     { actorId: 'system', actorRole: 'system', action: 'user.restored', reason: 'suspension ended' },
   ]);
 });
+
+test('a ban that lapsed is cleared at sign-in with one event and one system audit row', async () => {
+  const s = await h.verifiedSession('lazy@example.com');
+  await h.db.user.update({
+    where: { id: s.userId },
+    data: { banned: true, banExpires: new Date(Date.now() - 60_000) },
+  });
+  expect((await h.signIn('lazy@example.com')).status).toBe(200);
+  expect((await h.signIn('lazy@example.com')).status).toBe(200);
+  expect(
+    (await h.events('auth.user.restored.v1')).filter((e) => e.subject === s.userId),
+  ).toHaveLength(1);
+  expect(await h.db.auditEntry.findMany({ where: { targetId: s.userId } })).toMatchObject([
+    { actorId: 'system', actorRole: 'system', action: 'user.restored', reason: 'suspension ended' },
+  ]);
+  expect(await restoreExpired(deps(), 'r4')).toBe(0);
+});

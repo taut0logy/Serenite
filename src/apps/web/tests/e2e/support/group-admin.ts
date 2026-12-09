@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
-import { bearer, createGroup, grantRole, groupsDb, makeAdmin } from './groups';
+import { adminLogins, bearer, createGroup, grantRole, groupsDb, makeAdmin } from './groups';
 import { query } from './db';
 import { createUser, enableTwoFactor, signIn, signOut } from './flows';
 import { totp } from './totp';
@@ -61,6 +61,7 @@ export async function newAdmin(
   await page.locator('input[name=code]').fill(totp(secret));
   await page.getByRole('button', { name: 'Verify', exact: true }).click();
   await page.waitForURL((url) => url.pathname + url.search === next);
+  adminLogins.set(page, { email, secret });
   return { email, page };
 }
 

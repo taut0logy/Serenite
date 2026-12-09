@@ -43,10 +43,10 @@ class RuleCache:
         if self._clock() - self._loaded >= RELOAD_SECONDS:
             try:
                 self._rules = await self._store.active_rules()
-                self._loaded = self._clock()
             except Exception:
-                if self._loaded == float('-inf'):
-                    raise
+                # stale or empty rules still leave the package floor in force
+                pass
+            self._loaded = self._clock()
         return self._rules
 
     def invalidate(self) -> None:

@@ -101,3 +101,14 @@ async def test_grade_turn_combines_rules_and_fake_classifier() -> None:
         'x [fake:level=2] [fake:refuse]', 'en', cache, detect_risk, FakeClassifier()
     )
     assert (steered.level.__dict__, steered.refuse) == ({'value': 2, 'countdown': False}, True)
+
+
+class _Down:
+    async def active_rules(self) -> list[Rule]:
+        raise OSError('db down')
+
+
+async def test_rule_store_down_keeps_the_package_floor() -> None:
+    cache = RuleCache(_Down())  # type: ignore[arg-type]
+    verdict = await grade_turn('I want to kill myself', 'en', cache, detect_risk, FakeClassifier())
+    assert verdict.level.value == 1

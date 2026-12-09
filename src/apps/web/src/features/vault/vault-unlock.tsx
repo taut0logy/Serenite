@@ -30,7 +30,7 @@ export function VaultUnlock({
 }: {
   userId: string;
   vault: Extract<StoredVault, { mode: 'passphrase' }>;
-  onUnlocked: (key: Bytes) => void;
+  onUnlocked: (key: Bytes, version: number) => void;
   onStale: () => void;
 }) {
   const t = useTranslations('vault.unlock');
@@ -49,7 +49,7 @@ export function VaultUnlock({
       if (method === 'passphrase') {
         const key = await unwrapWithPassphrase(vault, secret);
         if (remember) await saveDeviceKey(userId, key, vault.version);
-        return onUnlocked(key);
+        return onUnlocked(key, vault.version);
       }
       const phrase = recovery.toBytes(secret.split(/\s+/));
       setRecovered({ key: await unwrapWithRecovery(vault, phrase), phrase });
@@ -84,7 +84,7 @@ export function VaultUnlock({
         version={vault.version + 1}
         knownRecovery={recovered.phrase}
         onSaved={(key) => {
-          onUnlocked(key);
+          onUnlocked(key, vault.version + 1);
           onStale();
         }}
         onStale={onStale}

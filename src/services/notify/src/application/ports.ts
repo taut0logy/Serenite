@@ -178,7 +178,12 @@ export interface TaskStore {
 }
 
 export type NotifyErrorCode =
-  'notify.version_conflict' | 'notify.validation' | 'notify.push_endpoint' | 'notify.not_found';
+  | 'notify.version_conflict'
+  | 'notify.validation'
+  | 'notify.push_endpoint'
+  | 'notify.not_found'
+  | 'crisis.second_admin_required'
+  | 'crisis.invalid_state';
 
 export class NotifyError extends Error {
   constructor(readonly code: NotifyErrorCode) {

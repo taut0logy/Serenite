@@ -6,6 +6,8 @@ const status: Record<NotifyErrorCode, number> = {
   'notify.validation': 422,
   'notify.push_endpoint': 422,
   'notify.not_found': 404,
+  'crisis.second_admin_required': 409,
+  'crisis.invalid_state': 409,
 };
 
 export const asProblem = (err: unknown): never => {

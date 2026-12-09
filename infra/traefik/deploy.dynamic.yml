@@ -127,6 +127,12 @@ http:
       entryPoints: [web]
       middlewares: [rl-notifications]
       service: notify
+    crisis-resources:
+      rule: PathRegexp(`(?i)^/v1/crisis-resources$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-notifications]
+      service: notify
     diary:
       rule: PathRegexp(`(?i)^/v1/diary(/.*)?$`)
       priority: 100

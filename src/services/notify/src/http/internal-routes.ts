@@ -7,12 +7,14 @@ import {
 } from '@serenite/service-kit';
 import { z } from 'zod';
 import { deliverMessage } from '../application/deliver-message.js';
+import type { CrisisStore } from '../application/crisis-ports.js';
 import type { MailSender, SmsSender } from '../application/ports.js';
 import { asProblem } from './problems.js';
 
 export interface InternalDeps {
   mail: MailSender;
   sms: SmsSender;
+  crisis?: CrisisStore;
   devOrigin?: string;
   verify: ReturnType<typeof createServiceTokenVerifier>;
 }

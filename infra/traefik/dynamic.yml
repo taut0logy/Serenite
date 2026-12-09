@@ -25,6 +25,10 @@ http:
       rule: Path(`/v1/notifications`) || PathPrefix(`/v1/notifications/`)
       entryPoints: [web]
       service: notify
+    crisis-resources:
+      rule: Path(`/v1/crisis-resources`)
+      entryPoints: [web]
+      service: notify
     diary:
       rule: Path(`/v1/diary`) || PathPrefix(`/v1/diary/`)
       entryPoints: [web]

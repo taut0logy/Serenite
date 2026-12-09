@@ -179,3 +179,28 @@ model PurgedUser {
 
   @@map("purged_user")
 }
+
+enum CrisisStatus {
+  draft
+  pending
+  active
+  retired
+  cancelled
+
+  @@map("crisis_status")
+}
+
+model CrisisVersion {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  entries    Json
+  status     CrisisStatus @default(draft)
+  draftedBy  String       @map("drafted_by")
+  signedBy   String?      @map("signed_by")
+  signedAt   DateTime?    @map("signed_at") @db.Timestamptz
+  liveAt     DateTime?    @map("live_at") @db.Timestamptz
+  verifiedOn DateTime?    @map("verified_on") @db.Date
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, liveAt])
+  @@map("crisis_version")
+}

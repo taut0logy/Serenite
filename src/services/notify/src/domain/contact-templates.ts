@@ -1,5 +1,6 @@
 import type { DeliverMessage } from '@serenite/contracts';
-import { CRISIS_RESOURCES, dialable } from '@serenite/crisis';
+import { dialable } from '@serenite/crisis';
+import { packageEntries, type CrisisEntry, type Locale } from './crisis-version.js';
 import { layoutEmail, safeLink, type RenderedEmail } from './templates.js';
 
 const COPY = {
@@ -27,16 +28,21 @@ const COPY = {
   },
 } as const;
 
-const numbers = (): string =>
-  CRISIS_RESOURCES.filter((r) => r.kind !== 'health')
-    .map((r) => `${r.name}: ${dialable(r.number)}`)
+const numbers = (entries: CrisisEntry[], locale: Locale): string =>
+  entries
+    .filter((r) => r.kind !== 'health')
+    .map((r) => `${r.name[locale]}: ${dialable(r.number)}`)
     .join('; ');
 
-export function renderContactMessage(msg: DeliverMessage, devOrigin?: string): RenderedEmail {
+export function renderContactMessage(
+  msg: DeliverMessage,
+  devOrigin?: string,
+  entries: CrisisEntry[] = packageEntries(),
+): RenderedEmail {
   const c = COPY[msg.locale];
   const who = msg.params.senderName;
   if (msg.template === 'contact_alert') {
-    const outro = `${c.numbers} ${numbers()}`;
+    const outro = `${c.numbers} ${numbers(entries, msg.locale)}`;
     return layoutEmail(c.hello, { intro: c.alert(who), links: [], outro }, c.alertSubject);
   }
   if (!msg.params.link) throw new Error('invite needs a link');

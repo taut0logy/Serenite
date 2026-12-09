@@ -102,6 +102,15 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  migrate-assistant:
+    restart: 'no'
+    healthcheck: { disable: true }
+    image: ghcr.io/taut0logy/serenite-assistant:${TAG}
+    env_file: .env.assistant
+    command: ['python', '-m', 'assistant.migrate']
+    depends_on:
+      postgres: { condition: service_healthy }
+
   auth:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-auth:${TAG}
@@ -258,6 +267,23 @@ services:
       interval: 5s
       retries: 20
 
+  assistant:
+    restart: unless-stopped
+    image: ghcr.io/taut0logy/serenite-assistant:${TAG}
+    env_file: .env.assistant
+    depends_on:
+      <<: *ready
+      auth: { condition: service_healthy }
+      migrate-assistant: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u;u.urlopen('http://127.0.0.1:4111/readyz')
+      interval: 5s
+      retries: 20
+
   realtime:
     restart: unless-stopped
     image: ghcr.io/taut0logy/serenite-realtime:${TAG}
@@ -324,6 +350,7 @@ services:
       notify: { condition: service_healthy }
       realtime: { condition: service_healthy }
       diary: { condition: service_healthy }
+      assistant: { condition: service_healthy }
       web: { condition: service_healthy }
 
   mailpit:

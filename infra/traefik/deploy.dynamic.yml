@@ -1,6 +1,6 @@
 # Deploy routes: services are reached by compose service name on the internal network.
 # Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, realtime 4071,
-# scheduler 4081, diary 4101) are never routed; scheduler has no public port.
+# scheduler 4081, diary 4101, assistant 4111) are never routed; scheduler has no public port.
 http:
   middlewares:
     # CI signs up many users from one IP; compose passes the production values by default
@@ -32,6 +32,10 @@ http:
     rl-diary:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     diary-body:
+      buffering: { maxRequestBodyBytes: 262144 }
+    rl-assistant:
+      rateLimit: { average: 120, period: 1m, burst: 60 }
+    assistant-body:
       buffering: { maxRequestBodyBytes: 262144 }
     rl-rt:
       rateLimit: { average: 30, period: 1m, burst: 20 }
@@ -129,6 +133,18 @@ http:
       entryPoints: [web]
       middlewares: [rl-diary, diary-body]
       service: diary
+    assistant-live:
+      rule: PathRegexp(`(?i)^/v1/assistant/live/*$`)
+      priority: 300
+      entryPoints: [web]
+      middlewares: [rl-assistant]
+      service: assistant
+    assistant:
+      rule: PathRegexp(`(?i)^/v1/assistant(/.*)?$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-assistant, assistant-body]
+      service: assistant
     rt:
       rule: Method(`GET`) && PathRegexp(`(?i)^/v1/rt$`)
       priority: 300
@@ -169,6 +185,10 @@ http:
       loadBalancer:
         servers:
           - url: http://diary:4100
+    assistant:
+      loadBalancer:
+        servers:
+          - url: http://assistant:4110
     realtime:
       loadBalancer:
         servers:

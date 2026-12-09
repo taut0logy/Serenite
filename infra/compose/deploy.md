@@ -1,6 +1,6 @@
 # Deploy stack
 
-`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, analytics, diary, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
+`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, analytics, diary, assistant, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
 
 ## Start
 
@@ -12,7 +12,7 @@ mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
-Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|diary|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/python.Dockerfile` for diary (`SERVICE=diary INTERNAL_PORT=4101`), and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
+Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|diary|assistant|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/python.Dockerfile` for diary and assistant (`SERVICE=diary INTERNAL_PORT=4101`, `SERVICE=assistant INTERNAL_PORT=4111`), and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
 
 Order: Postgres and NATS up, `provision` creates streams and consumers, each `migrate-*` runs `prisma migrate deploy` (the service image started with `MIGRATE_ONLY=1`), then services start, then Traefik. Services wait for `service_completed_successfully` of their jobs and report ready on `/readyz`.
 
@@ -186,6 +186,20 @@ Upgrading to diary: `gen:nats` is unchanged, copy `.env.diary.example` to `.env.
 create role diary login password '<PG_DIARY_PASSWORD>';
 create database diary owner diary;
 revoke all on database diary from public;
+```
+
+## Assistant
+
+The companion service keeps notebook, transcripts and contacts as ciphertext only. Its health is `GET http://assistant:4111/readyz`; `migrate-assistant` runs `python -m assistant.migrate` first. Traefik sends `/v1/assistant` and `/v1/assistant/*` to port 4110 with a rate limit and a 256 KB body cap; the WebSocket `/v1/assistant/live` has its own router without the body buffer. The internal port (health, JWKS that notify verifies) is never routed or published.
+
+`.env.assistant` has `ASSISTANT_PROVIDERS=fake` by default. For live providers set `ASSISTANT_PROVIDERS=live`, `ASSISTANT_LLM_BASE_URL`, `ASSISTANT_LLM_MODEL`, `ASSISTANT_CLASSIFIER_MODEL` and, by hand (gen-env.sh leaves them empty), `ASSISTANT_LLM_API_KEY` and `SONIOX_API_KEY`. Set `ASSISTANT_PUBLIC_ORIGIN` to the site origin (contact invite links). `.env.notify` needs `ASSISTANT_INTERNAL_URL=http://assistant:4111`.
+
+Upgrading to assistant: copy `.env.assistant.example` to `.env.assistant`, fill the generated values (`ASSISTANT_SIGNING_KEY` is an Ed25519 DER in base64, the other two keys are `openssl rand -base64 32`), add `PG_ASSISTANT_PASSWORD` to `.env.postgres` and `.env.assistant`, `NATS_ASSISTANT_PASSWORD` to `.env.nats`, then `ASSISTANT_INTERNAL_URL` to `.env.notify`. On an existing Postgres volume as the superuser:
+
+```sql
+create role assistant login password '<PG_ASSISTANT_PASSWORD>';
+create database assistant owner assistant;
+revoke all on database assistant from public;
 ```
 
 ## Analytics

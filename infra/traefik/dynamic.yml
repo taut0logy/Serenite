@@ -29,6 +29,10 @@ http:
       rule: Path(`/v1/diary`) || PathPrefix(`/v1/diary/`)
       entryPoints: [web]
       service: diary
+    assistant:
+      rule: Path(`/v1/assistant`) || PathPrefix(`/v1/assistant/`)
+      entryPoints: [web]
+      service: assistant
     rt:
       rule: Path(`/v1/rt`)
       entryPoints: [web]
@@ -66,6 +70,10 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4100
+    assistant:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4110
     realtime:
       loadBalancer:
         servers:

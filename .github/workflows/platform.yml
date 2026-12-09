@@ -88,11 +88,13 @@ jobs:
         run: |
           uv run mypy --strict src/packages/pykit
           uv run mypy --strict src/services/diary
+          uv run mypy --strict src/services/assistant
       - name: python tests and openapi document
         run: |
-          uv run pytest src/packages/pykit src/services/diary
+          uv run pytest src/packages/pykit src/services/diary src/services/assistant
           uv run --package diary python -m diary.openapi > src/services/diary/openapi.json
-          git diff --exit-code src/services/diary/openapi.json
+          uv run --package assistant python -m assistant.openapi > src/services/assistant/openapi.json
+          git diff --exit-code src/services/diary/openapi.json src/services/assistant/openapi.json
       - if: failure()
         run: $COMPOSE logs
       - if: always()
@@ -224,6 +226,17 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: infra/docker/python.Dockerfile
+          build-args: |
+            SERVICE=assistant
+            INTERNAL_PORT=4111
+          tags: ghcr.io/taut0logy/serenite-assistant:ci
+          load: true
+          cache-from: type=gha,scope=assistant
+          cache-to: type=gha,scope=assistant,mode=max,ignore-error=true
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
           file: infra/docker/web.Dockerfile
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
@@ -253,6 +266,12 @@ jobs:
           headers=$(curl -s -D - -o /dev/null http://127.0.0.1:8081/v1/diary/entries)
           echo "$headers" | head -1 | grep -q ' 401' || { echo "diary entries without a token: $headers"; exit 1; }
           echo "$headers" | grep -qi '^content-type: application/problem+json' || { echo "not problem+json"; exit 1; }
+      - name: assistant is ready and its route needs a token
+        run: |
+          $COMPOSE exec -T assistant python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:4111/readyz')"
+          headers=$(curl -s -D - -o /dev/null http://127.0.0.1:8081/v1/assistant/persona)
+          echo "$headers" | head -1 | grep -q ' 401' || { echo "assistant persona without a token: $headers"; exit 1; }
+          echo "$headers" | grep -qi '^content-type: application/problem+json' || { echo "not problem+json"; exit 1; }
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -262,6 +281,14 @@ jobs:
         run: |
           node -e "
           const ws = new WebSocket('ws://127.0.0.1:8081/v1/rt');
+          ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: 'garbage' }));
+          ws.onclose = (e) => process.exit(e.code === 4401 ? 0 : 1);
+          setTimeout(() => process.exit(1), 10000);
+          "
+      - name: assistant live socket upgrades and closes a garbage token with 4401
+        run: |
+          node -e "
+          const ws = new WebSocket('ws://127.0.0.1:8081/v1/assistant/live');
           ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: 'garbage' }));
           ws.onclose = (e) => process.exit(e.code === 4401 ? 0 : 1);
           setTimeout(() => process.exit(1), 10000);
@@ -323,6 +350,7 @@ jobs:
           - { name: analytics, file: service, port: 4091 }
           - { name: realtime, file: service, port: 4071 }
           - { name: diary, file: python, port: 4101 }
+          - { name: assistant, file: python, port: 4111 }
           - { name: web, file: web, port: 3000 }
     steps:
       - uses: actions/checkout@v4
@@ -368,7 +396,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
-          for name in auth notify profile groups matcher meet scheduler analytics realtime diary web; do
+          for name in auth notify profile groups matcher meet scheduler analytics realtime diary assistant web; do
             image=ghcr.io/taut0logy/serenite-$name
             docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
           done

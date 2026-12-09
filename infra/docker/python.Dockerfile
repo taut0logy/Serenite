@@ -11,8 +11,9 @@ COPY src/services/${SERVICE} src/services/${SERVICE}
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package ${SERVICE}
 
 FROM python:3.13-slim-trixie
+ARG SERVICE
 ARG INTERNAL_PORT
-ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 INTERNAL_PORT=${INTERNAL_PORT}
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 INTERNAL_PORT=${INTERNAL_PORT} SERVICE=${SERVICE}
 WORKDIR /app
 # editable workspace installs: the code and migrations stay at their repo paths
 COPY --from=build /app /app
@@ -20,4 +21,4 @@ RUN useradd --system app
 USER app
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
   CMD ["python", "-c", "import os,urllib.request as u;u.urlopen(f'http://127.0.0.1:{os.environ[\"INTERNAL_PORT\"]}/healthz')"]
-CMD ["python", "-m", "diary.main"]
+CMD ["sh", "-c", "exec python -m ${SERVICE}.main"]

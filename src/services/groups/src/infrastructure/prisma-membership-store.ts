@@ -8,6 +8,7 @@ import {
 } from '../application/ports.js';
 import { GROUP_POLICY, GROUP_VIABILITY_FLOOR } from '@serenite/assessment-banks';
 import { endMemberships, pairVersion } from './membership-ending.js';
+import { withdrawPending } from './prisma-suggestion-store.js';
 import { emitAll } from './emit-events.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockUser } from './user-lock.js';
@@ -34,7 +35,17 @@ export const createMembershipStore = (db: Db | Tx): MembershipStore => ({
       }
       if (!locked.get(groupId)) throw new GroupError('group.not_found');
       if (replacing && replacing !== groupId) {
-        await endMemberships(tx, { groupId: replacing, userId }, 'rematched', now, !!admin);
+        const ended = await endMemberships(
+          tx,
+          { groupId: replacing, userId },
+          'rematched',
+          now,
+          !!admin,
+        );
+        if (admin) {
+          if (ended === 0) throw new GroupError('group.not_member');
+          await withdrawPending(tx, userId, now, replacing);
+        }
       }
       const group = await tx.supportGroup.findUniqueOrThrow({ where: { id: groupId } });
       const [memberCount, groupCount, isMember] = await Promise.all([

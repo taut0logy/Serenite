@@ -12,9 +12,9 @@ export async function closeThread(
 ): Promise<ThreadView> {
   await notOwn(deps, actor, id);
   const now = deps.clock();
-  const audit = (t: SupportThread) =>
+  const audit = (t: SupportThread, action: string) =>
     adminAudit(auditCtx(actor, requestId), now, {
-      action: 'support.closed',
+      action,
       targetType: 'thread',
       targetId: t.id,
     });
@@ -22,14 +22,14 @@ export async function closeThread(
     id,
     actor.userId,
     now,
-    (t) => [supportOpened(t), audit(t)],
+    (t) => [supportOpened(t), audit(t, 'support.reopened')],
     (t) => [
       pending(SupportClosed, {
         threadId: t.id,
         memberId: t.memberId,
         closedAt: (t.closedAt ?? now).toISOString(),
       }),
-      audit(t),
+      audit(t, 'support.closed'),
     ],
   );
   return toView(deps, actor.userId, closed);

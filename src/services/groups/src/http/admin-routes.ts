@@ -1,4 +1,4 @@
-import { problemResponses, type ZodApp } from '@serenite/service-kit';
+import { AppError, problemResponses, type ZodApp } from '@serenite/service-kit';
 import { z } from 'zod';
 import { archiveGroup } from '../application/archive-group.js';
 import { auditCtx } from '../application/admin-audit.js';
@@ -7,7 +7,7 @@ import { createGroup } from '../application/create-group.js';
 import { listFacilitators } from '../application/list-facilitators.js';
 import { listMembers } from '../application/list-members.js';
 import { moveMember } from '../application/move-member.js';
-import type { GroupDeps, JoinDeps } from '../application/ports.js';
+import { GroupError, type GroupDeps, type JoinDeps } from '../application/ports.js';
 import { removeMember } from '../application/remove-member.js';
 import { setCapacity } from '../application/set-capacity.js';
 import { updateGroup } from '../application/update-group.js';
@@ -34,7 +34,7 @@ const security = [{ bearer: [] }];
 export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): void {
   void app.register((r: ZodApp, _opts, done) => {
     r.addHook('onRequest', adminOnly);
-    r.addHook('preHandler', mutationLimit);
+    r.addHook('onRequest', mutationLimit);
     r.post(
       '/v1/groups',
       {
@@ -159,7 +159,12 @@ export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): vo
       async (req, reply) => {
         const ctx = auditCtx(req.user!, req.id, req.body.reason);
         await moveMember(deps, ctx, req.params.id, req.params.userId, req.body.toGroupId).catch(
-          asProblem,
+          (err: unknown) => {
+            if (err instanceof GroupError && err.code === 'group.not_member') {
+              throw new AppError(err.code, 409);
+            }
+            return asProblem(err);
+          },
         );
         return reply.status(204).send(null);
       },

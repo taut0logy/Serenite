@@ -10,7 +10,6 @@ export async function moveMember(
   toGroupId: string,
 ): Promise<void> {
   if (toGroupId === groupId) throw new GroupError('request.invalid');
-  if (!(await deps.memberships.isActive(userId, groupId))) throw new GroupError('group.not_member');
   const audit = adminAudit(ctx, deps.clock(), {
     action: 'group.member.moved',
     targetType: 'user',

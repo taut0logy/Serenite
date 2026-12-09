@@ -5,7 +5,7 @@ export const adminOnly = requireAdmin();
 
 const limit = actorLimit({ max: 30, windowMs: 60_000 });
 
-// Runs after the kit's idempotency hook, as in auth, so replays do not spend the limit.
+// onRequest, so a 429 is never cached against an idempotency key.
 export const mutationLimit: preHandlerHookHandler = function (req, reply, next) {
   if (req.method === 'GET') return next();
   limit.call(this, req, reply, next);

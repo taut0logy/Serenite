@@ -113,7 +113,7 @@ test('move replaces the membership with flagged events; a full target is group.f
   expect(found).toHaveLength(1);
   expect(found[0]!.data).toMatchObject({ action: 'group.member.moved', reason: 'Better fit' });
   const gone = await move(full.id);
-  expect([gone.status, await code(gone)]).toEqual([404, 'group.not_member']);
+  expect([gone.status, await code(gone)]).toEqual([409, 'group.not_member']);
 });
 
 test('capacity change enforces the member floor, keeps the version in step and audits once', async () => {
@@ -164,4 +164,45 @@ test('facilitates answers 204 for an active group the member belongs to, 404 for
   const u2 = await member(g.id);
   await h.admin$('DELETE', `/v1/groups/${g.id}`);
   expect((await ask('profile', f, u2)).status).toBe(404);
+});
+
+test('a move withdraws the pending rematch suggestion for the old seat', async () => {
+  const [from, to] = [await group(), await group()];
+  const u = await member(from.id);
+  const suggestion = randomUUID();
+  await h.db.$executeRawUnsafe(
+    `insert into rematch_suggestion (id, user_id, current_group_id, trigger, alternatives, domains, created_at)
+     values ($1::uuid, $2, $3::uuid, 'drift', '[]'::jsonb, '[]'::jsonb, now())`,
+    suggestion,
+    u,
+    from.id,
+  );
+  const res = await h.admin$('POST', `${base(from.id)}/members/${u}/move`, {
+    toGroupId: to.id,
+    reason: 'Better fit',
+  });
+  expect(res.status).toBe(204);
+  const [row] = await h.db.$queryRawUnsafe<Array<{ status: string }>>(
+    'select status from rematch_suggestion where id = $1::uuid',
+    suggestion,
+  );
+  expect(row!.status).toBe('withdrawn');
+  expect((await h.events(u)).filter((e) => e.type === 'groups.rematch.resolved.v1')).toHaveLength(
+    1,
+  );
+});
+
+test('the actor limit answers 429 after 30 mutations a minute', async () => {
+  const g = await group();
+  const put = () =>
+    h.call(
+      ['admin'],
+      'PUT',
+      `${base(g.id)}/capacity`,
+      { capacity: 8, waitlist: false },
+      'busy-admin',
+    );
+  for (let i = 0; i < 30; i++) expect((await put()).status).toBe(200);
+  const res = await put();
+  expect([res.status, await code(res)]).toEqual([429, 'request.rate_limited']);
 });

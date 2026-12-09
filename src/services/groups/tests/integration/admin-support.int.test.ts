@@ -87,7 +87,9 @@ test('assign claims or reassigns a thread, audits once, and refuses non-responde
     targetId: id,
     reason: 'Covering the night',
   });
-  expect((await h.events(m)).filter((e) => e.type === 'groups.support.claimed.v1')).toHaveLength(2);
+  const kinds = (await h.events(m)).map((e) => e.type);
+  expect(kinds.filter((t) => t === 'groups.support.claimed.v1')).toHaveLength(2);
+  expect(kinds.filter((t) => t === 'groups.support.opened.v1')).toHaveLength(2);
 
   expect((await staff(r2, 'POST', `/${id}/close`)).status).toBe(200);
   const closed = await assign(r1);
@@ -122,4 +124,33 @@ test('claim, release and close by a responder each audit exactly once as respond
   expect(found.every((e) => e.data['actorRole'] === 'responder' && e.data['actorId'] === r)).toBe(
     true,
   );
+});
+
+test('assigning a responder to their own thread is support.own_thread', async () => {
+  const r = await responder();
+  await h.escalate(r);
+  const id = await threadOf(r);
+  const res = await h.admin$('POST', adminPath(`/${id}/assign`), { responderId: r, reason: 'x' });
+  expect([res.status, await code(res)]).toEqual([403, 'support.own_thread']);
+  expect(await audits(r)).toHaveLength(0);
+});
+
+test('a close that reopens on a late escalation is audited as support.reopened', async () => {
+  const [m, r] = [user(), await responder()];
+  await h.escalate(m);
+  const id = await threadOf(m);
+  expect((await staff(r, 'POST', `/${id}/claim`)).status).toBe(200);
+  const later = await h.escalate(m, new Date(Date.now() + 60_000).toISOString());
+  await waitFor(
+    async () =>
+      (await h.count(
+        'select count(*) as n from kit.processed_event where event_id = $1::uuid',
+        later.id,
+      )) > 0,
+  );
+  expect((await staff(r, 'POST', `/${id}/close`)).status).toBe(200);
+  expect((await audits(m)).map((e) => e.data['action'])).toEqual([
+    'support.claimed',
+    'support.reopened',
+  ]);
 });

@@ -13,7 +13,7 @@ const security = [{ bearer: [] }];
 export function registerAdminSupportRoutes(app: ZodApp, deps: SupportDeps): void {
   void app.register((r: ZodApp, _opts, done) => {
     r.addHook('onRequest', adminOnly);
-    r.addHook('preHandler', mutationLimit);
+    r.addHook('onRequest', mutationLimit);
     r.get(
       '/v1/groups/admin/support/health',
       {

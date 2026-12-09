@@ -34,3 +34,9 @@ next-env.d.ts
 *.tsbuildinfo
 src/apps/web/test-results/
 src/apps/web/playwright-report/
+
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

@@ -1,0 +1,9 @@
+import json
+from importlib.resources import files
+from typing import Any
+
+CONTRACTS: dict[str, Any] = json.loads(
+    files('serenite_kit').joinpath('contracts.json').read_text(encoding='utf-8')
+)
+ROLES: frozenset[str] = frozenset(CONTRACTS['roles'])
+SESSION_REVOKED = 'auth.session.revoked.v1'

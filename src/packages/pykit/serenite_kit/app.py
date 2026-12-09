@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request, Response
 from serenite_kit.jwt_verify import UserPrincipal, UserTokenVerifier
 from serenite_kit.logs import get_logger, install_uvicorn_error_filter
 from serenite_kit.problems import AppError, install_problems, problem
+from serenite_kit.service_token import ServiceSigner
 
 _REQUEST_ID = re.compile(r'[A-Za-z0-9-]{1,64}')
 
@@ -70,6 +71,12 @@ def install_health(internal: FastAPI, ready: Callable[[], Awaitable[bool]]) -> N
         except Exception:
             ok = False
         return {'status': 'ready'} if ok else problem(503, 'service.not_ready')
+
+
+def install_jwks(internal: FastAPI, signer: ServiceSigner) -> None:
+    @internal.get('/.well-known/jwks.json')
+    async def jwks() -> dict[str, object]:
+        return signer.jwks()
 
 
 async def run_apps(

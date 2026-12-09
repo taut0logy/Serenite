@@ -8,4 +8,5 @@ CONTRACTS: dict[str, Any] = json.loads(
 ROLES: frozenset[str] = frozenset(CONTRACTS['roles'])
 SESSION_REVOKED = 'auth.session.revoked.v1'
 POLICY: dict[str, Any] = CONTRACTS['policy']
+POLICIES: dict[str, Any] = CONTRACTS['policies']
 CRISIS: dict[str, Any] = CONTRACTS['crisis']

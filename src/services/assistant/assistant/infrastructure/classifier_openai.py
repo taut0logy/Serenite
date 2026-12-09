@@ -23,6 +23,11 @@ SYSTEM = (
 )
 
 
+def payload(text: str, lang: str) -> str:
+    # escaped Bangla is unreadable to the model
+    return json.dumps({'lang': lang, 'text': text}, ensure_ascii=False)
+
+
 def clamp(raw: object) -> Judgement:
     if not isinstance(raw, dict):
         return Judgement()
@@ -44,7 +49,7 @@ class OpenAiClassifier:
                     model=self._model,
                     messages=[
                         {'role': 'system', 'content': SYSTEM},
-                        {'role': 'user', 'content': json.dumps({'lang': lang, 'text': text})},
+                        {'role': 'user', 'content': payload(text, lang)},
                     ],
                     response_format={'type': 'json_object'},
                     temperature=0,

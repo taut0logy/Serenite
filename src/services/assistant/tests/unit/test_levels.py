@@ -5,7 +5,7 @@ from assistant.application.grade_turn import Judgement, grade_turn
 from assistant.application.rule_sets import RELOAD_SECONDS, RuleCache
 from assistant.domain.levels import Rule, effective_level, grade
 from assistant.infrastructure.classifier_fake import FakeClassifier
-from assistant.infrastructure.classifier_openai import clamp
+from assistant.infrastructure.classifier_openai import clamp, payload
 from serenite_kit.risk import detect_risk
 
 L3 = Rule('en-3', 3, 'en', 'tonight is the night', signed=False)
@@ -112,3 +112,7 @@ async def test_rule_store_down_keeps_the_package_floor() -> None:
     cache = RuleCache(_Down())  # type: ignore[arg-type]
     verdict = await grade_turn('I want to kill myself', 'en', cache, detect_risk, FakeClassifier())
     assert verdict.level.value == 1
+
+
+def test_classifier_payload_keeps_bangla_readable() -> None:
+    assert 'বাঁচতে' in payload('আমি আর বাঁচতে চাই না', 'bn')

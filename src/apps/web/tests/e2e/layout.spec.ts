@@ -97,7 +97,8 @@ test('companion, contacts, settings and risk phrases: no horizontal scroll at 32
     expect(await overflows(page), path).toBe(false);
   }
 
-  const admin = await newAdmin(browser, baseURL, '/bn/admin/risk-rules');
+  const admin = await newAdmin(browser, baseURL, '/admin/risk-rules');
+  await admin.page.goto('/bn/admin/risk-rules');
   await expect(admin.page.locator('main button').first()).toBeVisible();
   expect(await overflows(admin.page), '/bn/admin/risk-rules').toBe(false);
   await admin.page.locator('main button').first().click();

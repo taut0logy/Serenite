@@ -46,7 +46,7 @@ test('C1-C12 companion: persona, chat, face, voice, notebook, delete everything'
 
   await page.goto('/companion/notebook');
   await expect(page.getByRole('heading', { name: 'What helps' })).toBeVisible();
-  await expect(page.getByText('Walking helps.')).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: 'Walking helps.' })).toBeVisible();
   await page.getByLabel('Kind of note').selectOption({ label: 'Goals' });
   await page.getByLabel('Add a note').fill('Sleep before midnight');
   await page.getByRole('button', { name: 'Add', exact: true }).click();

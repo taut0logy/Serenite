@@ -75,7 +75,7 @@ async def test_delete_all_keeps_usage_safety_state_and_other_users(
         'ladder': 1,
         'countdown': 1,
     }
-    assert await counts(pool, 'bob') == dict.fromkeys(TABLES, 1)
+    assert await counts(pool, 'bob') == dict.fromkeys(TABLES, 1) | {'usage': 2}
 
 
 async def test_user_deleted_event_purges_everything(

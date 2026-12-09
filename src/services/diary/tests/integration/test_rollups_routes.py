@@ -22,7 +22,8 @@ async def put_week(client: httpx.AsyncClient, **headers: str) -> httpx.Response:
 
 async def due(client: httpx.AsyncClient) -> list[dict[str, str]]:
     r = await client.get('/v1/diary/rollups/due?today=2026-12-09', headers=H)
-    return r.json()['due']
+    due: list[dict[str, str]] = r.json()['due']
+    return due
 
 
 async def test_due_save_stale_and_delete_rules(client: httpx.AsyncClient) -> None:
@@ -40,8 +41,9 @@ async def test_due_save_stale_and_delete_rules(client: httpx.AsyncClient) -> Non
     await client.delete(f'/v1/diary/entries/{first}', headers={**H, 'If-Match': '"1"'})
     assert (await client.get(RANGE, headers=H)).json()['rollups'][0]['stale'] is True
     assert await due(client) == [{'kind': 'week', 'start': '2026-11-30'}]
-    resaved = await put_week(client, **{'If-Match': '"1"'})
-    assert (resaved.status_code, resaved.headers['etag']) == (200, '"2"')
+    assert (await put_week(client, **{'If-Match': '"1"'})).status_code == 412
+    resaved = await put_week(client, **{'If-Match': '"2"'})
+    assert (resaved.status_code, resaved.headers['etag']) == (200, '"3"')
     assert (await client.get(RANGE, headers=H)).json()['rollups'][0]['stale'] is False
 
     await client.delete(f'/v1/diary/entries/{second}', headers={**H, 'If-Match': '"1"'})

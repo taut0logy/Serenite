@@ -11,7 +11,7 @@ TODAY = date(2026, 12, 8)
 
 
 async def put(store: FakeStore, eid, day: date, pre: Precondition) -> int:  # type: ignore[no-untyped-def]
-    return await save_entry(store, 'u', eid, day, 'e', None, pre, TODAY)  # type: ignore[arg-type]
+    return await save_entry(store, 'u', eid, day, 'e', None, pre, TODAY)
 
 
 async def test_create_twice_conflicts_and_stale_update_reports_revision() -> None:

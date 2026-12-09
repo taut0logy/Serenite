@@ -13,7 +13,7 @@ THIS_MONTH = ('month', date(2026, 12, 1))
 async def due(rows: list, today: date = SERVER) -> list:  # type: ignore[type-arg]
     store = FakeStore()
     store.tx.unrolled = rows
-    return await due_rollups(store, 'u', today, SERVER)  # type: ignore[arg-type]
+    return await due_rollups(store, 'u', today, SERVER)
 
 
 async def test_ended_periods_are_due_and_current_ones_are_not() -> None:
@@ -26,5 +26,5 @@ async def test_nothing_due_without_candidates() -> None:
 
 async def test_far_future_today_is_clamped() -> None:
     store = FakeStore()
-    await due_rollups(store, 'u', date(2026, 12, 12), SERVER)  # type: ignore[arg-type]
+    await due_rollups(store, 'u', date(2026, 12, 12), SERVER)
     assert store.tx.asked_up_to == date(2026, 12, 10)

@@ -70,13 +70,13 @@ async def pool() -> AsyncIterator[AsyncConnectionPool[psycopg.AsyncConnection]]:
     name = f'diary_test_{uuid.uuid4().hex[:8]}'
     base = f'postgresql://postgres:{_env("POSTGRES_PASSWORD")}@127.0.0.1:5432'
     admin = await psycopg.AsyncConnection.connect(f'{base}/postgres', autocommit=True)
-    await admin.execute(f'create database {name}')  # type: ignore[call-overload]
+    await admin.execute(f'create database {name}')
     await run_migrations(f'{base}/{name}')
     p = create_pool(f'{base}/{name}')
     await p.open()
     yield p
     await p.close()
-    await admin.execute(f'drop database {name} with (force)')  # type: ignore[call-overload]
+    await admin.execute(f'drop database {name} with (force)')
     await admin.close()
 
 

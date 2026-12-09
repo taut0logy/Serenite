@@ -85,7 +85,11 @@ class PgTx:
 
     async def refresh_period(self, user_id: str, kind: Kind, start: date, end: date) -> None:
         if await self.has_entries(user_id, start, end):
-            sql = 'update rollup set stale = true where user_id = %s and kind = %s and start = %s'
+            # The revision bump makes a rollup built from older records fail its If-Match.
+            sql = (
+                'update rollup set stale = true, revision = revision + 1 '
+                'where user_id = %s and kind = %s and start = %s'
+            )
         else:
             sql = 'delete from rollup where user_id = %s and kind = %s and start = %s'
         await self._c.execute(sql, (user_id, kind, start))
@@ -140,7 +144,7 @@ class PgTx:
 
     async def delete_all(self, user_id: str) -> None:
         for table in ('entry', 'rollup', 'usage'):
-            await self._c.execute(f'delete from {table} where user_id = %s', (user_id,))  # type: ignore[call-overload]
+            await self._c.execute(f'delete from {table} where user_id = %s', (user_id,))
 
 
 class PgStore:

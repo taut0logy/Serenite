@@ -5,6 +5,7 @@ import uuid
 import httpx
 from conftest import token
 from nats.js import JetStreamContext
+from nats.js.api import AckPolicy, ConsumerConfig, DeliverPolicy
 from psycopg_pool import AsyncConnectionPool
 
 from diary.infrastructure.consumers import on_user_deleted
@@ -50,10 +51,20 @@ async def test_user_deleted_event_purges(
 ) -> None:
     user = f'gone-{uuid.uuid4().hex[:8]}'
     await seed(client, pool, user)
+    # Its own durable, so the dev diary service and its backlog are left alone.
+    durable = f'diary-test-{uuid.uuid4().hex[:8]}'
+    await js.add_consumer(
+        'AUTH',
+        ConsumerConfig(
+            durable_name=durable,
+            filter_subject='auth.user.deleted.v1',
+            deliver_policy=DeliverPolicy.NEW,
+            ack_policy=AckPolicy.EXPLICIT,
+            max_deliver=5,
+        ),
+    )
     task = asyncio.create_task(
-        run_consumer(
-            js, pool, 'AUTH', 'diary-user-deleted', 'auth.user.deleted.v1', on_user_deleted
-        )
+        run_consumer(js, pool, 'AUTH', durable, 'auth.user.deleted.v1', on_user_deleted)
     )
     env = build_envelope('auth.user.deleted.v1', 'auth', user, 1, {'userId': user})
     await js.publish('auth.user.deleted.v1', json.dumps(env).encode())
@@ -68,4 +79,5 @@ async def test_user_deleted_event_purges(
         raise AssertionError('user was not purged')
     finally:
         task.cancel()
+        await js.delete_consumer('AUTH', durable)
         await asyncio.gather(task, return_exceptions=True)

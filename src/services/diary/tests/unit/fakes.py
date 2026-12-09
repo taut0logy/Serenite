@@ -17,11 +17,15 @@ class FakeTx:
     async def get_entry(self, user_id: str, entry_id: UUID) -> EntryRow | None:
         return self.entries.get(entry_id)
 
-    async def insert_entry(self, user_id: str, entry_id: UUID, day: date, entry: str, record: Any):
+    async def insert_entry(
+        self, user_id: str, entry_id: UUID, day: date, entry: str, record: Any
+    ) -> bool:
         self.entries[entry_id] = EntryRow(entry_id, day, 1, entry, record)
         return True
 
-    async def update_entry(self, user_id: str, entry_id: UUID, day: date, entry: str, record: Any):
+    async def update_entry(
+        self, user_id: str, entry_id: UUID, day: date, entry: str, record: Any
+    ) -> int:
         old = self.entries[entry_id]
         self.entries[entry_id] = EntryRow(entry_id, day, old.revision + 1, entry, record)
         return old.revision + 1
@@ -32,7 +36,7 @@ class FakeTx:
     async def enqueue_saved(self, user_id: str, day: date, revision: int) -> None:
         self.events.append((day, revision))
 
-    async def unrolled_periods(self, user_id: str, up_to: date, limit: int):
+    async def unrolled_periods(self, user_id: str, up_to: date, limit: int) -> list[Any]:
         self.asked_up_to = up_to
         return [p for p in self.unrolled if p[1] <= up_to]
 

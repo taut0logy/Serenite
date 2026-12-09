@@ -10,6 +10,8 @@ on:
       - '.github/workflows/platform.yml'
       - '.dockerignore'
       - 'package.json'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
@@ -74,6 +76,18 @@ jobs:
         run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8222/healthz
       - run: pnpm --filter @serenite/infra nats:provision
       - run: pnpm test:int
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy --strict src/packages/pykit src/services/diary
+      - name: python tests and openapi document
+        run: |
+          uv run pytest src/packages/pykit src/services/diary
+          uv run --package diary python -m diary.openapi > src/services/diary/openapi.json
+          git diff --exit-code src/services/diary/openapi.json
       - if: failure()
         run: $COMPOSE logs
       - if: always()
@@ -194,6 +208,17 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: infra/docker/python.Dockerfile
+          build-args: |
+            SERVICE=diary
+            INTERNAL_PORT=4101
+          tags: ghcr.io/taut0logy/serenite-diary:ci
+          load: true
+          cache-from: type=gha,scope=diary
+          cache-to: type=gha,scope=diary,mode=max,ignore-error=true
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
           file: infra/docker/web.Dockerfile
           tags: ghcr.io/taut0logy/serenite-web:ci
           load: true
@@ -217,6 +242,12 @@ jobs:
           [ "$code" = 401 ] || { echo "notifications summary without a token answered $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/rt)
           case $code in 4??) ;; *) echo "rt without upgrade answered $code"; exit 1 ;; esac
+      - name: diary is ready and its route needs a token
+        run: |
+          $COMPOSE exec -T diary python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:4101/readyz')"
+          headers=$(curl -s -D - -o /dev/null http://127.0.0.1:8081/v1/diary/entries)
+          echo "$headers" | head -1 | grep -q ' 401' || { echo "diary entries without a token: $headers"; exit 1; }
+          echo "$headers" | grep -qi '^content-type: application/problem+json' || { echo "not problem+json"; exit 1; }
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -286,6 +317,7 @@ jobs:
           - { name: scheduler, file: service, port: 4081 }
           - { name: analytics, file: service, port: 4091 }
           - { name: realtime, file: service, port: 4071 }
+          - { name: diary, file: python, port: 4101 }
           - { name: web, file: web, port: 3000 }
     steps:
       - uses: actions/checkout@v4
@@ -331,7 +363,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
-          for name in auth notify profile groups matcher meet scheduler analytics realtime web; do
+          for name in auth notify profile groups matcher meet scheduler analytics realtime diary web; do
             image=ghcr.io/taut0logy/serenite-$name
             docker buildx imagetools create --tag $image:latest $image:sha-${GITHUB_SHA::7}
           done

@@ -1,6 +1,6 @@
 # Deploy stack
 
-`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, analytics, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
+`deploy.yml` runs the platform from the published images: Postgres, NATS, a one-shot `provision`, one `migrate-*` job per service, auth, notify, profile, groups, matcher, meet, scheduler, analytics, diary, realtime, coturn, web and Traefik. Mailpit runs only with `--profile dev-mail`.
 
 ## Start
 
@@ -12,7 +12,7 @@ mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
-Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
+Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|diary|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/python.Dockerfile` for diary (`SERVICE=diary INTERNAL_PORT=4101`), and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
 
 Order: Postgres and NATS up, `provision` creates streams and consumers, each `migrate-*` runs `prisma migrate deploy` (the service image started with `MIGRATE_ONLY=1`), then services start, then Traefik. Services wait for `service_completed_successfully` of their jobs and report ready on `/readyz`.
 
@@ -169,6 +169,18 @@ A message in `dlq.scheduler-*` or `dlq.notify-*` means that consumer gave up aft
 ## Meet stats
 
 `GET http://meet:4061/internal/stats` on the compose network (for example `docker compose exec meet node -e "fetch('http://127.0.0.1:4061/internal/stats').then(r=>r.text()).then(console.log)"`) returns `workers` (alive mediasoup workers; fewer than `MEET_WORKERS` means one died), `rooms`, `egressBytes` and `cpuMicros` (cumulative). It is never routed by Traefik.
+
+## Diary
+
+The Python diary service stores only ciphertext. Its health is `GET http://diary:4101/readyz`; `migrate-diary` runs `python -m diary.migrate` first. `.env.diary` has `DIARY_ANALYZER=fake` by default; to use a model set `DIARY_ANALYZER=openai`, `DIARY_LLM_BASE_URL`, `DIARY_LLM_MODEL` and, by hand (gen-env.sh leaves it empty), `DIARY_LLM_API_KEY`.
+
+Upgrading to diary: `gen:nats` is unchanged, copy `.env.diary.example` to `.env.diary`, add `PG_DIARY_PASSWORD` to `.env.postgres` and `.env.diary`. On an existing Postgres volume the init script does not run again, so as the superuser:
+
+```sql
+create role diary login password '<PG_DIARY_PASSWORD>';
+create database diary owner diary;
+revoke all on database diary from public;
+```
 
 ## Analytics
 

@@ -21,3 +21,8 @@ src/services/*/src/generated
 src/apps/web/tests
 src/apps/web/playwright-report
 src/apps/web/test-results
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache

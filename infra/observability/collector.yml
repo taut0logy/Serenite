@@ -15,6 +15,7 @@ receivers:
       - { endpoint: 'http://realtime:4071/readyz', method: GET }
       - { endpoint: 'http://scheduler:4081/readyz', method: GET }
       - { endpoint: 'http://analytics:4091/readyz', method: GET }
+      - { endpoint: 'http://diary:4101/readyz', method: GET }
       - { endpoint: 'http://traefik:8080/ping', method: GET }
       - { endpoint: 'http://web:3000/', method: GET }
 

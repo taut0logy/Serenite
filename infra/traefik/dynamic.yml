@@ -25,6 +25,10 @@ http:
       rule: Path(`/v1/notifications`) || PathPrefix(`/v1/notifications/`)
       entryPoints: [web]
       service: notify
+    diary:
+      rule: Path(`/v1/diary`) || PathPrefix(`/v1/diary/`)
+      entryPoints: [web]
+      service: diary
     rt:
       rule: Path(`/v1/rt`)
       entryPoints: [web]
@@ -58,6 +62,10 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4020
+    diary:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4100
     realtime:
       loadBalancer:
         servers:

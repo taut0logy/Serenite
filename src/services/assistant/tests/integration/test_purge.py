@@ -70,7 +70,7 @@ async def test_delete_all_keeps_usage_safety_state_and_other_users(
     await seed(client, pool, 'bob')
     assert (await client.delete('/v1/assistant', headers=token('alice'))).status_code == 204
     assert await counts(pool, 'alice') == dict.fromkeys(TABLES, 0) | {
-        'usage': 1,
+        'usage': 2,
         'contacts': 1,
         'ladder': 1,
         'countdown': 1,

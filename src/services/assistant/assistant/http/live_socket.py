@@ -84,9 +84,10 @@ def _stale(deps: LiveDeps, principal: UserPrincipal) -> bool:
 
 
 async def _watch(ws: WebSocket, deps: LiveDeps, principal: UserPrincipal) -> None:
-    while not _stale(deps, principal):
+    while True:
         await asyncio.sleep(WATCH_S)
-    await ws.close(code=UNAUTHORIZED)
+        if _stale(deps, principal):
+            return await ws.close(code=UNAUTHORIZED)
 
 
 class Connection:

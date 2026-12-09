@@ -23,7 +23,10 @@ async def spend_text_turn(usage: UsageStore, user_id: str, now: datetime) -> Non
 
 
 async def spend_conversation(usage: UsageStore, user_id: str, now: datetime) -> None:
-    if await usage.bump(user_id, 'conversation_day', now.strftime('%Y%m%d')) > CONVERSATIONS_PER_DAY:
+    if (
+        await usage.bump(user_id, 'conversation_day', now.strftime('%Y%m%d'))
+        > CONVERSATIONS_PER_DAY
+    ):
         raise _limited()
 
 

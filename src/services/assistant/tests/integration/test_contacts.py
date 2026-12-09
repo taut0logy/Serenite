@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from psycopg_pool import AsyncConnectionPool
 
-from assistant.application.alert_contacts import ContactAlerter
+from assistant.application.alert_contacts import ContactAlerter, ContactsUnreachable
 from assistant.application.contacts import Contacts
 from assistant.application.rule_sets import RuleCache
 from assistant.http.routes import create_app
@@ -217,3 +217,12 @@ async def test_both_channels_are_used_when_both_exist(env: Env) -> None:
     env.notify.sent.clear()
     assert await env.alerter.alert('alice') == 1
     assert [m['channel'] for m in env.notify.sent] == ['sms', 'email']
+
+
+async def test_no_contact_reached_raises_so_the_countdown_retries(env: Env) -> None:
+    await env.accept('+8801811111111')
+    env.notify.fail = {'+8801811111111'}
+    with pytest.raises(ContactsUnreachable):
+        await env.alerter.alert('alice')
+    env.notify.fail = set()
+    assert await env.alerter.alert('alice') == 1

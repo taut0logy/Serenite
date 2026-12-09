@@ -8,6 +8,10 @@ log = logging.getLogger('serenite')
 ALERTS_PER_DAY = 3
 
 
+class ContactsUnreachable(Exception):
+    pass
+
+
 class ContactAlerter:
     def __init__(
         self,
@@ -19,13 +23,17 @@ class ContactAlerter:
 
     async def alert(self, user_id: str) -> int:
         now = self._clock()
+        targets = await self._store.targets(user_id, now - timedelta(days=1), ALERTS_PER_DAY)
         sent = 0
-        for target in await self._store.targets(user_id, now - timedelta(days=1), ALERTS_PER_DAY):
+        for target in targets:
             try:
                 if await self._alert_one(user_id, target, now):
                     sent += 1
             except Exception as exc:
                 log.error('contact alert failed: %s', type(exc).__name__)
+        if targets and not sent:
+            # nobody was reached, so the countdown retries without sending anything twice
+            raise ContactsUnreachable()
         return sent
 
     async def _alert_one(self, user_id: str, target: Reach, now: datetime) -> bool:

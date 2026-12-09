@@ -31,6 +31,7 @@ from diary.http.schemas import (
     Rollups,
     Saved,
 )
+from serenite_kit.body_limit import BodyLimit
 from serenite_kit.jwt_verify import UserPrincipal
 from serenite_kit.problems import problem
 from serenite_kit.risk import detect_risk
@@ -52,6 +53,7 @@ def create_app(
     today: Callable[[], date] = utc_today,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(BodyLimit)
     router = APIRouter(prefix='/v1/diary')
     User = Annotated[UserPrincipal, Depends(user_dep)]  # noqa: N806
 
@@ -98,7 +100,7 @@ def create_app(
         user: User,
         response: Response,
     ) -> dict[str, int]:
-        revision = await save_rollup(store, user.user_id, kind, start, body.blob, pre)
+        revision = await save_rollup(store, user.user_id, kind, start, body.blob, pre, today())
         response.headers['ETag'] = etag(revision)
         return {'revision': revision}
 

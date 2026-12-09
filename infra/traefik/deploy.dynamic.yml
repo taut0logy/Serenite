@@ -31,6 +31,8 @@ http:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     rl-diary:
       rateLimit: { average: 120, period: 1m, burst: 60 }
+    diary-body:
+      buffering: { maxRequestBodyBytes: 262144 }
     rl-rt:
       rateLimit: { average: 30, period: 1m, burst: 20 }
     rt-inflight:
@@ -125,7 +127,7 @@ http:
       rule: PathRegexp(`(?i)^/v1/diary(/.*)?$`)
       priority: 100
       entryPoints: [web]
-      middlewares: [rl-diary]
+      middlewares: [rl-diary, diary-body]
       service: diary
     rt:
       rule: Method(`GET`) && PathRegexp(`(?i)^/v1/rt$`)

@@ -15,7 +15,8 @@
       "queue": "Queue",
       "manageGroups": "Manage groups",
       "groups": "Groups",
-      "diary": "Diary"
+      "diary": "Diary",
+      "companion": "Companion"
     },
     "menu": {
       "open": "Open menu",
@@ -1459,6 +1460,116 @@
         "ai": "Hatched, dashed line: the mood the diary read",
         "differ": "Dot: the two are far apart"
       }
+    }
+  },
+  "companion": {
+    "title": "Companion",
+    "intro": "A calm place to talk things through. Your conversations are saved encrypted, so only you can read them. While you talk, your words are sent to a language model to write the replies, used and not kept.",
+    "loadFailed": "We could not open the companion.",
+    "avatar": "{name}'s face",
+    "log": "Conversation",
+    "you": "You",
+    "empty": "Say hello to {name} whenever you are ready.",
+    "end": "End this conversation",
+    "notebookLink": "Open the notebook",
+    "expired": "Your session ended. Your message is still here. Sign in again in a new tab, then come back and continue.",
+    "signIn": "Sign in again",
+    "replaced": "The companion is open in another tab or window, so this one has paused.",
+    "continueHere": "Continue here",
+    "reconnect": "Connect again",
+    "errors": {
+      "generic": "Something went wrong. You can try again.",
+      "too_long": "That message is too long. Please shorten it a little.",
+      "rate_limited": "We need to pause here for a while. Please come back a little later.",
+      "model_unavailable": "The companion could not answer just now. Please try again in a moment.",
+      "busy": "Please wait for the reply to finish."
+    },
+    "input": {
+      "label": "Your message",
+      "send": "Send"
+    },
+    "ended": {
+      "title": "This conversation has ended.",
+      "saving": "Saving what you talked about to your notebook...",
+      "done": "Your notebook is updated.",
+      "failed": "We could not update your notebook now. It will be tried again the next time you open the companion.",
+      "retry": "Try again",
+      "again": "Start a new conversation",
+      "notebook": "Open the notebook"
+    },
+    "leave": {
+      "title": "Leave without sending?",
+      "body": "The message you are writing is not sent yet. If you leave, it will be lost.",
+      "keep": "Keep writing",
+      "discard": "Discard and go"
+    },
+    "seed": {
+      "band": "My latest check-in said: {band}.",
+      "priority": "I want to focus on: {area}."
+    },
+    "persona": {
+      "title": "Set up your companion",
+      "intro": "Choose a name and how you would like it to talk. You can change this later.",
+      "name": "Name",
+      "language": "Language",
+      "languages": {
+        "en": "English",
+        "bn": "Bangla",
+        "mixed": "Both, mixed"
+      },
+      "tone": "Tone",
+      "tones": {
+        "gentle": "Gentle",
+        "direct": "Direct"
+      },
+      "diary": "Let the companion read my diary summaries",
+      "diaryHint": "Only the short summaries are used, once per conversation, and not kept.",
+      "privacy": "The companion is not a person and not a therapist. It cannot give medical advice.",
+      "save": "Start",
+      "saving": "Saving...",
+      "expired": "Your session ended. Your choices are still here. Sign in again in a new tab, then come back and save.",
+      "signIn": "Sign in again"
+    },
+    "safety": {
+      "always": "Need support right now?",
+      "title": "You are not alone",
+      "body": "What you shared sounds heavy. Please consider reaching out to someone now. These services are free to call.",
+      "responder": "A trained person on Serenite can talk with you too.",
+      "support": "Talk to someone on Serenite",
+      "alerted": "We have let your trusted contacts know that you may need support.",
+      "stopped": "Understood. We will not contact anyone now.",
+      "countdown": {
+        "body": "If you do not tell us you are okay, we will let your trusted contacts know that you may need support.",
+        "notNow": "Not now, I am okay",
+        "couple": "A couple of minutes left.",
+        "aboutMinute": "About a minute left.",
+        "underMinute": "Less than a minute left.",
+        "moments": "Any moment now."
+      }
+    },
+    "notebook": {
+      "title": "Notebook",
+      "intro": "What the companion remembers, in your words. You can remove anything or add your own. It is stored encrypted.",
+      "back": "Back to the conversation",
+      "empty": "Nothing here yet.",
+      "loadFailed": "We could not load the notebook.",
+      "kinds": {
+        "person": "People",
+        "hard": "Hard things",
+        "helps": "What helps",
+        "goal": "Goals",
+        "plan": "Plans"
+      },
+      "remove": "Remove",
+      "addKind": "Kind of note",
+      "addText": "Add a note",
+      "add": "Add",
+      "save": "Save notebook",
+      "saving": "Saving...",
+      "changed": "The notebook changed somewhere else. Reload to see the latest version.",
+      "reload": "Reload",
+      "expired": "Your session ended. Your changes are still here. Sign in again in a new tab, then come back and save.",
+      "signIn": "Sign in again"
     }
   }
 }

@@ -1,0 +1,141 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
+import { ExpiredNotice } from '../diary/expired-notice';
+import { Avatar } from './avatar';
+import { ChatInput } from './chat-input';
+import type { Phase } from './conversation-state';
+import { SafetyPanel } from './safety-panel';
+import type { MemoryState, useConversation } from './use-conversation';
+
+type Conversation = ReturnType<typeof useConversation>;
+
+const KNOWN_ERRORS = ['too_long', 'rate_limited', 'model_unavailable', 'busy'] as const;
+const typing: Phase[] = ['idle', 'ready'];
+
+export function ChatView({
+  name,
+  conversation,
+  onDirtyChange,
+}: {
+  name: string;
+  conversation: Conversation;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const t = useTranslations('companion');
+  const { state, memory, send, reconnect, end, finish, notNow, restart } = conversation;
+  const { phase, messages, safety, error } = state;
+  const bottom = useRef<HTMLDivElement>(null);
+  const calm = safety.level >= 2;
+  const talking = phase === 'ready' || phase === 'replying';
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages]);
+
+  const known = KNOWN_ERRORS.find((e) => `assistant.${e}` === error);
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-center gap-4">
+        <Avatar expression={state.expression} label={t('avatar', { name })} />
+        <p className="min-w-0 text-lg font-medium break-words">{name}</p>
+      </div>
+      <div
+        role="log"
+        aria-live="polite"
+        aria-label={t('log')}
+        className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-md border p-3"
+      >
+        {messages.length === 0 && <p className="text-muted-foreground">{t('empty', { name })}</p>}
+        {messages.map((m) => (
+          <p
+            key={m.id}
+            className={cn(
+              'max-w-[85%] rounded-lg px-3 py-2 break-words whitespace-pre-wrap',
+              m.role === 'user' ? 'justify-self-end bg-primary/10' : 'justify-self-start border',
+            )}
+          >
+            <span className="sr-only">{m.role === 'user' ? t('you') : name}: </span>
+            {m.text}
+          </p>
+        ))}
+        <div ref={bottom} />
+      </div>
+      <SafetyPanel safety={safety} onNotNow={notNow} />
+      {known && (
+        <p role="alert" className="text-destructive">
+          {t(`errors.${known}`)}
+        </p>
+      )}
+      {error && !known && (
+        <p role="alert" className="text-destructive">
+          {t('errors.generic')}
+        </p>
+      )}
+      {phase === 'expired' && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
+      {phase === 'replaced' && (
+        <Alert>
+          <AlertDescription>{t('replaced')}</AlertDescription>
+        </Alert>
+      )}
+      {(phase === 'expired' || phase === 'lost' || phase === 'replaced') && (
+        <Button size="lg" className="justify-self-start" onClick={reconnect}>
+          {phase === 'lost' ? t('reconnect') : t('continueHere')}
+        </Button>
+      )}
+      {phase === 'ended' ? (
+        <Ended memory={memory} onRetry={() => void finish()} onRestart={restart} />
+      ) : (
+        <>
+          <ChatInput
+            disabled={!typing.includes(phase)}
+            onSend={send}
+            onDirtyChange={onDirtyChange}
+          />
+          {talking && messages.length > 0 && !calm && (
+            <Button variant="outline" size="lg" className="justify-self-start" onClick={end}>
+              {t('end')}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Ended({
+  memory,
+  onRetry,
+  onRestart,
+}: {
+  memory: MemoryState;
+  onRetry: () => void;
+  onRestart: () => void;
+}) {
+  const t = useTranslations('companion.ended');
+  return (
+    <div role="status" className="grid gap-3 rounded-md border p-4">
+      <p className="font-medium">{t('title')}</p>
+      <p>{t(memory === 'running' || memory === 'idle' ? 'saving' : memory)}</p>
+      <div className="flex flex-wrap gap-3">
+        {memory === 'failed' && (
+          <Button variant="outline" size="lg" onClick={onRetry}>
+            {t('retry')}
+          </Button>
+        )}
+        <Button size="lg" disabled={memory === 'running'} onClick={onRestart}>
+          {t('again')}
+        </Button>
+        <Button asChild variant="outline" size="lg">
+          <Link href="/companion/notebook">{t('notebook')}</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}

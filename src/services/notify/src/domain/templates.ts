@@ -15,7 +15,7 @@ const ENTITIES: Record<string, string> = {
 };
 export const escape = (s: string): string => s.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 
-function safeLink(raw: string, devOrigin: string | undefined): string {
+export function safeLink(raw: string, devOrigin: string | undefined): string {
   const url = new URL(raw);
   if (url.protocol !== 'https:' && url.origin !== devOrigin) {
     throw new Error(`refusing to email a link with origin ${url.origin}`);

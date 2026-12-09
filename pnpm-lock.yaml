@@ -506,6 +506,9 @@ importers:
       '@serenite/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@serenite/crisis':
+        specifier: workspace:*
+        version: link:../../packages/crisis
       '@serenite/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit

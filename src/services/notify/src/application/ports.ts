@@ -20,6 +20,10 @@ export interface MailSender {
   send(m: OutgoingMail): Promise<{ messageId: string }>;
 }
 
+export interface SmsSender {
+  send(m: { to: string; template: string; text: string }): Promise<void>;
+}
+
 // message is safe to log; detail may quote addresses and only goes to the delivery record.
 export class MailError extends Error {
   constructor(

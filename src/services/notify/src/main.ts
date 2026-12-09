@@ -3,6 +3,7 @@ import {
   connectNats,
   createLogger,
   createService,
+  createServiceTokenVerifier,
   createUserTokenVerifier,
   dbReady,
   ensureKitSchema,
@@ -15,6 +16,7 @@ import {
 } from '@serenite/service-kit';
 import { createRemoteJWKSet } from 'jose';
 import { registerHttp } from './http/app.js';
+import { registerInternalRoutes } from './http/internal-routes.js';
 import { parseAllowHosts } from './domain/push-endpoint.js';
 import { checkPublicOrigin } from './domain/public-origin.js';
 import { createDeviceStore } from './infrastructure/prisma-device-store.js';
@@ -30,6 +32,7 @@ import { loadVapid } from './infrastructure/vapid-key.js';
 import { createWebPushSender } from './infrastructure/web-push-sender.js';
 import { notifyHandlers } from './infrastructure/trigger-handlers.js';
 import { SmtpMailSender } from './infrastructure/smtp-mail-sender.js';
+import { createSmsLogSender } from './infrastructure/sms-log-sender.js';
 
 const env = (key: string): string => {
   const value = process.env[key];
@@ -37,6 +40,9 @@ const env = (key: string): string => {
   return value;
 };
 
+const assistantJwks = process.env['ASSISTANT_INTERNAL_URL'];
+const smsProvider = process.env['SMS_PROVIDER'] || 'log';
+if (smsProvider !== 'log') throw new Error(`SMS_PROVIDER ${smsProvider} is not supported`);
 const log = createLogger({ service: 'notify', level: process.env['LOG_LEVEL'] ?? 'info' });
 const db = createPrisma(env('DATABASE_URL'));
 const mail = new SmtpMailSender(env('SMTP_URL'), env('MAIL_FROM'));
@@ -82,6 +88,17 @@ registerHttp(app.public, {
   devices: createDeviceStore(db),
   allowHosts: pushHosts,
   vapidPublicKey: vapid?.publicKey ?? null,
+});
+registerInternalRoutes(app.internal, {
+  mail,
+  sms: createSmsLogSender(log),
+  ...(process.env['DEV_ORIGIN'] && { devOrigin: process.env['DEV_ORIGIN'] }),
+  verify: createServiceTokenVerifier({
+    audience: 'notify',
+    trusted: assistantJwks
+      ? { assistant: createRemoteJWKSet(new URL(`${assistantJwks}/.well-known/jwks.json`)) }
+      : {},
+  }),
 });
 await app.start();
 

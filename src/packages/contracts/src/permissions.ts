@@ -1,3 +1,4 @@
+import { DiaryEntrySaved } from './diary-events.js';
 import {
   EmailRequested,
   SessionRevoked,
@@ -40,6 +41,7 @@ export const SERVICE_NAMES = [
   'scheduler',
   'social',
   'analytics',
+  'diary',
   'realtime',
   'notify',
 ] as const;
@@ -133,6 +135,10 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
     ],
   },
   social: own('social'),
+  diary: {
+    ...own('diary'),
+    consume: [{ stream: 'AUTH', filter: UserDeleted.type, durable: 'diary-user-deleted' }],
+  },
   // redacted events only: never registered, assessment.completed, risk, support, matcher or notify
   analytics: {
     ...own('analytics'),
@@ -167,6 +173,7 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'MEET', filter: MeetingStarted.type, durable: 'analytics-meeting-started' },
       { stream: 'MEET', filter: MeetingEnded.type, durable: 'analytics-meeting-ended' },
       { stream: 'MEET', filter: AttendanceRecorded.type, durable: 'analytics-attendance' },
+      { stream: 'DIARY', filter: DiaryEntrySaved.type, durable: 'analytics-diary-saved' },
     ],
   },
   realtime: {

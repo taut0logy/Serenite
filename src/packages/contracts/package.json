@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests --exclude \"tests/integration/**\"",
     "test:int": "vitest run tests/integration --passWithNoTests",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "export:py": "node dist/export-py.js > ../pykit/serenite_kit/contracts.json"
   },
   "dependencies": {
     "zod": "^4.6.7"

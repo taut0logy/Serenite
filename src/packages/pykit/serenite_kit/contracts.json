@@ -1,0 +1,294 @@
+{
+  "crisis": {
+    "region": "BD",
+    "resources": [
+      {
+        "alwaysOpen": true,
+        "hours": "24 hours, every day",
+        "id": "shastho-batayon",
+        "kind": "health",
+        "name": "Shastho Batayon",
+        "number": "16263",
+        "purpose": "Government health line. General medical advice, not a crisis line.",
+        "source": "https://dashboard.dghs.gov.bd/"
+      },
+      {
+        "alwaysOpen": true,
+        "hours": "24 hours, every day",
+        "id": "emergency-999",
+        "kind": "emergency",
+        "name": "National Emergency Service",
+        "number": "999",
+        "purpose": "Police, fire and ambulance. Use this if someone is in immediate danger.",
+        "source": "https://999.gov.bd/"
+      },
+      {
+        "alwaysOpen": false,
+        "hours": "Every day, 3:00 PM to 3:00 AM",
+        "id": "kaan-pete-roi",
+        "kind": "crisis",
+        "name": "Kaan Pete Roi",
+        "number": "09612-119911",
+        "purpose": "Emotional support and suicide prevention, answered by trained volunteers.",
+        "source": "https://kaanpeteroi.org/helpline-service/"
+      }
+    ],
+    "riskPatterns": [
+      "\\bkill(ing)? myself\\b",
+      "\\bend(ing)? my life\\b",
+      "\\bwant(ed)? to die\\b",
+      "\\bbetter off dead\\b",
+      "\\bsuicid(e|al)\\b",
+      "\\b(cutting|hurting) myself\\b",
+      "\\bself[- ]harm\\b",
+      "\\bdon'?t want to (live|be here) (anymore|any more)\\b",
+      "\\btake my own life\\b",
+      "\\bno reason to (live|go on)\\b"
+    ],
+    "verifiedOn": "2026-09-01"
+  },
+  "events": {
+    "auth.session.revoked.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "expiresAt": {
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+              "type": "string"
+            },
+            "sessionId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "expiresAt"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "auth",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "auth.session.revoked.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    },
+    "auth.user.deleted.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "userId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "auth",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "auth.user.deleted.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    },
+    "diary.entry.saved.v1": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "aggregateVersion": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "day": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            },
+            "userId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "userId",
+            "day"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string"
+        },
+        "source": {
+          "const": "diary",
+          "type": "string"
+        },
+        "specversion": {
+          "const": "1.0",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "time": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        "traceparent": {
+          "type": "string"
+        },
+        "type": {
+          "const": "diary.entry.saved.v1",
+          "type": "string"
+        }
+      },
+      "required": [
+        "specversion",
+        "id",
+        "type",
+        "source",
+        "subject",
+        "time",
+        "aggregateVersion",
+        "data"
+      ],
+      "type": "object"
+    }
+  },
+  "policy": {
+    "consume": [
+      {
+        "durable": "diary-user-deleted",
+        "filter": "auth.user.deleted.v1",
+        "stream": "AUTH"
+      }
+    ],
+    "publish": [
+      "diary.>"
+    ],
+    "subscribe": [
+      "auth.session.revoked.v1"
+    ]
+  },
+  "roles": [
+    "user",
+    "facilitator",
+    "responder",
+    "admin"
+  ],
+  "streams": {
+    "AUTH": {
+      "maxAgeHours": 720,
+      "name": "AUTH",
+      "subjects": [
+        "auth.user.>",
+        "auth.session.>"
+      ]
+    },
+    "DIARY": {
+      "maxAgeHours": 720,
+      "name": "DIARY",
+      "subjects": [
+        "diary.>"
+      ]
+    }
+  }
+}

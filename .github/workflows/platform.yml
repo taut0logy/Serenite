@@ -54,6 +54,10 @@ jobs:
         run: |
           pnpm --filter @serenite/infra gen:nats
           git diff --exit-code infra/nats/nats.conf
+      - name: python contracts export is up to date
+        run: |
+          pnpm --filter @serenite/contracts export:py
+          git diff --exit-code src/packages/pykit/serenite_kit/contracts.json
       - name: openapi documents and client types are up to date
         run: |
           pnpm --filter @serenite/auth openapi

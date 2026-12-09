@@ -1,8 +1,7 @@
 from collections.abc import Callable
 from datetime import date, datetime
 
-from diary.application.ports import Analyzer, AnalyzerUnavailable, Locale, UsageStore
-from diary.application.take_budget import take_budget
+from diary.application.ports import Analyzer, AnalyzerUnavailable, DiaryError, Locale, UsageStore
 from diary.domain.record import Record
 
 
@@ -16,8 +15,10 @@ async def analyze_entry(
     locale: Locale,
     now: datetime,
 ) -> tuple[bool, Record | None]:
-    await take_budget(usage, user_id, now)
+    # Risk first: someone over the budget still sees the crisis panel.
     concern = detect_risk(text)
+    if not await usage.take(user_id, now):
+        raise DiaryError('diary.rate_limited', 429, concern=concern)
     try:
         return concern, await analyzer.entry(text, today, locale)
     except AnalyzerUnavailable:

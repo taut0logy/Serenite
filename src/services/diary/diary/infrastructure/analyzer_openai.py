@@ -32,9 +32,10 @@ class OpenAiAnalyzer:
                     response_format={'type': 'json_object'},
                     temperature=0.3,
                 )
-                return Record.model_validate_json(reply.choices[0].message.content or '')
-            except (ValidationError, IndexError):
-                continue
             except OpenAIError:
                 break
+            try:
+                return Record.model_validate_json(reply.choices[0].message.content or '')
+            except (ValidationError, IndexError, TypeError, AttributeError):
+                continue
         raise AnalyzerUnavailable from None

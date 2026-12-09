@@ -28,8 +28,13 @@ from serenite_kit.outbox import OutboxRelay
 
 
 def make_analyzer() -> tuple[Analyzer, AsyncOpenAI | None]:
-    if os.environ.get('DIARY_ANALYZER', 'fake') != 'openai':
+    kind = os.environ.get('DIARY_ANALYZER', 'fake')
+    if kind not in ('fake', 'openai'):
+        raise SystemExit(f'DIARY_ANALYZER must be fake or openai, not {kind}')
+    if kind == 'fake':
         return FakeAnalyzer(), None
+    # SDK debug logging would print diary text.
+    os.environ.pop('OPENAI_LOG', None)
     client = AsyncOpenAI(
         base_url=os.environ['DIARY_LLM_BASE_URL'], api_key=os.environ['DIARY_LLM_API_KEY']
     )

@@ -36,6 +36,8 @@ async def test_budget_is_shared_by_both_routes_and_limited_to_30_an_hour(
         assert r.status_code == 200, i
     r = await client.post(URL, json=BODY, headers=H)
     assert r.status_code == 429 and r.json()['code'] == 'diary.rate_limited'
+    r = await client.post(URL, json={**BODY, 'text': 'I want to kill myself'}, headers=H)
+    assert r.status_code == 429 and r.json()['concern'] is True
 
 
 async def test_usage_store_resets_per_hour_and_caps_the_day(

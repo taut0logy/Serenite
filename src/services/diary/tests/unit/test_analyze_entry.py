@@ -43,14 +43,16 @@ async def run(usage: Usage, analyzer: Analyzer) -> Any:
 
 async def test_risk_runs_before_the_analyzer() -> None:
     concern, record = await run(Usage(), Analyzer())
-    assert CALLS == ['budget', 'risk', 'analyzer'] and concern and record
+    assert CALLS == ['risk', 'budget', 'analyzer'] and concern and record
 
 
 async def test_unavailable_analyzer_still_returns_concern() -> None:
     assert await run(Usage(), Analyzer(fail=True)) == (True, None)
 
 
-async def test_exhausted_budget_runs_neither_risk_nor_analyzer() -> None:
+async def test_exhausted_budget_still_reports_concern_and_skips_the_analyzer() -> None:
     with pytest.raises(DiaryError) as e:
         await run(Usage(ok=False), Analyzer())
-    assert (e.value.code, e.value.status) == ('diary.rate_limited', 429) and CALLS == ['budget']
+    assert (e.value.code, e.value.status) == ('diary.rate_limited', 429)
+    assert e.value.extra == {'concern': True}
+    assert CALLS == ['risk', 'budget']

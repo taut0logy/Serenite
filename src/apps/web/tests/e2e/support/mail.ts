@@ -37,3 +37,20 @@ export const verifyLink = (email: string) =>
 
 export const resetLink = (email: string) =>
   mailedLink(email, /reset/i, /https?:\/\/[^\s"<>]*reset-password[^\s"<>]*/);
+
+export async function mailText(email: string, subject: RegExp): Promise<string> {
+  let text = '';
+  await expect
+    .poll(
+      async () => {
+        const match = (await messagesTo(email)).find((m) => subject.test(m.Subject));
+        if (!match) return '';
+        const res = await fetch(`${MAILPIT}/api/v1/message/${match.ID}`);
+        text = ((await res.json()) as { Text: string }).Text;
+        return text;
+      },
+      { message: `mail to ${email} matching ${String(subject)}`, timeout: 30_000 },
+    )
+    .not.toBe('');
+  return text;
+}

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { LEVEL2, ensureRules, openCompanion } from './support/companion';
 import { createUser, registerAndSignIn, signIn } from './support/flows';
+import { newAdmin } from './support/group-admin';
 import { VAULT_PATH, chooseMode, expectMode } from './support/vault';
 
 const PUBLIC_PATHS = [
@@ -64,4 +66,42 @@ test('diary editor and mood map: no horizontal scroll at 320 px in Bangla (layou
   await page.goto('/bn/diary/map');
   await expect(page.locator('[data-source="user"]').first()).toBeVisible();
   expect(await overflows(page), '/bn/diary/map').toBe(false);
+});
+
+test('companion, contacts, settings and risk phrases: no horizontal scroll at 320 px in Bangla (layout)', async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', 'the width is fixed, one project is enough');
+  await ensureRules(browser, baseURL);
+  await openCompanion(page, 'clayout');
+
+  await page.goto('/bn/companion');
+  await expect(page.locator('#companion-input')).toBeVisible();
+  expect(await overflows(page), '/bn/companion').toBe(false);
+  await page.locator('#companion-input').fill(`${LEVEL2} আমার মন খুব খারাপ ${'x'.repeat(60)}`);
+  await page.locator('#companion-input').press('Control+Enter');
+  await expect(page.locator('section[role=alert]')).toBeVisible();
+  await expect(page.locator('[role=log] p').nth(1)).toBeVisible();
+  expect(await overflows(page), '/bn/companion with the safety panel').toBe(false);
+
+  for (const path of [
+    '/bn/companion/notebook',
+    '/bn/companion/contacts',
+    '/bn/companion/settings',
+    '/bn/contact-invite/none',
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    expect(await overflows(page), path).toBe(false);
+  }
+
+  const admin = await newAdmin(browser, baseURL, '/bn/admin/risk-rules');
+  await expect(admin.page.locator('main button').first()).toBeVisible();
+  expect(await overflows(admin.page), '/bn/admin/risk-rules').toBe(false);
+  await admin.page.locator('main button').first().click();
+  await expect(admin.page.locator('#draft-title')).toBeVisible();
+  expect(await overflows(admin.page), '/bn/admin/risk-rules editor').toBe(false);
+  await admin.page.context().close();
 });

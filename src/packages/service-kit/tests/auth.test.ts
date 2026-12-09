@@ -12,6 +12,8 @@ import {
   createService,
   createServiceTokenVerifier,
   createUserTokenVerifier,
+  requireAdmin,
+  requireFresh,
   requireRole,
   requireService,
   requireUser,
@@ -36,6 +38,8 @@ beforeAll(async () => {
   userAuth(app.public, createUserTokenVerifier({ keys: localJwks }));
   app.public.get('/public', () => 'ok');
   app.public.get('/me', { preHandler: requireUser() }, () => 'ok');
+  app.public.get('/fresh', { preHandler: [requireUser(), requireFresh(600)] }, () => 'ok');
+  app.public.get('/console', { preHandler: requireAdmin() }, () => 'ok');
   app.public.get('/admin', { preHandler: [requireUser(), requireRole('admin')] }, () => 'ok');
 });
 
@@ -47,8 +51,9 @@ type MintOpts = {
   sub?: string;
   kid?: string;
 };
+const now = () => Math.floor(Date.now() / 1000);
 const mint = (claims = {}, opts: MintOpts = {}) =>
-  new SignJWT({ sid: 's1', roles: ['user'], ...claims })
+  new SignJWT({ sid: 's1', roles: ['user'], auth_time: now(), amr: ['pwd'], ...claims })
     .setProtectedHeader({ alg: 'EdDSA', kid: opts.kid ?? 'k1' })
     .setSubject(opts.sub ?? 'u1')
     .setIssuer(opts.iss ?? 'auth')
@@ -58,7 +63,13 @@ const mint = (claims = {}, opts: MintOpts = {}) =>
     .sign(privateKey);
 
 test('valid token yields the principal', async () => {
-  expect(await verify(await mint())).toEqual({ userId: 'u1', sessionId: 's1', roles: ['user'] });
+  expect(await verify(await mint())).toEqual({
+    userId: 'u1',
+    sessionId: 's1',
+    roles: ['user'],
+    authTime: expect.any(Number) as number,
+    amr: ['pwd'],
+  });
 });
 
 test('expired, wrong audience, unknown role', async () => {
@@ -100,6 +111,8 @@ test.each<[string, () => Promise<string>]>([
   ['missing sid', () => mint({ sid: undefined })],
   ['empty sub', () => mint({}, { sub: '' })],
   ['empty roles', () => mint({ roles: [] })],
+  ['missing auth_time', () => mint({ auth_time: undefined })],
+  ['missing amr', () => mint({ amr: undefined })],
   ['unknown kid', () => mint({}, { kid: 'k2' })],
 ])('%s -> 401 auth.invalid_token', async (_, token) => {
   await expect(verify(await token())).rejects.toMatchObject({
@@ -205,4 +218,25 @@ test('service tokens: audience and trusted issuer', async () => {
   await expect(forMatcher(t)).rejects.toMatchObject({ code: 'auth.invalid_token' });
   const untrusted = createServiceTokenVerifier({ audience: 'profile', trusted: {} });
   await expect(untrusted(t)).rejects.toMatchObject({ code: 'auth.invalid_token' });
+});
+
+const get = async (url: string, claims = {}) => {
+  const headers = { authorization: `Bearer ${await mint(claims)}` };
+  const res = await app.public.inject({ url, headers });
+  return res.statusCode === 200 ? 'ok' : res.json<unknown>();
+};
+
+test('requireFresh: 599 s old passes, 601 s old needs reauth', async () => {
+  expect(await get('/fresh', { auth_time: now() - 599 })).toBe('ok');
+  expect(await get('/fresh', { auth_time: now() - 601 })).toMatchObject({
+    status: 403,
+    code: 'auth.reauth_required',
+  });
+});
+
+test('requireAdmin needs the admin role and an otp proof', async () => {
+  const admin = { roles: ['user', 'admin'] };
+  expect(await get('/console', { ...admin, amr: ['pwd', 'otp'] })).toBe('ok');
+  expect(await get('/console', admin)).toMatchObject({ code: 'auth.two_factor_required' });
+  expect(await get('/console', { amr: ['pwd', 'otp'] })).toMatchObject({ code: 'auth.forbidden' });
 });

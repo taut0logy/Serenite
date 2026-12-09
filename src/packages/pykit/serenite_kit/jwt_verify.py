@@ -16,6 +16,8 @@ class UserPrincipal:
     user_id: str
     session_id: str
     roles: tuple[str, ...]
+    auth_time: int
+    amr: tuple[str, ...]
 
 
 def _invalid() -> AppError:
@@ -71,6 +73,7 @@ class UserTokenVerifier:
         if time.time() - iat - self._tol > MAX_TOKEN_AGE_S:
             raise AppError('auth.token_expired', 401)
         sub, sid, roles = claims.get('sub'), claims.get('sid'), claims.get('roles')
+        auth_time, amr = claims.get('auth_time'), claims.get('amr')
         if (
             not isinstance(sub, str)
             or not isinstance(sid, str)
@@ -79,8 +82,14 @@ class UserTokenVerifier:
             or not isinstance(roles, list)
             or not roles
             or not all(isinstance(r, str) and r in ROLES for r in roles)
+            or not isinstance(auth_time, int)
+            or isinstance(auth_time, bool)
+            or not isinstance(amr, list)
+            or not all(isinstance(m, str) for m in amr)
         ):
             raise _invalid()
         if self._denylist is not None and self._denylist.has(sid):
             raise AppError('auth.session_revoked', 401)
-        return UserPrincipal(user_id=sub, session_id=sid, roles=tuple(roles))
+        return UserPrincipal(
+            user_id=sub, session_id=sid, roles=tuple(roles), auth_time=auth_time, amr=tuple(amr)
+        )

@@ -17,6 +17,7 @@ import {
 import type { Clock } from '../application/ports.js';
 import { isValidProfile } from '../domain/account.js';
 import { isRoleList, parseRoles } from '../domain/roles.js';
+import { adminTwoFactor } from './admin-two-factor.js';
 import { transactionalOutbox } from './outbox-publisher.js';
 import { socialTwoFactor } from './social-two-factor.js';
 import type { Db } from './prisma.js';
@@ -39,6 +40,12 @@ export interface AuthConfig {
   webOrigin: string;
   socialProviders: SocialProviders;
 }
+
+const TWO_FACTOR_PATHS = new Set([
+  '/two-factor/verify-totp',
+  '/two-factor/verify-backup-code',
+  '/two-factor/verify-otp',
+]);
 
 const DISABLED_ADMIN = [
   'create-user',
@@ -73,6 +80,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
     trustedOrigins: [config.webOrigin],
     database: prismaAdapter(db, { provider: 'postgresql', transaction: true }),
     disabledPaths: [...DISABLED_ADMIN, '/delete-user/callback'],
+    session: { additionalFields: { mfa: { type: 'boolean', defaultValue: false, input: false } } },
     user: {
       additionalFields: { dateOfBirth: { type: 'date', required: false } },
       deleteUser: { enabled: true },
@@ -162,10 +170,20 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
         delete: { before: (user) => userDeleted(events, clock, user.id) },
       },
       session: {
+        create: {
+          before: (session, ctx) =>
+            Promise.resolve({
+              data: {
+                ...session,
+                mfa: session['mfa'] === true || TWO_FACTOR_PATHS.has(ctx?.path ?? ''),
+              },
+            }),
+        },
         delete: { before: (session) => sessionRevoked(events, clock, session.id) },
       },
     },
     plugins: [
+      adminTwoFactor(),
       twoFactor({
         issuer: 'Serenite',
         trustDeviceMaxAge: 30 * 24 * 60 * 60,
@@ -179,14 +197,22 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           issuer: 'auth',
           audience: 'serenite-api',
           expirationTime: '10m',
-          definePayload: ({ user, session }) => {
+          definePayload: async ({ user, session }) => {
             if (!user.emailVerified) {
               throw APIError.from('FORBIDDEN', {
                 code: 'EMAIL_NOT_VERIFIED',
                 message: 'Email not verified',
               });
             }
-            return { sid: session.id, roles: parseRoles(user['role'] as string) };
+            const credential = await deps.db.account.count({
+              where: { userId: user.id, providerId: 'credential' },
+            });
+            return {
+              sid: session.id,
+              roles: parseRoles(user['role'] as string),
+              auth_time: Math.floor(new Date(session.createdAt).getTime() / 1000),
+              amr: [credential ? 'pwd' : 'fed', ...(session['mfa'] ? ['otp'] : [])],
+            };
           },
         },
         disableSettingJwtHeader: true,

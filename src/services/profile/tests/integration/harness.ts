@@ -164,7 +164,12 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
   const internalBase = `http://127.0.0.1:${port(app.internal)}`;
 
   const userToken = (userId: string): Promise<string> =>
-    new SignJWT({ sid: `s-${userId}`, roles: ['user'] })
+    new SignJWT({
+      sid: `s-${userId}`,
+      roles: ['user'],
+      auth_time: Math.floor(Date.now() / 1000),
+      amr: ['pwd'],
+    })
       .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
       .setSubject(userId)
       .setIssuer('auth')

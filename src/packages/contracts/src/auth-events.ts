@@ -35,6 +35,10 @@ export const UserRolesChanged = userEvent(
 
 export const UserDeleted = userEvent('deleted', z.object({ userId: z.string().min(1) }));
 
+export const UserSuspended = userEvent('suspended', z.strictObject({ userId: z.string().min(1) }));
+
+export const UserRestored = userEvent('restored', z.strictObject({ userId: z.string().min(1) }));
+
 export const EmailRequested = defineEvent({
   service: 'auth',
   aggregate: 'email',

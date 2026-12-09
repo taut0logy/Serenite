@@ -1,3 +1,10 @@
+import {
+  AnalyticsAdminAction,
+  AssistantAdminAction,
+  GroupsAdminAction,
+  NotifyAdminAction,
+  ProfileAdminAction,
+} from './admin-events.js';
 import { RiskFlagged } from './assistant-events.js';
 import { DiaryEntrySaved } from './diary-events.js';
 import {
@@ -6,7 +13,9 @@ import {
   UserCreated,
   UserDeleted,
   UserRegistered,
+  UserRestored,
   UserRolesChanged,
+  UserSuspended,
   UserUpdated,
 } from './auth-events.js';
 import {
@@ -68,7 +77,24 @@ const own = (service: ServiceName): ServicePolicy => ({
 });
 
 export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
-  auth: own('auth'),
+  auth: {
+    ...own('auth'),
+    consume: [
+      { stream: 'PROFILE', filter: ProfileAdminAction.type, durable: 'auth-profile-admin-action' },
+      { stream: 'GROUPS', filter: GroupsAdminAction.type, durable: 'auth-groups-admin-action' },
+      { stream: 'NOTIFY', filter: NotifyAdminAction.type, durable: 'auth-notify-admin-action' },
+      {
+        stream: 'ANALYTICS',
+        filter: AnalyticsAdminAction.type,
+        durable: 'auth-analytics-admin-action',
+      },
+      {
+        stream: 'ASSISTANT',
+        filter: AssistantAdminAction.type,
+        durable: 'auth-assistant-admin-action',
+      },
+    ],
+  },
   profile: {
     ...own('profile'),
     consume: [{ stream: 'AUTH', filter: UserDeleted.type, durable: 'profile-user-deleted' }],
@@ -199,6 +225,8 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'AUTH', filter: UserUpdated.type, durable: 'notify-user-updated' },
       { stream: 'AUTH', filter: UserRolesChanged.type, durable: 'notify-roles-changed' },
       { stream: 'AUTH', filter: UserDeleted.type, durable: 'notify-user-deleted' },
+      { stream: 'AUTH', filter: UserSuspended.type, durable: 'notify-user-suspended' },
+      { stream: 'AUTH', filter: UserRestored.type, durable: 'notify-user-restored' },
       { stream: 'GROUPS', filter: MembershipJoined.type, durable: 'notify-member-joined' },
       { stream: 'GROUPS', filter: MembershipLeft.type, durable: 'notify-member-left' },
       { stream: 'GROUPS', filter: GroupChanged.type, durable: 'notify-group-changed' },

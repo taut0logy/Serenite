@@ -18,7 +18,12 @@ let calls = 0;
 let failNext = false;
 
 const token = (sub: string) =>
-  new SignJWT({ sid: 's1', roles: ['user'] })
+  new SignJWT({
+    sid: 's1',
+    roles: ['user'],
+    auth_time: Math.floor(Date.now() / 1000),
+    amr: ['pwd'],
+  })
     .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
     .setSubject(sub)
     .setIssuer('auth')

@@ -30,6 +30,8 @@ def token(sid: str = 's1') -> str:
         'sub': 'u1',
         'sid': sid,
         'roles': ['user'],
+        'auth_time': now,
+        'amr': ['pwd'],
         'iss': 'auth',
         'aud': 'serenite-api',
         'iat': now,

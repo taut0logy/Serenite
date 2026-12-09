@@ -6,9 +6,10 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from serenite_kit.app import require_admin, require_fresh
 from serenite_kit.denylist import SessionDenylist
 from serenite_kit.jwks import UnknownKeyError
-from serenite_kit.jwt_verify import UserTokenVerifier
+from serenite_kit.jwt_verify import UserPrincipal, UserTokenVerifier
 from serenite_kit.problems import AppError
 
 PRIVATE = Ed25519PrivateKey.generate()
@@ -32,6 +33,8 @@ def claims(**over: Any) -> dict[str, Any]:
         'sub': 'u1',
         'sid': 's1',
         'roles': ['user'],
+        'auth_time': now,
+        'amr': ['pwd'],
         'iss': 'auth',
         'aud': 'serenite-api',
         'iat': now,
@@ -54,7 +57,7 @@ async def fails(token: str, code: str, status: int = 401, **kw: Any) -> None:
 
 async def test_valid_token() -> None:
     p = await UserTokenVerifier(Keys()).verify(sign(claims(roles=['user', 'admin'])))
-    assert (p.user_id, p.session_id, p.roles) == ('u1', 's1', ('user', 'admin'))
+    assert (p.user_id, p.session_id, p.roles, p.amr) == ('u1', 's1', ('user', 'admin'), ('pwd',))
 
 
 async def test_hs256_with_same_kid_is_rejected() -> None:
@@ -72,7 +75,17 @@ async def test_unknown_kid_and_missing_kid_are_the_tokens_fault() -> None:
     await fails(sign(claims(), kid=None), 'auth.invalid_token')
 
 
-@pytest.mark.parametrize('over', [{'iss': 'evil'}, {'aud': 'other'}, {'sid': None}, {'sub': ''}])
+@pytest.mark.parametrize(
+    'over',
+    [
+        {'iss': 'evil'},
+        {'aud': 'other'},
+        {'sid': None},
+        {'sub': ''},
+        {'auth_time': None},
+        {'amr': None},
+    ],
+)
 async def test_bad_claims(over: dict[str, Any]) -> None:
     await fails(sign(claims(**over)), 'auth.invalid_token')
 
@@ -105,3 +118,50 @@ async def test_denylisted_session() -> None:
 async def test_jwks_failure_is_503() -> None:
     keys = Keys(httpx.ConnectError('down'))
     await fails(sign(claims()), 'auth.unavailable', 503, keys=keys)
+
+
+class Verified:
+    def __init__(self, principal: UserPrincipal) -> None:
+        self.principal = principal
+
+    async def __call__(self, request: Any) -> UserPrincipal:
+        return self.principal
+
+
+def principal(**over: Any) -> UserPrincipal:
+    base: dict[str, Any] = {
+        'user_id': 'u1',
+        'session_id': 's1',
+        'roles': ('user',),
+        'auth_time': int(time.time()),
+        'amr': ('pwd',),
+    }
+    return UserPrincipal(**{**base, **over})
+
+
+async def test_require_fresh() -> None:
+    now = int(time.time())
+    guard = require_fresh(Verified(principal(auth_time=now - 599)))
+    assert (await guard(None)).user_id == 'u1'  # type: ignore[arg-type]
+    stale = require_fresh(Verified(principal(auth_time=now - 601)))
+    with pytest.raises(AppError) as e:
+        await stale(None)  # type: ignore[arg-type]
+    assert (e.value.code, e.value.status) == ('auth.reauth_required', 403)
+
+
+@pytest.mark.parametrize(
+    ('over', 'code'),
+    [
+        ({'roles': ('user', 'admin')}, 'auth.two_factor_required'),
+        ({'amr': ('pwd', 'otp')}, 'auth.forbidden'),
+    ],
+)
+async def test_require_admin_rejects(over: dict[str, Any], code: str) -> None:
+    with pytest.raises(AppError) as e:
+        await require_admin(Verified(principal(**over)))(None)  # type: ignore[arg-type]
+    assert (e.value.code, e.value.status) == (code, 403)
+
+
+async def test_require_admin_accepts_admin_with_otp() -> None:
+    p = principal(roles=('admin',), amr=('pwd', 'otp'))
+    assert await require_admin(Verified(p))(None) is p  # type: ignore[arg-type]

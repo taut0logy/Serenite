@@ -50,6 +50,8 @@ def token(user: str, role: str = 'user') -> dict[str, str]:
         'sub': user,
         'sid': f's-{user}',
         'roles': [role],
+        'auth_time': now,
+        'amr': ['pwd'],
         'iss': 'auth',
         'aud': 'serenite-api',
         'iat': now,

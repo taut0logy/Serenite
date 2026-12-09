@@ -1,3 +1,4 @@
+export * from './admin-events.js';
 export * from './analytics-events.js';
 export * from './auth-events.js';
 export * from './assistant-events.js';

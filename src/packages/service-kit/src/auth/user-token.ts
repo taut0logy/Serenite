@@ -8,6 +8,8 @@ export interface UserPrincipal {
   userId: string;
   sessionId: string;
   roles: Role[];
+  authTime: number;
+  amr: string[];
 }
 
 export interface UserTokenOptions {
@@ -28,17 +30,21 @@ export function createUserTokenVerifier(opts: UserTokenOptions) {
     maxTokenAge: '10m',
   };
   return async (token: string): Promise<UserPrincipal> => {
-    const { sub, sid, roles } = await verifyJwt(token, check);
+    const { sub, sid, roles, auth_time: authTime, amr } = await verifyJwt(token, check);
     if (
       !isId(sub) ||
       !isId(sid) ||
       !Array.isArray(roles) ||
       !roles.length ||
-      !roles.every(isRole)
+      !roles.every(isRole) ||
+      typeof authTime !== 'number' ||
+      !Number.isFinite(authTime) ||
+      !Array.isArray(amr) ||
+      !amr.every((m) => typeof m === 'string')
     ) {
       throw invalidToken();
     }
     if (opts.denylist?.has(sid)) throw new AppError('auth.session_revoked', 401);
-    return { userId: sub, sessionId: sid, roles };
+    return { userId: sub, sessionId: sid, roles, authTime, amr };
   };
 }

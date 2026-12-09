@@ -384,7 +384,12 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const remove = (userId: string, version = 1) => publish(UserDeleted, userId, version, { userId });
 
   const token = (userId: string, roles: string[]): Promise<string> =>
-    new SignJWT({ sid: `s-${userId}`, roles })
+    new SignJWT({
+      sid: `s-${userId}`,
+      roles,
+      auth_time: Math.floor(Date.now() / 1000),
+      amr: ['pwd'],
+    })
       .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
       .setSubject(userId)
       .setIssuer('auth')

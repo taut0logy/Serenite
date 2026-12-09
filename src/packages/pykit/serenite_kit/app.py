@@ -59,6 +59,32 @@ def require_user(
     return dependency
 
 
+def require_admin(
+    user: Callable[[Request], Awaitable[UserPrincipal]],
+) -> Callable[[Request], Awaitable[UserPrincipal]]:
+    async def dependency(request: Request) -> UserPrincipal:
+        principal = await user(request)
+        if 'admin' not in principal.roles:
+            raise AppError('auth.forbidden', 403)
+        if 'otp' not in principal.amr:
+            raise AppError('auth.two_factor_required', 403)
+        return principal
+
+    return dependency
+
+
+def require_fresh(
+    user: Callable[[Request], Awaitable[UserPrincipal]], max_age: int = 600
+) -> Callable[[Request], Awaitable[UserPrincipal]]:
+    async def dependency(request: Request) -> UserPrincipal:
+        principal = await user(request)
+        if time.time() - principal.auth_time > max_age:
+            raise AppError('auth.reauth_required', 403)
+        return principal
+
+    return dependency
+
+
 def install_health(internal: FastAPI, ready: Callable[[], Awaitable[bool]]) -> None:
     @internal.get('/healthz')
     async def healthz() -> dict[str, str]:

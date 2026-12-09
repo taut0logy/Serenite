@@ -1,6 +1,11 @@
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { JWK } from 'jose';
-import type { Role, ServiceName } from '@serenite/contracts';
+import {
+  REAUTH_REQUIRED,
+  TWO_FACTOR_REQUIRED,
+  type Role,
+  type ServiceName,
+} from '@serenite/contracts';
 import { AppError } from '../errors.js';
 import type { createServiceTokenVerifier } from './service-token.js';
 import type { UserPrincipal } from './user-token.js';
@@ -46,6 +51,23 @@ export const requireRole =
       req.user.roles.some((r) => roles.includes(r))
         ? undefined
         : new AppError('auth.forbidden', 403),
+    );
+  };
+
+export const requireAdmin = (): preHandlerHookHandler => (req, _reply, done) => {
+  if (!req.user) return done(unauthenticated(req));
+  if (!req.user.roles.includes('admin')) return done(new AppError('auth.forbidden', 403));
+  done(req.user.amr.includes('otp') ? undefined : new AppError(TWO_FACTOR_REQUIRED, 403));
+};
+
+export const requireFresh =
+  (maxAgeSeconds = 600): preHandlerHookHandler =>
+  (req, _reply, done) => {
+    if (!req.user) return done(unauthenticated(req));
+    done(
+      Date.now() / 1000 - req.user.authTime <= maxAgeSeconds
+        ? undefined
+        : new AppError(REAUTH_REQUIRED, 403),
     );
   };
 

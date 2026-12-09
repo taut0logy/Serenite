@@ -97,7 +97,12 @@ export async function startRealtime(opts: { limits?: RtDeps['limits']; maxSocket
   const url = `ws://127.0.0.1:${(app.public.server.address() as AddressInfo).port}/v1/rt`;
 
   const token = (userId: string, o: { sid?: string; expiresInSec?: number } = {}) =>
-    new SignJWT({ sid: o.sid ?? `s-${userId}`, roles: ['user'] })
+    new SignJWT({
+      sid: o.sid ?? `s-${userId}`,
+      roles: ['user'],
+      auth_time: Math.floor(Date.now() / 1000),
+      amr: ['pwd'],
+    })
       .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
       .setSubject(userId)
       .setIssuer('auth')

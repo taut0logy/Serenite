@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const ROLES = ['user', 'facilitator', 'responder', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
+export const TWO_FACTOR_REQUIRED = 'auth.two_factor_required';
+export const REAUTH_REQUIRED = 'auth.reauth_required';
+
 export const problemSchema = z.object({
   type: z.string(),
   title: z.string(),

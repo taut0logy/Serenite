@@ -5,7 +5,7 @@ requires-python = ">=3.13"
 dependencies = []
 
 [tool.uv.workspace]
-members = ["src/packages/pykit"]
+members = ["src/packages/pykit", "src/services/diary"]
 
 [tool.uv.sources]
 serenite-kit = { workspace = true }

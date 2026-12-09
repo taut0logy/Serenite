@@ -30,7 +30,7 @@ test('facilitator sees dated bands only, and the view is audited once', async ()
   expect(body).toHaveLength(2);
   for (const row of body)
     expect(Object.keys(row).sort()).toEqual(['band', 'completedAt', 'instrument']);
-  expect(body[0]).toMatchObject({ band: 'MODERATE' });
+  expect(body[0]).toMatchObject({ band: 'MODERATE', instrument: 'phq9-gad7' });
   const events = await audits(fac);
   expect(events).toHaveLength(1);
   expect(events[0]!.data).toMatchObject({
@@ -42,11 +42,11 @@ test('facilitator sees dated bands only, and the view is audited once', async ()
   });
 });
 
-test('another group facilitator and an unrelated admin get 404 with no audit', async () => {
+test('another group facilitator gets 404 and an admin without the facilitator role 403, no audit', async () => {
   const [other, admin, member] = [id('fac'), id('adm'), id('mem')];
   await h.submit(member, validBody());
   expect((await get(other, ['facilitator'], member)).status).toBe(404);
-  expect((await get(admin, ['admin'], member)).status).toBe(404);
+  expect((await get(admin, ['admin'], member)).status).toBe(403);
   expect(await audits(other)).toHaveLength(0);
   expect(await audits(admin)).toHaveLength(0);
 });

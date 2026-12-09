@@ -14,7 +14,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Deprecated, ignored. */
                     limit?: number;
+                    /** @description Deprecated, ignored. */
                     cursor?: string;
                 };
                 header?: never;
@@ -372,7 +374,8 @@ export interface paths {
                         "application/json": {
                             /** Format: date-time */
                             completedAt: string;
-                            instrument: string;
+                            /** @enum {string} */
+                            instrument: "phq9-gad7";
                             /** @enum {string} */
                             band: "MINIMAL" | "MILD" | "MODERATE" | "SEVERE";
                         }[];

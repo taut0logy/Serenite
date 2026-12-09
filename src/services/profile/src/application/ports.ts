@@ -60,7 +60,7 @@ export interface AssessmentRow {
 
 export interface BandRow {
   completedAt: Date;
-  instrument: string;
+  instrument: 'phq9-gad7';
   band: Band;
 }
 

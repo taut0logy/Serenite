@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { createLogger } from '@serenite/service-kit';
 import { generateKeyPair } from 'jose';
 import { createFacilitatesClient } from '../../src/infrastructure/groups-facilitates-client.js';
 import { GroupsUnavailableError } from '../../src/application/ports.js';
@@ -22,6 +23,7 @@ beforeAll(async () => {
     baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     privateKey,
     kid: 'k',
+    log: createLogger({ service: 'profile', level: 'silent' }),
   });
 });
 afterAll(() => new Promise<void>((ok) => server.close(() => ok())));

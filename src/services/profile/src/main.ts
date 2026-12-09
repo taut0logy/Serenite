@@ -79,6 +79,7 @@ registerHttp(app.public, {
         baseUrl: requiredEnv(process.env, 'GROUPS_INTERNAL_URL'),
         privateKey: signing.privateKey,
         kid: signing.kid,
+        log,
       }),
       audit: createAdminAuditSink(db),
     },

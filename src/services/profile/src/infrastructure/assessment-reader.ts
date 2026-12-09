@@ -36,11 +36,11 @@ export const createAssessmentReader = (db: Db): AssessmentReader => ({
     const rows = await db.assessment.findMany({
       where: { userId },
       orderBy: { seq: 'desc' },
-      select: { completedAt: true, parameterSetId: true, overallSeverity: true },
+      select: { completedAt: true, overallSeverity: true },
     });
     return rows.map((r) => ({
       completedAt: r.completedAt,
-      instrument: r.parameterSetId,
+      instrument: 'phq9-gad7',
       band: r.overallSeverity,
     }));
   },

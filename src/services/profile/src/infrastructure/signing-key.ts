@@ -2,7 +2,7 @@ import { createPublicKey } from 'node:crypto';
 import { calculateJwkThumbprint, exportJWK, importPKCS8, type CryptoKey, type JWK } from 'jose';
 
 // Same key as .env.example; production refuses it.
-export const DEV_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIPYj+wJLMGt8988dGrubZkkc08Tuw2sYvaZC+MM1LnuS';
+export const DEV_SIGNING_KEY = 'MC4CAQAwBQYDK2VwBCIEIDrzQvsfBlp4p59TO0i1I+6flc6mjRSgGQ6Lku5rXwAK';
 
 export async function loadSigningKey(
   env: NodeJS.ProcessEnv,

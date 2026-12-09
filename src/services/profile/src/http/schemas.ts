@@ -38,11 +38,12 @@ export const submitResponse = z.object({
 });
 
 export const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+  limit: z.coerce.number().int().min(1).max(50).default(20).describe('Deprecated, ignored.'),
   cursor: z
     .string()
     .regex(/^[A-Za-z0-9_-]{1,16}$/)
-    .optional(),
+    .optional()
+    .describe('Deprecated, ignored.'),
 });
 
 export const assessmentView = z.object({
@@ -63,7 +64,11 @@ export const listResponse = z.object({
 });
 
 export const memberBandsResponse = z.array(
-  z.strictObject({ completedAt: z.iso.datetime(), instrument: z.string(), band: bandSchema }),
+  z.strictObject({
+    completedAt: z.iso.datetime(),
+    instrument: z.literal('phq9-gad7'),
+    band: bandSchema,
+  }),
 );
 
 export const comparisonResponse = z.object({

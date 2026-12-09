@@ -24,7 +24,7 @@ export class NotFacilitatedError extends Error {
 
 export async function facilitatorHistory(
   deps: FacilitatorHistoryDeps,
-  actor: { userId: string; roles: readonly string[] },
+  actor: { userId: string },
   memberId: string,
   requestId: string,
 ): Promise<BandRow[]> {
@@ -35,7 +35,7 @@ export async function facilitatorHistory(
   await deps.audit.record(
     pending(ProfileAdminAction, {
       actorId: actor.userId,
-      actorRole: actor.roles.includes('admin') ? 'admin' : 'facilitator',
+      actorRole: 'facilitator',
       action: 'assessment.history.viewed',
       targetType: 'user',
       targetId: memberId,

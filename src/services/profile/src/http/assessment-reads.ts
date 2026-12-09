@@ -71,7 +71,7 @@ export function registerAssessmentReads(app: ZodApp, deps: ReadDeps): void {
     done();
   });
   void app.register((r: ZodApp, _opts, done) => {
-    r.addHook('preHandler', requireRole('facilitator', 'admin'));
+    r.addHook('preHandler', requireRole('facilitator'));
     r.get(
       '/v1/profile/members/:userId/assessments',
       {

@@ -9,14 +9,9 @@ export async function assignResponder(
   threadId: string,
   responderId: string,
 ): Promise<void> {
-  const held = await deps.support.get(threadId);
-  if (held?.status === 'claimed' && held.claimedBy !== responderId) {
-    await deps.support.release(threadId, ctx.actorId, true, deps.clock(), (r) => [
-      supportOpened(r),
-    ]);
-  }
   const now = deps.clock();
-  await deps.support.assign(threadId, responderId, now, (t) => [
+  await deps.support.assign(threadId, responderId, now, (t, released) => [
+    ...(released ? [supportOpened(t)] : []),
     pending(SupportClaimed, {
       threadId: t.id,
       memberId: t.memberId,

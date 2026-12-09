@@ -200,6 +200,8 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       if (!dir?.roles.some((r) => r === 'responder' || r === 'admin')) {
         throw new GroupError('support.not_a_responder');
       }
+      await tx.$queryRawUnsafe('select 1 from support_thread where id = $1::uuid for update', id);
+      const before = await tx.supportThread.findUnique({ where: { id } });
       const [thread] = await tx.supportThread.updateManyAndReturn({
         where: { id, status: { in: ['open', 'claimed'] }, NOT: { memberId: responderId } },
         data: { status: 'claimed', claimedBy: responderId, claimedAt: now },
@@ -211,7 +213,8 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
           cur.memberId === responderId ? 'support.own_thread' : 'support.closed',
         );
       }
-      await emit(tx, thread.memberId, now, events(thread));
+      const released = before?.status === 'claimed' && before.claimedBy !== responderId;
+      await emit(tx, thread.memberId, now, events(thread, released));
       return thread;
     }),
   health: async (limit) => ({

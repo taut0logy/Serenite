@@ -154,3 +154,20 @@ test('a close that reopens on a late escalation is audited as support.reopened',
     'support.reopened',
   ]);
 });
+
+test('a refused assignment leaves the previous holder in place', async () => {
+  const [m, r, plain] = [user(), await responder(), user()];
+  await addUser(h, plain, 'Plain User');
+  await h.escalate(m);
+  const id = await threadOf(m);
+  expect((await staff(r, 'POST', `/${id}/claim`)).status).toBe(200);
+  const before = (await h.events(m)).length;
+  const res = await h.admin$('POST', adminPath(`/${id}/assign`), {
+    responderId: plain,
+    reason: 'x',
+  });
+  expect([res.status, await code(res)]).toEqual([422, 'support.not_a_responder']);
+  const row = await h.db.supportThread.findUniqueOrThrow({ where: { id } });
+  expect([row.status, row.claimedBy]).toEqual(['claimed', r]);
+  expect((await h.events(m)).length).toBe(before);
+});

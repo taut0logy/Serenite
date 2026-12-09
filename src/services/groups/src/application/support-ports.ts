@@ -72,7 +72,13 @@ export interface SupportStore {
     events: ThreadEvents,
   ): Promise<SupportThread>;
   // Closed threads cannot be assigned; the responder must hold a staff role.
-  assign(id: string, responderId: string, now: Date, events: ThreadEvents): Promise<SupportThread>;
+  // `released` is true when another responder held the thread, so it is handed over in one step.
+  assign(
+    id: string,
+    responderId: string,
+    now: Date,
+    events: (thread: SupportThread, released: boolean) => PendingEvent[],
+  ): Promise<SupportThread>;
   health(limit: number): Promise<{ threads: SupportThread[]; unassigned: number }>;
   releaseHeldBy(userId: string, now: Date, events: ThreadEvents): Promise<void>;
   // The stamp rises per thread so a (createdAt, id) cursor never skips a message.

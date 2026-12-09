@@ -70,7 +70,7 @@ def make_providers() -> tuple[Classifier, ChatModel, list[Closer]]:
     return classifier, chat, [close_classifier, close_chat]
 
 
-SONIOX_VOICES = CompanionVoices('Shane', 'Iris')
+SONIOX_VOICES = CompanionVoices('Faisal', 'Layla')
 
 
 def soniox_voices(env: Mapping[str, str]) -> CompanionVoices:

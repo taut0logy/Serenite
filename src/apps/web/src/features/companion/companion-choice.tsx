@@ -39,7 +39,7 @@ export function CompanionChoice({
               <Avatar voice={id} expression="warm" label="" />
             </div>
             <span className="grid min-w-0 gap-1">
-              <span className="font-medium break-words">{t(`names.${id}`)}</span>
+              <span className="font-medium break-words">{t(`persona.voiceNames.${id}`)}</span>
               <span className="text-sm break-words text-muted-foreground">
                 {t(`persona.voices.${id}`)}
               </span>

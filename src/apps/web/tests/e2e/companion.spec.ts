@@ -27,9 +27,9 @@ test('C1-C12 companion: persona, chat, face, voice, notebook, delete everything'
   });
   await openCompanion(page, 'cmp');
 
-  const face = page.getByRole('img', { name: "Layla's face" });
+  const face = page.getByRole('img', { name: "Serenite's face" });
   await expect(face).toHaveAttribute('data-expression', 'neutral');
-  await say(page, 'Hello Layla', 1);
+  await say(page, 'Hello Serenite', 1);
   await expect(face).toHaveAttribute('data-expression', 'listening');
 
   await page.getByRole('button', { name: 'Talk by voice' }).click();
@@ -82,7 +82,7 @@ test('C5-C11 safety: level 2 countdown, Not now, contact invite, level 3 alert',
 }, info) => {
   skipSmall(info.project.name);
   await ensureRules(browser, baseURL);
-  await openCompanion(page, 'cms', 'Faisal');
+  await openCompanion(page, 'cms', 'Male');
 
   await page.goto('/companion/contacts');
   const contact = newEmail(`friend-${randomUUID().slice(0, 4)}`);

@@ -16,7 +16,6 @@ import { isExpired } from './use-assistant-problem';
 export function CompanionSection() {
   const t = useTranslations('companionSettings.companion');
   const p = useTranslations('assistantProblems');
-  const names = useTranslations('companion.names');
   const [persona, setPersona] = useState<Persona | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [expired, setExpired] = useState(false);
@@ -40,10 +39,9 @@ export function CompanionSection() {
     if (!persona) return;
     setSaving(true);
     setExpired(false);
-    const swap = persona.name === names(persona.voice) ? names(voice) : persona.name;
     try {
-      await companionApi.putPersona({ ...persona, voice, name: swap });
-      setPersona({ ...persona, voice, name: swap });
+      await companionApi.putPersona({ ...persona, voice });
+      setPersona({ ...persona, voice });
       toast.success(t('saved'));
     } catch (cause) {
       if (isExpired(cause)) setExpired(true);

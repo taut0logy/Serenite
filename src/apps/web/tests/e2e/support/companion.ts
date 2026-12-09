@@ -45,7 +45,7 @@ export async function ensureRules(browser: Browser, baseURL: string | undefined)
   signed = true;
 }
 
-export async function openCompanion(page: Page, tag: string, voice: 'Faisal' | 'Layla' = 'Layla') {
+export async function openCompanion(page: Page, tag: string, voice: 'Male' | 'Female' = 'Female') {
   const email = await registerAndSignIn(page, tag);
   await page.goto(VAULT_PATH);
   await chooseMode(page, 'Keep it simple');

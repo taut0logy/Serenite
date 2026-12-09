@@ -6,6 +6,7 @@ from typing import Any
 
 from websockets.asyncio.server import ServerConnection, serve
 
+from assistant.application.voice_session import CompanionVoices
 from assistant.infrastructure.stt_soniox import SonioxSttSession
 from assistant.infrastructure.tts_soniox import SonioxTtsSession
 
@@ -68,9 +69,16 @@ async def test_tts_session_streams_audio_until_terminated_and_cancels() -> None:
         await ws.send(json.dumps({'terminated': True, 'stream_id': config['stream_id']}))
 
     async with server(handler) as url:
-        session = SonioxTtsSession('k', 'tts-rt-v2', 'Iris', 'bn', url)
+        session = SonioxTtsSession('k', 'tts-rt-v2', 'Layla', 'bn', url)
         await session.say('hello', True)
         assert [c async for c in session.audio()] == [b'pcm']
     assert seen[0]['audio_format'] == 'pcm_s16le' and seen[0]['sample_rate'] == 24000
-    assert (seen[0]['voice'], seen[0]['language']) == ('Iris', 'bn')
+    assert (seen[0]['voice'], seen[0]['language']) == ('Layla', 'bn')
     assert seen[1] == {'text': 'hello', 'text_end': True, 'stream_id': seen[0]['stream_id']}
+
+
+def test_soniox_voice_defaults_and_env_override() -> None:
+    from assistant.main import soniox_voices
+
+    assert soniox_voices({}) == CompanionVoices('Faisal', 'Layla')
+    assert soniox_voices({'ASSISTANT_TTS_VOICE_MALE': 'X'}) == CompanionVoices('X', 'Layla')

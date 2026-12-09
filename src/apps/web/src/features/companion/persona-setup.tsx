@@ -21,9 +21,9 @@ export function PersonaSetup({
   onSave: (persona: Persona) => Promise<void>;
 }) {
   const t = useTranslations('companion.persona');
-  const names = useTranslations('companion.names');
+  const defaultName = useTranslations('companion')('defaultName');
   const problem = useProblemMessage();
-  const [persona, setPersona] = useState(initial);
+  const [persona, setPersona] = useState({ ...initial, name: initial.name || defaultName });
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
@@ -34,7 +34,7 @@ export function PersonaSetup({
     setFailure(null);
     setExpired(false);
     try {
-      await onSave({ ...persona, name: persona.name.trim() || names(persona.voice) });
+      await onSave({ ...persona, name: persona.name.trim() || defaultName });
     } catch (cause) {
       if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
       else setFailure(problem(cause));
@@ -59,10 +59,8 @@ export function PersonaSetup({
           id="persona-name"
           value={persona.name}
           maxLength={30}
-          placeholder={names(persona.voice)}
           onChange={(e) => set('name', e.target.value)}
         />
-        <p className="text-sm text-muted-foreground">{t('nameHint')}</p>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="persona-language">{t('language')}</Label>

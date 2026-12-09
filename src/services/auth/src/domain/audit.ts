@@ -24,8 +24,8 @@ export const auditFilterSchema = z.object({
   target: text.optional(),
   action: text.optional(),
   service: text.optional(),
-  from: z.iso.datetime().optional(),
-  to: z.iso.datetime().optional(),
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
 });
 export type AuditFilter = z.infer<typeof auditFilterSchema>;
 

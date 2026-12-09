@@ -62,13 +62,14 @@ const auth = createAuth({
   },
 });
 
+let auditReady: () => Promise<boolean> = () => Promise.resolve(false);
 await ensureKitSchema(db);
 const app = await createService({
   name: 'auth',
   publicPort: PUBLIC_PORT,
   internalPort: 4011,
   logger: log,
-  readiness: [dbReady(db), natsReady(nats)],
+  readiness: [dbReady(db), natsReady(nats), () => auditReady()],
   sensitiveRoutes: ['/v1/auth'],
 });
 userAuth(
@@ -98,6 +99,7 @@ const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const revocations = subscribeRevocations(nc, denylist, log);
 const auditConsumers = await startAuditConsumers({ js: jetstream(nc), db, log });
+auditReady = () => auditConsumers.ready();
 const outbox = transactionalOutbox(db);
 const users = createUserPurge(outbox.db);
 const cleanup = (): void => {

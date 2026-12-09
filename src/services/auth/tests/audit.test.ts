@@ -28,8 +28,8 @@ const memory = (rows: AuditEntry[]): AuditStore & { added: AuditEntry[]; cutoff?
     list: (_f, limit, after) =>
       Promise.resolve(
         [...rows]
-          .sort((a, b) => b.at.localeCompare(a.at))
-          .filter((r) => !after || r.at < after.at)
+          .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id))
+          .filter((r) => !after || r.at < after.at || (r.at === after.at && r.id < after.id))
           .slice(0, limit),
       ),
     purgeBefore: (c) => {
@@ -61,7 +61,7 @@ test('cursor round trips and garbage is rejected', async () => {
 
 test('export audits itself after reading and csv escapes formulas and quotes', async () => {
   const store = memory([entry(1, { reason: '=1+1 "hi"' })]);
-  const csv = await exportAudit(
+  const { csv } = await exportAudit(
     { store, clock: () => new Date('2026-02-01T00:00:00Z'), newId: () => 'exp-1' },
     { userId: 'u1', role: 'admin' },
     {},
@@ -77,4 +77,17 @@ test('purge cutoff is 730 days back', async () => {
   const store = memory([]);
   await purgeAudit({ store, clock: () => new Date('2026-12-10T00:00:00Z') });
   expect(store.cutoff?.toISOString()).toBe('2024-12-10T00:00:00.000Z');
+});
+
+test('export flags truncation at the row cap and says so in the audit row', async () => {
+  const store = memory(Array.from({ length: 10_001 }, (_, i) => entry(i)));
+  const out = await exportAudit(
+    { store, clock: () => new Date(), newId: () => 'e' },
+    { userId: 'u', role: 'admin' },
+    {},
+    'r',
+  );
+  expect(out.truncated).toBe(true);
+  expect(out.csv.trim().split('\r\n')).toHaveLength(10_001);
+  expect(store.added[0]?.reason).toContain('truncated');
 });

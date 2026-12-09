@@ -29,8 +29,10 @@ export async function exportAudit(
   actor: { userId: string; role: string },
   filter: AuditFilter,
   requestId: string,
-): Promise<string> {
-  const rows = await deps.store.list(filter, AUDIT_CSV_MAX);
+): Promise<{ csv: string; truncated: boolean }> {
+  const found = await deps.store.list(filter, AUDIT_CSV_MAX + 1);
+  const truncated = found.length > AUDIT_CSV_MAX;
+  const rows = found.slice(0, AUDIT_CSV_MAX);
   await deps.store.append({
     id: deps.newId(),
     at: deps.clock().toISOString(),
@@ -40,7 +42,8 @@ export async function exportAudit(
     targetType: 'audit',
     targetId: 'audit',
     service: 'auth',
+    ...(truncated && { reason: `truncated at ${AUDIT_CSV_MAX} rows` }),
     requestId,
   });
-  return toCsv(rows);
+  return { csv: toCsv(rows), truncated };
 }

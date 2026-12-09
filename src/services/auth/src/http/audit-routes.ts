@@ -39,16 +39,23 @@ export function registerAuditRoutes(app: ZodApp, deps: AuditDeps): void {
         schema: {
           ...secured,
           querystring: auditFilterSchema,
-          response: { 200: z.string(), ...errors },
+          response: {
+            200: {
+              description: 'CSV export',
+              content: { 'text/csv': { schema: z.string() } },
+            },
+            ...errors,
+          },
         },
       },
       async (req, reply) => {
-        const csv = await exportAudit(
+        const { csv, truncated } = await exportAudit(
           { ...deps, newId: randomUUID },
           { userId: req.user!.userId, role: 'admin' },
           req.query,
           req.id,
         );
+        if (truncated) void reply.header('x-truncated', 'true');
         return reply
           .header('cache-control', 'no-store')
           .header('content-disposition', 'attachment; filename="audit.csv"')

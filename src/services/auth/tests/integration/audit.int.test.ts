@@ -162,3 +162,34 @@ test('consuming the same admin action twice stores one row', async () => {
   for (const c of all) await jsm.consumers.delete(c.stream, durable(c.durable)).catch(() => false);
   await admin.close();
 });
+
+test('audit_purge refuses a cutoff inside the retention window and deletes nothing', async () => {
+  const row = entry({ at: new Date(Date.now() - 731 * DAY).toISOString(), targetId: 'floor' });
+  await recordAudit(h.db, row);
+  await expect(
+    h.db.$queryRaw`select audit_purge(${new Date(Date.now() - 729 * DAY)}::timestamptz)`,
+  ).rejects.toThrow(/retention window/);
+  expect(await h.db.auditEntry.count({ where: { id: row.id } })).toBe(1);
+});
+
+test('rows sharing one timestamp are each returned once across pages', async () => {
+  const at = new Date(Date.now() - 5000).toISOString();
+  for (let i = 0; i < 120; i++) await recordAudit(h.db, entry({ targetId: 'ties', at }));
+  const seen: string[] = [];
+  let next: string | undefined;
+  do {
+    const q = new URLSearchParams({
+      target: 'ties',
+      from: at.replace('Z', '+00:00'),
+      ...(next && { cursor: next }),
+    });
+    const page = (await (await get(`audit?${q}`, adminToken)).json()) as {
+      items: Array<{ id: string }>;
+      next?: string;
+    };
+    seen.push(...page.items.map((i) => i.id));
+    next = page.next;
+  } while (next);
+  expect(seen).toHaveLength(120);
+  expect(new Set(seen).size).toBe(120);
+});

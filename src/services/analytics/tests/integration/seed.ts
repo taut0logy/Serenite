@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   AssessmentSummary,
   AttendanceRecorded,
+  DiaryEntrySaved,
   GroupChanged,
   MeetingEnded,
   MeetingStarted,
@@ -130,6 +131,11 @@ export async function seedEveryType(h: Harness, i: Ids): Promise<void> {
       resolvedAt: T,
     },
   });
+  await h.send(DiaryEntrySaved, {
+    subject: i.user,
+    aggregateVersion: 1,
+    data: { userId: i.user, day: '2026-03-01' },
+  });
   await waitFor(async () => (await h.count('membership_fact')) === 1);
   await h.send(MembershipLeft, {
     subject: i.group,
@@ -148,6 +154,7 @@ export async function seedEveryType(h: Harness, i: Ids): Promise<void> {
         "status = 'ended' and started_at is not null and version = 3",
       )) === 1 &&
       (await h.count('attendance_fact')) === 1 &&
-      (await h.count('rematch_fact')) === 1,
+      (await h.count('rematch_fact')) === 1 &&
+      (await h.count('diary_fact')) === 1,
   );
 }

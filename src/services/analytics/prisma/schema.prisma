@@ -102,6 +102,14 @@ model RematchFact {
   @@map("rematch_fact")
 }
 
+model DiaryFact {
+  pid String
+  day DateTime @db.Date
+
+  @@id([pid, day])
+  @@map("diary_fact")
+}
+
 model PurgedUser {
   pid String @id
 

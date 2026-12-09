@@ -73,6 +73,7 @@ export interface FactStore {
     role: string;
     day: string;
   }): Promise<void>;
+  diaryDay(f: { pid: string; day: string }): Promise<void>;
   rematch(f: { key: string; pid: string; outcome: string; day: string }): Promise<void>;
   purge(pid: string, events: PendingEvent[]): Promise<void>;
 }

@@ -116,6 +116,18 @@ test('group_fill at end of day counts active groups, members, capacity and group
   });
 });
 
+test('diary writers count distinct users per day', async () => {
+  await facts(async (s) => {
+    await s.diaryDay({ pid: 'p1', day: '2026-06-10' });
+    await s.diaryDay({ pid: 'p1', day: '2026-06-10' });
+    await s.diaryDay({ pid: 'p2', day: '2026-06-10' });
+    await s.diaryDay({ pid: 'p1', day: '2026-06-11' });
+  });
+  await pass();
+  expect(await metric('2026-06-10', 'diary_writers')).toEqual({ '': 2 });
+  expect(await metric('2026-06-11', 'diary_writers')).toEqual({ '': 1 });
+});
+
 test('attendance: held occurrences, expected members at start and distinct attendees', async () => {
   await join('p1', 'g1', '2026-06-01');
   await join('p2', 'g1', '2026-06-01');

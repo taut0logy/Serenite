@@ -1,5 +1,5 @@
 export const activity = {
-  metrics: ['signups', 'assessments', 'band_mix', 'rematch'],
+  metrics: ['signups', 'assessments', 'band_mix', 'rematch', 'diary_writers'],
   sql: `
 with ev as (
   select signup_day as day, 'signups' as metric, '' as dim from member
@@ -10,6 +10,7 @@ with ev as (
   from assessment_fact
   union all select completed_day, 'band_mix', band from assessment_fact
   union all select day, 'rematch', outcome from rematch_fact
+  union all select day, 'diary_writers', '' from diary_fact
 )
 insert into daily_metric (day, metric, dim, value)
 select day, metric, dim, count(*) from ev

@@ -9,6 +9,7 @@ const PERSON_TABLES = [
   'membership_fact',
   'attendance_fact',
   'rematch_fact',
+  'diary_fact',
 ];
 
 export const createFactStore = (tx: Tx): FactStore => {
@@ -148,6 +149,12 @@ export const createFactStore = (tx: Tx): FactStore => {
         f.key,
         f.pid,
         f.outcome,
+        f.day,
+      ),
+    diaryDay: (f) =>
+      run(
+        'insert into diary_fact (pid, day) values ($1, $2::date) on conflict do nothing',
+        f.pid,
         f.day,
       ),
     async purge(pid, events) {

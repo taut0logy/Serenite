@@ -17,6 +17,7 @@ const PERSON_TABLES = [
   'membership_fact',
   'attendance_fact',
   'rematch_fact',
+  'diary_fact',
 ];
 const deleted = (userId: string) =>
   h.send(UserDeleted, { subject: userId, aggregateVersion: 1, data: { userId } });

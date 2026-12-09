@@ -2,6 +2,7 @@ import type { JetStreamClient } from '@nats-io/jetstream';
 import {
   AssessmentSummary,
   AttendanceRecorded,
+  DiaryEntrySaved,
   GroupChanged,
   MeetingEnded,
   MeetingStarted,
@@ -23,6 +24,7 @@ import type pino from 'pino';
 import { ingestAssessment } from '../application/ingest-assessment.js';
 import { ingestAttendance } from '../application/ingest-attendance.js';
 import { ingestConsent } from '../application/ingest-consent.js';
+import { ingestDiary } from '../application/ingest-diary.js';
 import { ingestGroup } from '../application/ingest-group.js';
 import { ingestMeetingEnded, ingestMeetingStarted } from '../application/ingest-meeting.js';
 import { ingestMember } from '../application/ingest-member.js';
@@ -71,6 +73,7 @@ export async function startConsumers(opts: {
     on(MeetingStarted, ingestMeetingStarted),
     on(MeetingEnded, ingestMeetingEnded),
     on(AttendanceRecorded, ingestAttendance),
+    on(DiaryEntrySaved, ingestDiary),
   ]);
   return {
     ready: async () => (await Promise.all(running.map((c) => c.ready()))).every(Boolean),

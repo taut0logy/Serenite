@@ -290,6 +290,34 @@
         "w": 12,
         "h": 8
       }
+    },
+    {
+      "title": "Diary writers by week",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "analytics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "analytics"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT week, value FROM report.weekly WHERE metric = 'diary_writers' AND value IS NOT NULL ORDER BY week DESC LIMIT 200"
+        }
+      ],
+      "id": 11,
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      }
     }
   ]
 }

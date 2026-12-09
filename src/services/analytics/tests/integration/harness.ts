@@ -57,6 +57,7 @@ export const FACT_TABLES = [
   'attendance_fact',
   'rematch_fact',
   'diary_fact',
+  'companion_risk_fact',
   'purged_user',
 ];
 

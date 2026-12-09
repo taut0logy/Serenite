@@ -18,9 +18,29 @@ export async function openThread(
       id: deps.newId(),
       memberId: escalation.userId,
       assessmentId: escalation.assessmentId,
+      reason: 'assessment',
+      level: null,
       at: new Date(escalation.escalatedAt),
     },
     (t) => [supportOpened(t)],
   );
   await withdrawSuggestions(deps, escalation.userId);
+}
+
+export async function openCompanionThread(
+  deps: SupportDeps,
+  flag: { userId: string; level: number; at: string },
+): Promise<void> {
+  if (flag.level < 2) return;
+  await deps.support.open(
+    {
+      id: deps.newId(),
+      memberId: flag.userId,
+      assessmentId: null,
+      reason: 'companion',
+      level: flag.level,
+      at: new Date(flag.at),
+    },
+    (t) => [supportOpened(t)],
+  );
 }

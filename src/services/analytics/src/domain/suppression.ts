@@ -6,4 +6,5 @@ export const SUPPRESSED_METRICS = [
   'policy_retention',
   'retention',
   'attendance',
+  'companion_risk',
 ] as const;

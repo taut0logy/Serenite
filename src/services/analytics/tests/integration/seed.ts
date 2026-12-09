@@ -3,6 +3,7 @@ import {
   AssessmentSummary,
   AttendanceRecorded,
   DiaryEntrySaved,
+  RiskFlagged,
   GroupChanged,
   MeetingEnded,
   MeetingStarted,
@@ -136,6 +137,11 @@ export async function seedEveryType(h: Harness, i: Ids): Promise<void> {
     aggregateVersion: 1,
     data: { userId: i.user, day: '2026-03-01' },
   });
+  await h.send(RiskFlagged, {
+    subject: i.user,
+    aggregateVersion: 1,
+    data: { userId: i.user, level: 2, at: T },
+  });
   await waitFor(async () => (await h.count('membership_fact')) === 1);
   await h.send(MembershipLeft, {
     subject: i.group,
@@ -155,6 +161,7 @@ export async function seedEveryType(h: Harness, i: Ids): Promise<void> {
       )) === 1 &&
       (await h.count('attendance_fact')) === 1 &&
       (await h.count('rematch_fact')) === 1 &&
-      (await h.count('diary_fact')) === 1,
+      (await h.count('diary_fact')) === 1 &&
+      (await h.count('companion_risk_fact')) === 1,
   );
 }

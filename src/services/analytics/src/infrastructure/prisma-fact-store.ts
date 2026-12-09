@@ -10,6 +10,7 @@ const PERSON_TABLES = [
   'attendance_fact',
   'rematch_fact',
   'diary_fact',
+  'companion_risk_fact',
 ];
 
 export const createFactStore = (tx: Tx): FactStore => {
@@ -149,6 +150,15 @@ export const createFactStore = (tx: Tx): FactStore => {
         f.key,
         f.pid,
         f.outcome,
+        f.day,
+      ),
+    companionRisk: (f) =>
+      run(
+        `insert into companion_risk_fact (event_id, pid, level, day) values ($1, $2, $3, $4::date)
+         on conflict do nothing`,
+        f.key,
+        f.pid,
+        f.level,
         f.day,
       ),
     diaryDay: (f) =>

@@ -268,3 +268,31 @@ test('accept with leaveCurrent swaps the seat for a member at the group limit', 
   expect(await active(u, current)).toBe(0);
   expect(await active(u, other)).toBe(1);
 });
+
+test('companion risk: level 1 opens nothing, level 2 opens a companion thread and keeps the suggestion, level 3 re-alerts', async () => {
+  const { u, id } = await placed();
+  const done = async (eventId: string) =>
+    (await h.count(
+      'select count(*) as n from kit.processed_event where event_id = $1::uuid',
+      eventId,
+    )) > 0;
+  const low = await h.flag(u, 1);
+  await waitFor(() => done(low.id));
+  expect(await h.count('select count(*) as n from support_thread where member_id = $1', u)).toBe(0);
+
+  const mid = await h.flag(u, 2);
+  await waitFor(() => done(mid.id));
+  const row = () =>
+    h.db.$queryRawUnsafe<Array<{ reason: string; level: number; assessment_id: string | null }>>(
+      'select reason, level, assessment_id from support_thread where member_id = $1',
+      u,
+    );
+  expect(await row()).toEqual([{ reason: 'companion', level: 2, assessment_id: null }]);
+  expect(await statusOf(id)).toBe('pending');
+
+  const high = await h.flag(u, 3, new Date(Date.now() + 1000).toISOString());
+  await waitFor(() => done(high.id));
+  expect((await row())[0]!.level).toBe(3);
+  expect((await h.events(u)).filter((e) => e.type === 'groups.support.opened.v1')).toHaveLength(2);
+  expect(await statusOf(id)).toBe('pending');
+});

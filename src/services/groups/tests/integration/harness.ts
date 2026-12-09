@@ -20,6 +20,7 @@ import {
   newEventId,
   RematchProposed,
   RiskEscalated,
+  RiskFlagged,
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
@@ -53,6 +54,7 @@ import { createOccurrenceStore } from '../../src/infrastructure/prisma-occurrenc
 import { createEligibilityClient } from '../../src/infrastructure/profile-eligibility-client.js';
 import { createSuggestionStore } from '../../src/infrastructure/prisma-suggestion-store.js';
 import { createSupportStore } from '../../src/infrastructure/prisma-support-store.js';
+import { startCompanionRiskConsumer } from '../../src/infrastructure/companion-risk-consumer.js';
 import { startRiskConsumer } from '../../src/infrastructure/risk-consumer.js';
 import { startTickConsumer } from '../../src/infrastructure/tick-consumer.js';
 import { createTokenIssuing } from '../../src/infrastructure/token-log.js';
@@ -258,6 +260,28 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     durable,
   });
 
+  const flagPolicy = SERVICE_POLICY.groups.consume.find((c) => c.filter === RiskFlagged.type)!;
+  const flagDurable = durable(flagPolicy.durable);
+  await jsm.consumers.delete(flagPolicy.stream, flagDurable).catch(() => false);
+  await jsm.consumers.add(flagPolicy.stream, {
+    durable_name: flagDurable,
+    ack_policy: AckPolicy.Explicit,
+    filter_subject: flagPolicy.filter,
+    deliver_policy: DeliverPolicy.New,
+  });
+  made.push([flagPolicy.stream, flagDurable]);
+  const companionRisks = await startCompanionRiskConsumer({
+    js: jetstream(admin),
+    db,
+    log,
+    deps: (tx) => ({
+      ...supportDeps,
+      support: createSupportStore(tx),
+      suggestions: createSuggestionStore(tx),
+    }),
+    durable,
+  });
+
   const meetPolicies = SERVICE_POLICY.groups.consume.filter((c) =>
     [MeetingStarted, MeetingEnded, AttendanceRecorded].some((def) => def.type === c.filter),
   );
@@ -277,6 +301,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   const meetSeqs: number[] = [];
   const matcherSeqs: number[] = [];
   const riskSeqs: number[] = [];
+  const flagSeqs: number[] = [];
   const tickSeqs: number[] = [];
   const publish = async <T>(
     def: EventDef<T>,
@@ -313,6 +338,18 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
       msgID: randomUUID(),
     });
     riskSeqs.push(ack.seq);
+    return envelope;
+  };
+  const flag = async (userId: string, level: number, at = new Date().toISOString()) => {
+    const envelope = buildEnvelope(RiskFlagged, {
+      subject: userId,
+      aggregateVersion: Date.now(),
+      data: { userId, level, at },
+    });
+    const ack = await jetstream(admin).publish(RiskFlagged.type, JSON.stringify(envelope), {
+      msgID: randomUUID(),
+    });
+    flagSeqs.push(ack.seq);
     return envelope;
   };
   const meet = async <T>(def: EventDef<T>, subject: string, aggregateVersion: number, data: T) => {
@@ -391,6 +428,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
 
   async function stop(): Promise<void> {
     await meetConsumers.stop();
+    await companionRisks.stop();
     await risks.stop();
     await ticks.stop();
     if (consumers) await consumers.stop();
@@ -406,6 +444,8 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
       await jsm.streams.deleteMessage('MATCHER', seq).catch(() => false);
     for (const seq of meetSeqs) await jsm.streams.deleteMessage('MEET', seq).catch(() => false);
     for (const seq of riskSeqs) await jsm.streams.deleteMessage('PROFILE', seq).catch(() => false);
+    for (const seq of flagSeqs)
+      await jsm.streams.deleteMessage('ASSISTANT', seq).catch(() => false);
     for (const seq of tickSeqs)
       await jsm.streams.deleteMessage('SCHEDULER', seq).catch(() => false);
     for (const [stream, seq] of published) {
@@ -425,6 +465,7 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     logs,
     tick,
     escalate,
+    flag,
     meet,
     call,
     admin$,

@@ -5,6 +5,8 @@ export interface ThreadView {
   id: string;
   status: SupportThread['status'];
   openedAt: string;
+  reason: SupportThread['reason'];
+  level: number | null;
   claimedAt: string | null;
   closedAt: string | null;
   memberName: string;
@@ -62,6 +64,8 @@ export async function toView(
     id: thread.id,
     status: thread.status,
     openedAt: thread.openedAt.toISOString(),
+    reason: thread.reason,
+    level: thread.level,
     claimedAt: iso(thread.claimedAt),
     closedAt: iso(thread.closedAt),
     memberName: memberName!,

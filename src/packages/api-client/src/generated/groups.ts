@@ -2363,6 +2363,9 @@ export interface paths {
                                 status: "open" | "claimed" | "closed";
                                 /** Format: date-time */
                                 openedAt: string;
+                                /** @enum {string} */
+                                reason: "assessment" | "companion";
+                                level: number | null;
                                 claimedAt: string | null;
                                 closedAt: string | null;
                                 memberName: string;
@@ -2458,6 +2461,9 @@ export interface paths {
                                 status: "open" | "claimed";
                                 /** Format: date-time */
                                 openedAt: string;
+                                /** @enum {string} */
+                                reason: "assessment" | "companion";
+                                level: number | null;
                                 claimedAt: string | null;
                                 memberName: string;
                                 responderName: string | null;
@@ -2559,6 +2565,9 @@ export interface paths {
                             status: "open" | "claimed" | "closed";
                             /** Format: date-time */
                             openedAt: string;
+                            /** @enum {string} */
+                            reason: "assessment" | "companion";
+                            level: number | null;
                             claimedAt: string | null;
                             closedAt: string | null;
                             memberName: string;
@@ -2669,6 +2678,9 @@ export interface paths {
                             status: "open" | "claimed" | "closed";
                             /** Format: date-time */
                             openedAt: string;
+                            /** @enum {string} */
+                            reason: "assessment" | "companion";
+                            level: number | null;
                             claimedAt: string | null;
                             closedAt: string | null;
                             memberName: string;
@@ -2809,6 +2821,9 @@ export interface paths {
                             status: "open" | "claimed" | "closed";
                             /** Format: date-time */
                             openedAt: string;
+                            /** @enum {string} */
+                            reason: "assessment" | "companion";
+                            level: number | null;
                             claimedAt: string | null;
                             closedAt: string | null;
                             memberName: string;
@@ -2933,6 +2948,9 @@ export interface paths {
                             status: "open" | "claimed" | "closed";
                             /** Format: date-time */
                             openedAt: string;
+                            /** @enum {string} */
+                            reason: "assessment" | "companion";
+                            level: number | null;
                             claimedAt: string | null;
                             closedAt: string | null;
                             memberName: string;

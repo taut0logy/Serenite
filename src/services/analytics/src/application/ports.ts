@@ -74,6 +74,7 @@ export interface FactStore {
     day: string;
   }): Promise<void>;
   diaryDay(f: { pid: string; day: string }): Promise<void>;
+  companionRisk(f: { key: string; pid: string; level: number; day: string }): Promise<void>;
   rematch(f: { key: string; pid: string; outcome: string; day: string }): Promise<void>;
   purge(pid: string, events: PendingEvent[]): Promise<void>;
 }

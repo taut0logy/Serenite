@@ -46,7 +46,7 @@ const lockActor = async (tx: Tx, userId: string): Promise<void> => {
 };
 
 export const createSupportStore = (db: Db | Tx): SupportStore => ({
-  open: ({ id, memberId, assessmentId, at }, events) =>
+  open: ({ id, memberId, assessmentId, reason, level, at }, events) =>
     inTx(db, async (tx) => {
       await lockUser(tx, memberId);
       if (await tx.purgedUser.findUnique({ where: { userId: memberId } })) return;
@@ -55,7 +55,12 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       if (cur && cur.status !== 'closed') {
         const held = await tx.supportThread.update({
           where: { id: cur.id },
-          data: { lastEscalatedAt: at, assessmentId },
+          data: {
+            lastEscalatedAt: at,
+            ...(reason === 'assessment'
+              ? { assessmentId }
+              : { level: Math.max(level ?? 0, cur.level ?? 0) }),
+          },
         });
         await emit(tx, memberId, at, events(held));
         return;
@@ -63,10 +68,10 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       const thread = cur
         ? await tx.supportThread.update({
             where: { id: cur.id },
-            data: { ...reopen(at), assessmentId, lastEscalatedAt: at },
+            data: { ...reopen(at), assessmentId, reason, level, lastEscalatedAt: at },
           })
         : await tx.supportThread.create({
-            data: { id, memberId, assessmentId, openedAt: at, lastEscalatedAt: at },
+            data: { id, memberId, assessmentId, reason, level, openedAt: at, lastEscalatedAt: at },
           });
       await emit(tx, memberId, at, events(thread));
     }),

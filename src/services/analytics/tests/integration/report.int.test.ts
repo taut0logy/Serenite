@@ -27,7 +27,7 @@ const shown = (rows: Array<{ dim: string; value: bigint | null }>) =>
 
 test('weekly nulls a whole family when one cell is under the minimum; daily carries no suppressed metric', async () => {
   const dir = new URL('../../prisma/migrations/', import.meta.url);
-  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_report_families'))!;
+  const name = readdirSync(fileURLToPath(dir)).find((d) => d.endsWith('_companion_risk_fact'))!;
   const sql = readFileSync(new URL(`${name}/migration.sql`, dir), 'utf8');
   expect(sql).toContain(`< ${MIN_CELL}`);
   for (const m of SUPPRESSED_METRICS) expect(sql).toContain(`'${m}'`);
@@ -46,6 +46,8 @@ test('weekly nulls a whole family when one cell is under the minimum; daily carr
   await put('2026-06-08', 'policy_attendance', 'v1:rematch:attended', 7);
   await put('2026-06-08', 'attendance', 'attended', 9);
   await put('2026-06-08', 'attendance', 'held', 6);
+  await put('2026-06-08', 'companion_risk', '2', 6);
+  await put('2026-06-08', 'companion_risk', '3', 2);
   const daily = await h.rows<{ metric: string; dim: string; value: bigint }>(
     "select metric, dim, value from report.daily where day = '2026-06-08'",
   );
@@ -57,6 +59,13 @@ test('weekly nulls a whole family when one cell is under the minimum; daily carr
   expect(shown(await band('2026-W24'))).toEqual([
     ['MILD', null],
     ['MODERATE', null],
+  ]);
+  const risk = await h.rows<{ dim: string; value: bigint | null }>(
+    "select dim, value from report.weekly where metric = 'companion_risk' order by dim",
+  );
+  expect(shown(risk)).toEqual([
+    ['2', null],
+    ['3', null],
   ]);
   expect(shown(await band('2026-W25'))).toEqual([
     ['MILD', 5],

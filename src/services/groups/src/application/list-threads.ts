@@ -16,6 +16,8 @@ export async function listThreads(deps: SupportDeps, limit: number, after?: Queu
       id: t.id,
       status: t.status as Exclude<SupportThread['status'], 'closed'>,
       openedAt: t.openedAt.toISOString(),
+      reason: t.reason,
+      level: t.level,
       claimedAt: iso(t.claimedAt),
       memberName: nameOf(t.memberId)!,
       responderName: nameOf(t.claimedBy),

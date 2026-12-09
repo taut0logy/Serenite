@@ -63,7 +63,8 @@ test('the same user id maps to the same pid across event types; another key give
   const pids = await h.rows<{ pid: string }>(
     `select pid from member union select pid from consent union select pid from assessment_fact
      union select pid from membership_fact union select pid from attendance_fact
-     union select pid from rematch_fact union select pid from diary_fact`,
+     union select pid from rematch_fact union select pid from diary_fact
+     union select pid from companion_risk_fact`,
   );
   expect(pids).toEqual([{ pid: h.pseudo.user(ids.user) }]);
   expect(createHmacPseudonymizer(newKey()).user(ids.user)).not.toBe(h.pseudo.user(ids.user));

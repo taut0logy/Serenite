@@ -46,6 +46,11 @@ export function QueueList() {
               className="grid gap-1 rounded-lg border p-4 hover:bg-muted focus-visible:focus-ring"
             >
               <span className="font-medium break-words">{i.memberName}</span>
+              {i.reason === 'companion' && (
+                <span className="text-sm font-medium">
+                  {i.level === 3 ? t('companionUrgent') : t('companionNeeds')}
+                </span>
+              )}
               <span className="text-sm">
                 {i.status === 'open' ? t('open') : t('claimed', { name: i.responderName ?? '' })}
               </span>

@@ -110,6 +110,16 @@ model DiaryFact {
   @@map("diary_fact")
 }
 
+model CompanionRiskFact {
+  eventId String   @id @map("event_id")
+  pid     String
+  level   Int
+  day     DateTime @db.Date
+
+  @@index([pid])
+  @@map("companion_risk_fact")
+}
+
 model PurgedUser {
   pid String @id
 

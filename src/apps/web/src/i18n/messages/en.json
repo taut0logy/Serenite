@@ -742,6 +742,8 @@
       "empty": "No conversations are waiting.",
       "open": "Waiting for someone to pick up",
       "claimed": "Picked up by {name}",
+      "companionNeeds": "Companion flagged: needs a responder",
+      "companionUrgent": "Companion flagged: urgent",
       "opened": "Opened {date}",
       "messages": "{count, plural, one {# message} other {# messages}}",
       "full": "Showing the first {count} conversations."

@@ -7,7 +7,9 @@ export interface SupportThread {
   memberId: string;
   status: 'open' | 'claimed' | 'closed';
   claimedBy: string | null;
-  assessmentId: string;
+  assessmentId: string | null;
+  reason: 'assessment' | 'companion';
+  level: number | null;
   openedAt: Date;
   lastEscalatedAt: Date;
   claimedAt: Date | null;
@@ -38,7 +40,14 @@ type ThreadEvents = (thread: SupportThread) => PendingEvent[];
 export interface SupportStore {
   // A purged user gets nothing; an escalation on a live thread is remembered without events.
   open(
-    req: { id: string; memberId: string; assessmentId: string; at: Date },
+    req: {
+      id: string;
+      memberId: string;
+      assessmentId: string | null;
+      reason: 'assessment' | 'companion';
+      level: number | null;
+      at: Date;
+    },
     events: ThreadEvents,
   ): Promise<void>;
   get(id: string): Promise<SupportThread | null>;

@@ -161,6 +161,13 @@ model RematchSuggestion {
   @@map("rematch_suggestion")
 }
 
+enum ThreadReason {
+  assessment
+  companion
+
+  @@map("thread_reason")
+}
+
 enum ThreadStatus {
   open
   claimed
@@ -174,7 +181,9 @@ model SupportThread {
   memberId     String         @unique @map("member_id")
   status       ThreadStatus   @default(open)
   claimedBy    String?        @map("claimed_by")
-  assessmentId String         @map("assessment_id")
+  assessmentId String?        @map("assessment_id")
+  reason       ThreadReason   @default(assessment)
+  level        Int?
   openedAt     DateTime       @map("opened_at") @db.Timestamptz
   lastEscalatedAt DateTime    @map("last_escalated_at") @db.Timestamptz
   claimedAt    DateTime?      @map("claimed_at") @db.Timestamptz

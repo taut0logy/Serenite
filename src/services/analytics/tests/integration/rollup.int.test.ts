@@ -128,6 +128,16 @@ test('diary writers count distinct users per day', async () => {
   expect(await metric('2026-06-11', 'diary_writers')).toEqual({ '': 1 });
 });
 
+test('companion risk counts flags per level per day', async () => {
+  await facts(async (s) => {
+    await s.companionRisk({ key: 'e1', pid: 'p1', level: 2, day: '2026-06-10' });
+    await s.companionRisk({ key: 'e2', pid: 'p1', level: 2, day: '2026-06-10' });
+    await s.companionRisk({ key: 'e3', pid: 'p2', level: 3, day: '2026-06-10' });
+  });
+  await pass();
+  expect(await metric('2026-06-10', 'companion_risk')).toEqual({ '2': 2, '3': 1 });
+});
+
 test('attendance: held occurrences, expected members at start and distinct attendees', async () => {
   await join('p1', 'g1', '2026-06-01');
   await join('p2', 'g1', '2026-06-01');

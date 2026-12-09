@@ -3,6 +3,7 @@ import {
   AssessmentSummary,
   AttendanceRecorded,
   DiaryEntrySaved,
+  RiskFlagged,
   GroupChanged,
   MeetingEnded,
   MeetingStarted,
@@ -24,6 +25,7 @@ import type pino from 'pino';
 import { ingestAssessment } from '../application/ingest-assessment.js';
 import { ingestAttendance } from '../application/ingest-attendance.js';
 import { ingestConsent } from '../application/ingest-consent.js';
+import { ingestCompanionRisk } from '../application/ingest-companion-risk.js';
 import { ingestDiary } from '../application/ingest-diary.js';
 import { ingestGroup } from '../application/ingest-group.js';
 import { ingestMeetingEnded, ingestMeetingStarted } from '../application/ingest-meeting.js';
@@ -74,6 +76,7 @@ export async function startConsumers(opts: {
     on(MeetingEnded, ingestMeetingEnded),
     on(AttendanceRecorded, ingestAttendance),
     on(DiaryEntrySaved, ingestDiary),
+    on(RiskFlagged, ingestCompanionRisk),
   ]);
   return {
     ready: async () => (await Promise.all(running.map((c) => c.ready()))).every(Boolean),

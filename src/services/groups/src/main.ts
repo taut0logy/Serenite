@@ -28,6 +28,7 @@ import { createMembershipStore } from './infrastructure/prisma-membership-store.
 import { createEligibilityClient } from './infrastructure/profile-eligibility-client.js';
 import { createSuggestionStore } from './infrastructure/prisma-suggestion-store.js';
 import { createSupportStore } from './infrastructure/prisma-support-store.js';
+import { startCompanionRiskConsumer } from './infrastructure/companion-risk-consumer.js';
 import { startRiskConsumer } from './infrastructure/risk-consumer.js';
 import { createOccurrenceStore } from './infrastructure/prisma-occurrence-store.js';
 import { startTickConsumer } from './infrastructure/tick-consumer.js';
@@ -104,16 +105,24 @@ const ticks = await startTickConsumer({ js: jetstream(nc), db, log, deps: groupD
 const proposals = await startProposalConsumer({ js: jetstream(nc), db, log });
 const meets = await startMeetConsumers({ js: jetstream(nc), db, log });
 const risks = await startRiskConsumer({ js: jetstream(nc), db, log, deps: supportDeps });
+const companionRisks = await startCompanionRiskConsumer({
+  js: jetstream(nc),
+  db,
+  log,
+  deps: supportDeps,
+});
 consumerReady = async () =>
   (await consumers.ready()) &&
   (await ticks.ready()) &&
   (await risks.ready()) &&
+  (await companionRisks.ready()) &&
   (await meets.ready()) &&
   (await proposals.ready());
 const revocations = subscribeRevocations(nc, denylist, log);
 
 const shutdown = async (): Promise<void> => {
   await meets.stop();
+  await companionRisks.stop();
   await risks.stop();
   await ticks.stop();
   await consumers.stop();

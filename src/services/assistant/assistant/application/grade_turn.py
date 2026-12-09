@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from assistant.application.rule_sets import RuleProvider
-from assistant.domain.levels import Level, effective_level, grade
+from assistant.domain.levels import Level, RuleHit, effective_level, grade
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,10 @@ class Verdict:
     refuse: bool
 
 
+async def rule_hit(text: str, rules: RuleProvider, floor: Callable[[str], bool]) -> RuleHit | None:
+    return grade(text, await rules.active(), floor)
+
+
 async def grade_turn(
     text: str,
     lang: str,
@@ -29,6 +33,6 @@ async def grade_turn(
     floor: Callable[[str], bool],
     classifier: Classifier,
 ) -> Verdict:
-    hit = grade(text, await rules.active(), floor)
+    hit = await rule_hit(text, rules, floor)
     judged = await classifier.judge(text, lang)
     return Verdict(effective_level(hit, judged.level), judged.refuse)

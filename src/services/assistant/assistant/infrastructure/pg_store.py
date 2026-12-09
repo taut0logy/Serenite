@@ -115,6 +115,15 @@ class PgTx:
     async def erase_kept(self, user_id: str) -> None:
         await self._delete(KEPT_TABLES, user_id)
 
+    async def lock_memory(self, user_id: str) -> None:
+        await self._c.execute('select pg_advisory_xact_lock(hashtextextended(%s, 0))', (user_id,))
+
+    async def set_pending(self, conversation_id: UUID, pending: bool) -> None:
+        await self._c.execute(
+            'update conversations set pending_memory = %s where id = %s',
+            (pending, conversation_id),
+        )
+
 
 class PgStore:
     def __init__(self, pool: AsyncConnectionPool[AsyncConnection]) -> None:

@@ -133,6 +133,109 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "Line": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "pattern": "^(user|assistant)$",
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "Note": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "hard",
+              "helps",
+              "goal",
+              "plan"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lastReferenced": {
+            "title": "Lastreferenced",
+            "type": "string"
+          },
+          "source": {
+            "default": "chat",
+            "enum": [
+              "seed",
+              "chat",
+              "diary",
+              "user"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "lastReferenced"
+        ],
+        "title": "Note",
+        "type": "object"
+      },
+      "Notebook": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "maxItems": 200,
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "title": "Notebook",
+        "type": "object"
+      },
       "NotebookBody": {
         "additionalProperties": false,
         "properties": {
@@ -167,6 +270,47 @@
           "revision"
         ],
         "title": "NotebookOut",
+        "type": "object"
+      },
+      "PassBody": {
+        "additionalProperties": false,
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "notebook": {
+            "$ref": "#/components/schemas/Notebook"
+          },
+          "transcript": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "maxItems": 400,
+            "title": "Transcript",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conversationId",
+          "transcript",
+          "notebook"
+        ],
+        "title": "PassBody",
+        "type": "object"
+      },
+      "PassOut": {
+        "additionalProperties": false,
+        "properties": {
+          "notebook": {
+            "$ref": "#/components/schemas/Notebook"
+          }
+        },
+        "required": [
+          "notebook"
+        ],
+        "title": "PassOut",
         "type": "object"
       },
       "Persona": {
@@ -706,6 +850,44 @@
           }
         },
         "summary": "Put Turn"
+      }
+    },
+    "/v1/assistant/memory/pass": {
+      "post": {
+        "operationId": "memory_pass_v1_assistant_memory_pass_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Memory Pass"
       }
     },
     "/v1/assistant/notebook": {

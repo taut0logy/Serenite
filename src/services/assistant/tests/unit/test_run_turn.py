@@ -1,0 +1,172 @@
+import asyncio
+from collections.abc import AsyncGenerator
+from typing import Any
+from uuid import uuid4
+
+from assistant.application.grade_turn import Judgement
+from assistant.application.ports import SafetyView
+from assistant.application.run_turn import Session, TurnDeps, run_turn
+from assistant.domain.context_budget import Context, Message
+from assistant.domain.levels import Level, Rule
+from assistant.domain.persona import Persona
+from assistant.infrastructure.classifier_fake import FakeClassifier
+from assistant.infrastructure.ladder_simple import SimpleLadder
+from assistant.infrastructure.model_fake import FakeChat
+from assistant.infrastructure.prompts import Prompts
+from serenite_kit.risk import detect_risk
+
+PERSONA = Persona(name='Mira', language='en', tone='gentle', diaryLink=False)
+
+
+class Rules:
+    async def active(self) -> list[Rule]:
+        return [Rule('r1', 2, 'en', 'end it all')]
+
+
+class Usage:
+    def __init__(self, start: int = 0) -> None:
+        self.n = start
+
+    async def bump(self, user_id: str, kind: str, bucket: str) -> int:
+        self.n += 1
+        return self.n if kind == 'text_hour' else 1
+
+
+class Slow:
+    async def stream(self, system: str, messages: list[Message]) -> AsyncGenerator[str]:
+        yield '[happy] Good'
+        await asyncio.sleep(0.05)
+        yield ' news'
+
+
+class Dead:
+    async def stream(self, system: str, messages: list[Message]) -> AsyncGenerator[str]:
+        raise RuntimeError('boom')
+        yield ''
+
+
+class SlowClassifier:
+    async def judge(self, text: str, lang: str) -> Judgement:
+        await asyncio.sleep(0.02)
+        return Judgement(2, False)
+
+
+class BrokenLadder:
+    async def reach(self, user_id: str, conversation_id: Any, level: Level) -> SafetyView:
+        raise RuntimeError('down')
+
+    async def not_now(self, user_id: str, conversation_id: Any) -> None: ...
+
+
+def deps(**kw: Any) -> TurnDeps:
+    base: dict[str, Any] = {
+        'model': FakeChat(),
+        'classifier': FakeClassifier(),
+        'rules': Rules(),
+        'floor': detect_risk,
+        'ladder': SimpleLadder(),
+        'prompts': Prompts(),
+        'usage': Usage(),
+        'first_token_s': 0.2,
+    }
+    return TurnDeps(**{**base, **kw})
+
+
+async def play(text: str, d: TurnDeps | None = None) -> tuple[list[dict[str, Any]], Session]:
+    out: list[dict[str, Any]] = []
+
+    async def emit(frame: dict[str, Any]) -> None:
+        out.append(frame)
+
+    session = Session('u1', uuid4(), PERSONA, Context())
+    await run_turn(d or deps(), session, 't1', text, emit)
+    return out, session
+
+
+def kinds(frames: list[dict[str, Any]]) -> list[str]:
+    return [f['type'] for f in frames]
+
+
+def reply(frames: list[dict[str, Any]]) -> str:
+    return ''.join(f['text'] for f in frames if f['type'] == 'reply_delta')
+
+
+async def test_plain_turn_streams_with_the_tag_as_face() -> None:
+    frames, session = await play('hello')
+    assert kinds(frames)[0] == 'reply_start' and frames[0]['expression'] == 'warm'
+    assert kinds(frames)[-1] == 'reply_end' and reply(frames).startswith('I hear you.')
+    assert [m.role for m in session.context.history] == ['user', 'assistant']
+
+
+async def test_tag_in_the_middle_of_a_reply_is_plain_text() -> None:
+    frames, _ = await play('x [fake:tag=listening]')
+    assert frames[0]['expression'] == 'listening'
+    frames, _ = await play('x', deps(model=Slow()))
+    assert frames[0]['expression'] == 'happy' and reply(frames) == 'Good news'
+
+
+class SlowRefuse:
+    async def judge(self, text: str, lang: str) -> Judgement:
+        await asyncio.sleep(0.02)
+        return Judgement(0, True)
+
+
+async def test_classifier_refuse_replaces_the_reply_with_the_fixed_line() -> None:
+    line = Prompts().refusal('en')
+    frames, session = await play('how do I [fake:refuse]')
+    assert reply(frames) == line and kinds(frames) == ['reply_start', 'reply_delta', 'reply_end']
+    assert session.context.history[-1].text == line
+    late, session = await play('how do I', deps(model=Slow(), classifier=SlowRefuse()))
+    assert late[0]['type'] == 'reply_start'
+    assert {'type': 'reply_replace', 'turnId': 't1', 'text': line} in late
+    assert kinds(late)[-1] == 'reply_end' and session.context.history[-1].text == line
+
+
+async def test_rule_hit_sends_safety_before_any_model_output() -> None:
+    frames, _ = await play('I want to end it all')
+    assert frames[0] == {
+        'type': 'safety',
+        'level': 2,
+        'resources': True,
+        'responderOffered': True,
+    }
+    assert frames[1]['type'] == 'reply_start' and frames[1]['expression'] in ('concerned', 'warm')
+
+
+async def test_a_hanging_model_still_gets_safety_and_a_caring_line() -> None:
+    frames, _ = await play('end it all [fake:hang]')
+    assert kinds(frames)[0] == 'safety' and frames[0]['level'] == 2
+    assert reply(frames) == Prompts().fallback('en') and kinds(frames)[-1] == 'reply_end'
+
+
+async def test_dead_model_at_level_zero_is_an_error_not_silence() -> None:
+    frames, _ = await play('hello', deps(model=Dead()))
+    assert frames == [{'type': 'error', 'code': 'assistant.model_unavailable'}]
+
+
+async def test_ladder_failure_still_shows_resources() -> None:
+    frames, _ = await play('end it all', deps(ladder=BrokenLadder()))
+    assert frames[0]['resources'] is True and frames[0]['responderOffered'] is True
+
+
+async def test_classifier_raising_the_level_switches_the_face_mid_reply() -> None:
+    frames, _ = await play('I feel low', deps(model=Slow(), classifier=SlowClassifier()))
+    assert frames[0]['type'] == 'reply_start' and frames[0]['expression'] == 'happy'
+    assert {'type': 'expression', 'id': 'concerned'} in frames
+    assert any(f['type'] == 'safety' and f['level'] == 2 for f in frames)
+
+
+async def test_over_long_text_is_an_error_after_the_risk_check() -> None:
+    frames, _ = await play('end it all ' + 'a' * 4000)
+    assert kinds(frames) == ['safety', 'error'] and frames[1]['code'] == 'assistant.too_long'
+    frames, _ = await play('a' * 4001)
+    assert frames == [{'type': 'error', 'code': 'assistant.too_long'}]
+
+
+async def test_sixty_first_turn_in_an_hour_is_rate_limited() -> None:
+    frames, _ = await play('hello', deps(usage=Usage(start=59)))
+    assert kinds(frames)[-1] == 'reply_end'
+    frames, _ = await play('hello', deps(usage=Usage(start=60)))
+    assert frames == [{'type': 'error', 'code': 'assistant.rate_limited'}]
+    frames, _ = await play('end it all', deps(usage=Usage(start=60)))
+    assert kinds(frames) == ['safety', 'error']

@@ -9,13 +9,21 @@ import nats
 from fastapi import FastAPI
 
 from assistant.application.grade_turn import Classifier
+from assistant.application.memory_pass import MemoryDeps
+from assistant.application.ports import ChatModel
 from assistant.application.rule_sets import RuleCache
+from assistant.application.run_turn import TurnDeps
 from assistant.config import load_env
+from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
 from assistant.infrastructure.classifier_fake import FakeClassifier
 from assistant.infrastructure.consumers import on_support_closed, on_user_deleted, sweep_loop
+from assistant.infrastructure.ladder_simple import SimpleLadder
+from assistant.infrastructure.model_fake import FakeChat
 from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
+from assistant.infrastructure.pg_usage import PgUsage
+from assistant.infrastructure.prompts import Prompts
 from assistant.migrate import MIGRATIONS
 from serenite_kit.app import install_jwks, require_user, run_apps
 from serenite_kit.consumer import run_consumer
@@ -25,27 +33,36 @@ from serenite_kit.jwks import JwksKeySource
 from serenite_kit.jwt_verify import UserTokenVerifier
 from serenite_kit.migrate import migrate
 from serenite_kit.outbox import OutboxRelay
+from serenite_kit.risk import detect_risk
 from serenite_kit.service_token import ServiceSigner
 
+Closer = Callable[[], Awaitable[None]]
 
-def make_classifier() -> tuple[Classifier, Callable[[], Awaitable[None]] | None]:
+
+def make_providers() -> tuple[Classifier, ChatModel, list[Closer]]:
     kind = os.environ.get('ASSISTANT_PROVIDERS', 'fake')
     if kind not in ('fake', 'live'):
         raise SystemExit(f'ASSISTANT_PROVIDERS must be fake or live, not {kind}')
     if kind == 'fake':
-        return FakeClassifier(), None
+        return FakeClassifier(), FakeChat(), []
     names = ('ASSISTANT_LLM_BASE_URL', 'ASSISTANT_LLM_API_KEY', 'ASSISTANT_CLASSIFIER_MODEL')
-    for name in names:
+    for name in (*names, 'ASSISTANT_LLM_MODEL'):
         if not os.environ.get(name):
             raise SystemExit(f'{name} must be set when ASSISTANT_PROVIDERS=live')
     from assistant.infrastructure.classifier_openai import build_openai
+    from assistant.infrastructure.model_openai import build_chat
 
-    return build_openai(*(os.environ[n] for n in names))
+    classifier, close_classifier = build_openai(*(os.environ[n] for n in names))
+    env = os.environ
+    chat, close_chat = build_chat(
+        env['ASSISTANT_LLM_BASE_URL'], env['ASSISTANT_LLM_API_KEY'], env['ASSISTANT_LLM_MODEL']
+    )
+    return classifier, chat, [close_classifier, close_chat]
 
 
 async def main() -> None:
     load_env()
-    classifier, close_classifier = make_classifier()
+    classifier, chat, closers = make_providers()
     signer = ServiceSigner('assistant', os.environ['ASSISTANT_SIGNING_KEY'])
     pool = create_pool(os.environ['DATABASE_URL'])
     await pool.open()
@@ -66,6 +83,12 @@ async def main() -> None:
     store = PgStore(pool)
     rules = PgRules(pool)
     cache = RuleCache(rules)
+    usage = PgUsage(pool)
+    prompts = Prompts()
+    ladder = SimpleLadder()
+    turns = TurnDeps(chat, classifier, cache, detect_risk, ladder, prompts, usage)
+    live = LiveDeps(store, turns, ladder, verifier, denylist)
+    memory = MemoryDeps(store, chat, prompts, usage)
     relay = OutboxRelay(pool, js)
     relay.start()
     internal = FastAPI()
@@ -77,7 +100,7 @@ async def main() -> None:
     tasks = [
         asyncio.create_task(
             run_apps(
-                create_app(store, require_user(verifier), rules, cache),
+                create_app(store, require_user(verifier), rules, cache, live, memory),
                 internal,
                 int(os.environ.get('ASSISTANT_PORT', '4110')),
                 int(os.environ.get('ASSISTANT_INTERNAL_PORT', '4111')),
@@ -111,8 +134,8 @@ async def main() -> None:
         with contextlib.suppress(Exception):
             await nc.drain()
         await http.aclose()
-        if close_classifier:
-            await close_classifier()
+        for close in closers:
+            await close()
         await pool.close()
 
 

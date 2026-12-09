@@ -14,6 +14,7 @@ from assistant.application.conversations import (
     start_conversation,
 )
 from assistant.application.delete_all import delete_all
+from assistant.application.memory_pass import MemoryDeps
 from assistant.application.notebook import load_notebook, save_notebook
 from assistant.application.ports import AssistantError, Precondition, Store
 from assistant.application.rule_sets import RuleCache, RuleStore
@@ -22,6 +23,8 @@ from assistant.domain.limits import SEQ_MAX
 from assistant.domain.persona import Persona
 from assistant.http.admin_routes import admin_router
 from assistant.http.deps import etag, preconditions
+from assistant.http.live_socket import LiveDeps, register_live
+from assistant.http.memory_routes import memory_router
 from assistant.http.schemas import (
     ConversationOut,
     Conversations,
@@ -46,6 +49,8 @@ def create_app(
     user_dep: Callable[[Request], Awaitable[UserPrincipal]],
     rules: RuleStore,
     cache: RuleCache,
+    live: LiveDeps | None = None,
+    memory: MemoryDeps | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(BodyLimit)
@@ -110,4 +115,8 @@ def create_app(
 
     app.include_router(router)
     app.include_router(admin_router(rules, cache, user_dep))
+    if memory:
+        app.include_router(memory_router(memory, user_dep))
+    if live:
+        register_live(app, live)
     return app

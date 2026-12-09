@@ -1,9 +1,13 @@
+from collections.abc import AsyncGenerator
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 from uuid import UUID
 
+from assistant.domain.context_budget import Context, Message
+from assistant.domain.levels import Level
+from assistant.domain.notebook_ops import Notebook
 from assistant.domain.persona import Persona
 
 
@@ -65,6 +69,8 @@ class Tx(Protocol):
     async def delete_older(self, cutoff: datetime) -> int: ...
     async def wipe(self, user_id: str) -> None: ...
     async def erase_kept(self, user_id: str) -> None: ...
+    async def lock_memory(self, user_id: str) -> None: ...
+    async def set_pending(self, conversation_id: UUID, pending: bool) -> None: ...
 
 
 class Store(Protocol):
@@ -73,3 +79,30 @@ class Store(Protocol):
 
 class UsageStore(Protocol):
     async def bump(self, user_id: str, kind: str, bucket: str) -> int: ...
+
+
+@dataclass(frozen=True)
+class SafetyView:
+    level: int
+    resources: bool
+    responderOffered: bool
+    countdownEndsAt: datetime | None = None
+    contactsAlerted: bool | None = None
+
+
+class LadderPort(Protocol):
+    async def reach(self, user_id: str, conversation_id: UUID, level: Level) -> SafetyView: ...
+    async def not_now(self, user_id: str, conversation_id: UUID) -> None: ...
+
+
+class ChatModel(Protocol):
+    def stream(self, system: str, messages: list[Message]) -> AsyncGenerator[str]: ...
+
+
+class Prompts(Protocol):
+    def system(self, persona: Persona, level: int) -> str: ...
+    def turns(self, context: Context, text: str) -> list[Message]: ...
+    def refusal(self, lang: str) -> str: ...
+    def fallback(self, lang: str) -> str: ...
+    def memory_system(self) -> str: ...
+    def memory_turns(self, transcript: list[Message], notebook: Notebook) -> list[Message]: ...

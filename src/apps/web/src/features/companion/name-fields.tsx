@@ -40,6 +40,7 @@ export function NameFields({
           value={nameAlt}
           maxLength={24}
           aria-invalid={bad}
+          aria-describedby={bad ? 'persona-name-error' : undefined}
           onChange={(e) => onNameAlt(e.target.value)}
         />
         <p className="text-sm text-muted-foreground">{t('nameAltHint')}</p>

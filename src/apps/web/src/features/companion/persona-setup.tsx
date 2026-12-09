@@ -64,8 +64,14 @@ export function PersonaSetup({
         name={persona.name}
         nameAlt={persona.nameAlt}
         problem={nameError}
-        onName={(name) => setPersona(withName(persona, name))}
-        onNameAlt={(nameAlt) => set('nameAlt', nameAlt)}
+        onName={(name) => {
+          setNameError(null);
+          setPersona(withName(persona, name));
+        }}
+        onNameAlt={(nameAlt) => {
+          setNameError(null);
+          set('nameAlt', nameAlt);
+        }}
       />
       <div className="grid gap-2">
         <Label htmlFor="persona-language">{t('language')}</Label>

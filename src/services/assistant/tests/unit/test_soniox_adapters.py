@@ -33,14 +33,14 @@ async def test_stt_session_sends_config_and_turns_tokens_into_transcripts() -> N
         await ws.send(json.dumps({'tokens': [], 'finished': True}))
 
     async with server(handler) as url:
-        session = SonioxSttSession('k', 'stt-rt-v5', ['bn', 'en'], ['Serenite'], url=url)
+        session = SonioxSttSession('k', 'stt-rt-v6', ['bn', 'en'], ['Serenite'], url=url)
         await session.send(b'\x00\x00')
         got = [t async for t in session.events()]
         await session.close()
     assert [(t.text, t.final) for t in got] == [('I am he', False), ('I am here', True)]
     assert got[-1].endpoint
     assert seen[0] == {
-        'model': 'stt-rt-v5',
+        'model': 'stt-rt-v6',
         'audio_format': 'pcm_s16le',
         'sample_rate': 16000,
         'num_channels': 1,

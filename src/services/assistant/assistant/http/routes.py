@@ -73,7 +73,7 @@ def create_app(
 
     @router.put('/persona')
     async def put_persona(body: PersonaSettings, user: User) -> PersonaSettings:
-        saved = await save_persona(store, usage, user.user_id, body, datetime.now(UTC))
+        saved = await save_persona(store, user.user_id, body, datetime.now(UTC))
         return PersonaSettings(**saved.model_dump(exclude={'previousName', 'renamedAt'}))
 
     @router.get('/notebook')

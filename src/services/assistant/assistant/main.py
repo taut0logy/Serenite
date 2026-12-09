@@ -95,7 +95,7 @@ def make_voice() -> VoiceDeps:
 
     key = env['SONIOX_API_KEY']
     return VoiceDeps(
-        SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5')),
+        SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v6')),
         SonioxTts(key, env.get('ASSISTANT_TTS_MODEL', 'tts-rt-v2')),
         soniox_voices(env),
     )

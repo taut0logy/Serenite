@@ -471,13 +471,13 @@
             "type": "string"
           },
           "name": {
-            "maxLength": 100,
+            "maxLength": 24,
             "title": "Name",
             "type": "string"
           },
           "nameAlt": {
             "default": "",
-            "maxLength": 100,
+            "maxLength": 24,
             "title": "Namealt",
             "type": "string"
           },

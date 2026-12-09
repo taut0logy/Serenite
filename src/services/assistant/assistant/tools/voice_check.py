@@ -80,7 +80,7 @@ async def run(args: argparse.Namespace) -> None:
     tts_model = env.get('ASSISTANT_TTS_MODEL', 'tts-rt-v2')
     if args.voices:
         return await list_voices(key, tts_model)
-    stt = SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v5'))
+    stt = SonioxStt(key, env.get('ASSISTANT_STT_MODEL', 'stt-rt-v6'))
     voice = args.voice or soniox_voices(env).of(args.voice_kind)
     lines = read_lines(args.say)
     if args.hear:

@@ -52,6 +52,8 @@ async def test_names_are_validated_and_renames_are_limited(client: httpx.AsyncCl
     over = await client.put(url, json={**body, 'name': 'Zed'}, headers=h)
     assert over.status_code == 429 and over.json()['code'] == 'assistant.rename_limit'
     assert (await client.put(url, json={**body, 'name': 'Miraaaaa'}, headers=h)).status_code == 200
+    spaced = await client.put(url, json={**body, 'name': ' Miraaaaa '}, headers=h)
+    assert spaced.status_code == 200
 
 
 async def test_notebook_preconditions(client: httpx.AsyncClient) -> None:

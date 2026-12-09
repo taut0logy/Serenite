@@ -46,8 +46,9 @@ export function CompanionSection() {
     setExpired(false);
     setNameError(null);
     try {
-      await companionApi.putPersona(next);
-      setPersona(next);
+      const saved = await companionApi.putPersona(next);
+      setPersona(saved);
+      setDraft({ name: saved.name, nameAlt: saved.nameAlt });
       toast.success(t('saved'));
     } catch (cause) {
       if (isExpired(cause)) setExpired(true);
@@ -87,8 +88,14 @@ export function CompanionSection() {
               name={draft.name}
               nameAlt={draft.nameAlt}
               problem={nameError}
-              onName={(name) => setDraft(withName(draft, name))}
-              onNameAlt={(nameAlt) => setDraft({ ...draft, nameAlt })}
+              onName={(name) => {
+                setNameError(null);
+                setDraft(withName(draft, name));
+              }}
+              onNameAlt={(nameAlt) => {
+                setNameError(null);
+                setDraft({ ...draft, nameAlt });
+              }}
             />
             <Button type="submit" className="justify-self-start" disabled={saving}>
               {t('saveName')}

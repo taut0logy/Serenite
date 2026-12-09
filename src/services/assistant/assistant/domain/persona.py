@@ -3,12 +3,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from assistant.domain.names import NAME_MAX
+
 
 class PersonaSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
-    name: str = Field(max_length=100)
-    nameAlt: str = Field(default='', max_length=100)
+    name: str = Field(max_length=NAME_MAX)
+    nameAlt: str = Field(default='', max_length=NAME_MAX)
     voice: Literal['male', 'female']
     language: Literal['bn', 'en', 'mixed']
     tone: Literal['gentle', 'direct']

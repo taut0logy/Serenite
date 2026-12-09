@@ -8,6 +8,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from assistant.application.ports import ConversationRow, NotebookRow, TurnRow, Tx
 from assistant.domain.persona import Persona
+from assistant.infrastructure.pg_usage import BUMP
 
 WIPE_TABLES = ('persona', 'notebook', 'conversations')
 KEPT_TABLES = ('countdown', 'ladder', 'usage', 'alert_log', 'contacts')
@@ -16,6 +17,12 @@ KEPT_TABLES = ('countdown', 'ladder', 'usage', 'alert_log', 'contacts')
 class PgTx:
     def __init__(self, conn: AsyncConnection) -> None:
         self._c = conn
+
+    async def bump(self, user_id: str, kind: str, bucket: str) -> int:
+        cur = await self._c.execute(BUMP, (user_id, kind, bucket))
+        row = await cur.fetchone()
+        assert row
+        return int(row[0])
 
     async def get_persona(self, user_id: str) -> Persona | None:
         cur = await self._c.execute(

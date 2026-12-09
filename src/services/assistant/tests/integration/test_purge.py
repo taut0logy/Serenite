@@ -12,7 +12,16 @@ from assistant.infrastructure.consumers import on_user_deleted
 from serenite_kit.consumer import run_consumer
 from serenite_kit.envelope import build_envelope
 
-TABLES = ('persona', 'notebook', 'conversations', 'turns', 'usage')
+TABLES = (
+    'persona',
+    'notebook',
+    'conversations',
+    'turns',
+    'usage',
+    'contacts',
+    'ladder',
+    'countdown',
+)
 
 
 async def seed(client: httpx.AsyncClient, pool: AsyncConnectionPool, user: str) -> None:
@@ -26,6 +35,15 @@ async def seed(client: httpx.AsyncClient, pool: AsyncConnectionPool, user: str) 
     await client.put(f'/v1/assistant/conversations/{cid}/turns/0', json={'blob': 'YQ'}, headers=h)
     async with pool.connection() as conn:
         await conn.execute("insert into usage values (%s, 'live', 'd:2026-12-09', 1)", (user,))
+        await conn.execute(
+            'insert into contacts (id, user_id, channel, locale, key_id, sealed) '
+            "values (%s, %s, 'sms', 'en', 'k1', '\\x00')",
+            (uuid.uuid4(), user),
+        )
+        await conn.execute('insert into ladder (user_id, level) values (%s, 2)', (user,))
+        await conn.execute(
+            "insert into countdown values (%s, %s, now(), 'running')", (user, uuid.uuid4())
+        )
 
 
 async def counts(pool: AsyncConnectionPool, user: str) -> dict[str, int]:
@@ -51,7 +69,7 @@ async def test_delete_all_keeps_usage_and_other_users(
     await seed(client, pool, 'alice')
     await seed(client, pool, 'bob')
     assert (await client.delete('/v1/assistant', headers=token('alice'))).status_code == 204
-    assert await counts(pool, 'alice') == dict.fromkeys(TABLES, 0) | {'usage': 1}
+    assert await counts(pool, 'alice') == dict.fromkeys(TABLES, 0) | {'usage': 1, 'contacts': 1}
     assert await counts(pool, 'bob') == dict.fromkeys(TABLES, 1)
 
 

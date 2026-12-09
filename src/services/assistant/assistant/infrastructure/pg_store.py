@@ -10,7 +10,7 @@ from assistant.application.ports import ConversationRow, NotebookRow, TurnRow, T
 from assistant.domain.persona import Persona
 
 WIPE_TABLES = ('persona', 'notebook', 'conversations', 'countdown', 'ladder')
-KEPT_TABLES = ('usage', 'alert_log')
+KEPT_TABLES = ('usage', 'alert_log', 'contacts')
 
 
 class PgTx:

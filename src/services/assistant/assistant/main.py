@@ -8,6 +8,8 @@ import httpx
 import nats
 from fastapi import FastAPI
 
+from assistant.application.alert_contacts import ContactAlerter
+from assistant.application.contacts import Contacts
 from assistant.application.grade_turn import Classifier
 from assistant.application.ladder_actions import Ladder
 from assistant.application.memory_pass import MemoryDeps
@@ -20,9 +22,11 @@ from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
 from assistant.infrastructure.classifier_fake import FakeClassifier
 from assistant.infrastructure.consumers import on_support_closed, on_user_deleted, sweep_loop
-from assistant.infrastructure.contacts_none import NoContacts
+from assistant.infrastructure.contact_crypto import ContactVault
 from assistant.infrastructure.countdown_loop import countdown_loop
 from assistant.infrastructure.model_fake import FakeChat
+from assistant.infrastructure.notify_client import NotifyClient
+from assistant.infrastructure.pg_contacts import PgContacts
 from assistant.infrastructure.pg_ladder import PgLadder
 from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
@@ -113,7 +117,10 @@ async def main() -> None:
     cache = RuleCache(rules)
     usage = PgUsage(pool)
     prompts = Prompts()
-    contacts = NoContacts()
+    contact_store = PgContacts(pool, ContactVault.from_env())
+    notify = NotifyClient(http, os.environ['NOTIFY_INTERNAL_URL'], signer)
+    contacts = ContactAlerter(contact_store, notify)
+    contact_service = Contacts(contact_store, notify, usage, os.environ['ASSISTANT_PUBLIC_ORIGIN'])
     ladder_store = PgLadder(pool)
     ladder = Ladder(ladder_store, contacts)
     turns = TurnDeps(chat, classifier, cache, detect_risk, ladder, prompts, usage)
@@ -130,7 +137,9 @@ async def main() -> None:
     tasks = [
         asyncio.create_task(
             run_apps(
-                create_app(store, require_user(verifier), rules, cache, live, memory),
+                create_app(
+                    store, require_user(verifier), rules, cache, live, memory, contact_service
+                ),
                 internal,
                 int(os.environ.get('ASSISTANT_PORT', '4110')),
                 int(os.environ.get('ASSISTANT_INTERNAL_PORT', '4111')),

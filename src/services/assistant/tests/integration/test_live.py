@@ -25,7 +25,6 @@ from assistant.domain.persona import Persona
 from assistant.http.live_socket import LiveDeps
 from assistant.http.routes import create_app
 from assistant.infrastructure.classifier_fake import FakeClassifier
-from assistant.infrastructure.contacts_none import NoContacts
 from assistant.infrastructure.model_fake import FakeChat
 from assistant.infrastructure.pg_ladder import PgLadder
 from assistant.infrastructure.pg_rules import PgRules
@@ -64,10 +63,15 @@ class Env:
         return ws
 
 
+class NoAlerts:
+    async def alert(self, user_id: str) -> int:
+        return 0
+
+
 @pytest.fixture
 async def env(pool: Pool) -> AsyncIterator[Env]:
     store, usage, rules = PgStore(pool), PgUsage(pool), PgRules(pool)
-    prompts, model, ladder = Prompts(), FakeChat(), Ladder(PgLadder(pool), NoContacts())
+    prompts, model, ladder = Prompts(), FakeChat(), Ladder(PgLadder(pool), NoAlerts())
     verifier = UserTokenVerifier(Keys())
     turns = TurnDeps(
         model,

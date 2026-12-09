@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, FastAPI, Path, Request, Response
 from fastapi.responses import JSONResponse
 
+from assistant.application.contacts import Contacts
 from assistant.application.conversations import (
     load_turns,
     recent_conversations,
@@ -22,6 +23,7 @@ from assistant.application.save_persona import load_persona, save_persona
 from assistant.domain.limits import SEQ_MAX
 from assistant.domain.persona import Persona
 from assistant.http.admin_routes import admin_router
+from assistant.http.contact_routes import contact_router
 from assistant.http.deps import etag, preconditions
 from assistant.http.live_socket import LiveDeps, register_live
 from assistant.http.memory_routes import memory_router
@@ -51,6 +53,7 @@ def create_app(
     cache: RuleCache,
     live: LiveDeps | None = None,
     memory: MemoryDeps | None = None,
+    contacts: Contacts | None = None,
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(BodyLimit)
@@ -117,6 +120,8 @@ def create_app(
     app.include_router(admin_router(rules, cache, user_dep))
     if memory:
         app.include_router(memory_router(memory, user_dep))
+    if contacts:
+        app.include_router(contact_router(contacts, store, user_dep))
     if live:
         register_live(app, live)
     return app

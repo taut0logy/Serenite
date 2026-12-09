@@ -1,38 +1,47 @@
 {
   "source": "Open Peeps by Pablo Stanley, CC0, https://www.openpeeps.com",
   "faces": {
-    "neutral": { "src": "/companion/faces/peep-82.svg", "eyes": [56, 70, 56], "mouth": [64.5, 70] },
+    "male": {
+      "src": "/companion/faces/peep-21.svg",
+      "eyes": [52, 69, 51],
+      "mouth": [62.5, 66.5]
+    },
+    "female": { "src": "/companion/faces/peep-82.svg", "eyes": [56, 70, 56], "mouth": [64.5, 70] }
+  },
+  "expressions": {
+    "neutral": { "mouth": "M-6 0 H6", "lid": 0, "tilt": 0, "wash": null },
     "warm": {
-      "src": "/companion/faces/peep-27.svg",
-      "eyes": [56.5, 69.5, 56],
-      "mouth": [64.5, 70]
+      "mouth": "M-6 -1 Q0 4 6 -1",
+      "lid": 0.15,
+      "tilt": 0,
+      "wash": "rgba(255,190,120,0.12)"
     },
-    "happy": { "src": "/companion/faces/peep-16.svg", "eyes": [57, 70, 55.5], "mouth": [65, 70] },
+    "happy": {
+      "mouth": "M-7 -2 Q0 7 7 -2",
+      "lid": 0.1,
+      "tilt": 2,
+      "wash": "rgba(255,190,120,0.16)"
+    },
     "encouraging": {
-      "src": "/companion/faces/peep-87.svg",
-      "eyes": [51, 67, 57],
-      "mouth": [64, 70]
+      "mouth": "M-6 -1 Q0 5 6 -1",
+      "lid": 0.1,
+      "tilt": -2,
+      "wash": "rgba(255,190,120,0.1)"
     },
-    "listening": {
-      "src": "/companion/faces/peep-82.svg",
-      "eyes": [56, 70, 56],
-      "mouth": [64.5, 70]
+    "listening": { "mouth": "M-4 0 Q0 2 4 0", "lid": 0, "tilt": 3, "wash": null },
+    "thinking": {
+      "mouth": "M-5 1 Q0 -1 5 -2",
+      "lid": 0.3,
+      "tilt": -3,
+      "wash": "rgba(110,140,200,0.08)"
     },
-    "thinking": { "src": "/companion/faces/peep-93.svg", "eyes": [56, 69, 57], "mouth": [65, 70] },
     "concerned": {
-      "src": "/companion/faces/peep-75.svg",
-      "eyes": [62.5, 75, 57],
-      "mouth": [70, 71]
+      "mouth": "M-5 2 Q0 -2 5 2",
+      "lid": 0.4,
+      "tilt": 2,
+      "wash": "rgba(110,140,200,0.12)"
     },
-    "serious": {
-      "src": "/companion/faces/peep-80.svg",
-      "eyes": [58, 69.5, 56.5],
-      "mouth": [67, 69]
-    },
-    "speaking": {
-      "src": "/companion/faces/peep-27.svg",
-      "eyes": [56.5, 69.5, 56],
-      "mouth": [64.5, 70]
-    }
+    "serious": { "mouth": "M-5 0 H5", "lid": 0.35, "tilt": 0, "wash": "rgba(110,140,200,0.1)" },
+    "speaking": { "mouth": "M-6 -1 Q0 4 6 -1", "lid": 0, "tilt": 0, "wash": null }
   }
 }

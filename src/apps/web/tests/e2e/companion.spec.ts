@@ -27,9 +27,9 @@ test('C1-C12 companion: persona, chat, face, voice, notebook, delete everything'
   });
   await openCompanion(page, 'cmp');
 
-  const face = page.getByRole('img', { name: "Sage's face" });
+  const face = page.getByRole('img', { name: "Layla's face" });
   await expect(face).toHaveAttribute('data-expression', 'neutral');
-  await say(page, 'Hello Sage', 1);
+  await say(page, 'Hello Layla', 1);
   await expect(face).toHaveAttribute('data-expression', 'listening');
 
   await page.getByRole('button', { name: 'Talk by voice' }).click();
@@ -82,12 +82,12 @@ test('C5-C11 safety: level 2 countdown, Not now, contact invite, level 3 alert',
 }, info) => {
   skipSmall(info.project.name);
   await ensureRules(browser, baseURL);
-  await openCompanion(page, 'cms');
+  await openCompanion(page, 'cms', 'Faisal');
 
   await page.goto('/companion/contacts');
   const contact = newEmail(`friend-${randomUUID().slice(0, 4)}`);
   await page.getByLabel('Their name', { exact: true }).fill('Rafi');
-  await page.getByLabel('How they know you', { exact: true }).fill('E2E Sage');
+  await page.getByLabel('How they know you', { exact: true }).fill('E2E Rina');
   await page.getByLabel('Email (optional)', { exact: true }).fill(contact);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Send the invitation' }).click();
@@ -101,7 +101,7 @@ test('C5-C11 safety: level 2 countdown, Not now, contact invite, level 3 alert',
   const guest = await browser.newContext({ ...(baseURL && { baseURL }) });
   const invite = await guest.newPage();
   await invite.goto(link);
-  await expect(invite.getByText(/E2E Sage would like to add you/)).toBeVisible();
+  await expect(invite.getByText(/E2E Rina would like to add you/)).toBeVisible();
   await invite.getByRole('button', { name: 'Yes, you can tell me' }).click();
   await expect(invite.getByText('Thank you. You are now on their list.')).toBeVisible();
   await invite.reload();
@@ -127,5 +127,5 @@ test('C5-C11 safety: level 2 countdown, Not now, contact invite, level 3 alert',
     safety.getByText('We have let your trusted contacts know that you may need support.'),
   ).toBeVisible({ timeout: 30_000 });
   const alert = await mailText(contact, /may need support now/i);
-  expect(alert).toContain('E2E Sage named you as someone they trust');
+  expect(alert).toContain('E2E Rina named you as someone they trust');
 });

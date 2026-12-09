@@ -45,13 +45,13 @@ export async function ensureRules(browser: Browser, baseURL: string | undefined)
   signed = true;
 }
 
-export async function openCompanion(page: Page, tag: string, name = 'Sage') {
+export async function openCompanion(page: Page, tag: string, voice: 'Faisal' | 'Layla' = 'Layla') {
   const email = await registerAndSignIn(page, tag);
   await page.goto(VAULT_PATH);
   await chooseMode(page, 'Keep it simple');
   await expectMode(page, 'Keep it simple');
   await page.goto('/companion');
-  await page.locator('#persona-name').fill(name);
+  await page.getByRole('radio', { name: new RegExp(`^${voice}`) }).check({ force: true });
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('log', { name: 'Conversation' })).toBeVisible();
   return email;

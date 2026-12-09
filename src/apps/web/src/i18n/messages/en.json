@@ -1523,6 +1523,13 @@
   "companionSettings": {
     "title": "Companion settings",
     "back": "Back to the companion",
+    "companion": {
+      "title": "Face and voice",
+      "body": "Choose a male or female face and voice. Each keeps the same face and voice every time.",
+      "saved": "Saved.",
+      "failed": "We could not save this. Please try again.",
+      "none": "Set up the companion first, then you can change this."
+    },
     "diary": {
       "title": "Diary link",
       "body": "Let the companion use short summaries of your diary, so it can follow how you have been. They are read on your device and sent only while you talk.",
@@ -1639,6 +1646,10 @@
   "companion": {
     "title": "Companion",
     "intro": "A calm place to talk things through. Your conversations are saved encrypted, so only you can read them. While you talk, your words are sent to a language model to write the replies, used and not kept.",
+    "names": {
+      "male": "Faisal",
+      "female": "Layla"
+    },
     "loadFailed": "We could not open the companion.",
     "avatar": "{name}'s face",
     "log": "Conversation",
@@ -1694,8 +1705,14 @@
     },
     "persona": {
       "title": "Set up your companion",
-      "intro": "Choose a name and how you would like it to talk. You can change this later.",
+      "intro": "Choose a name, a face and voice, and how you would like them to talk. You can change this later.",
+      "voice": "Face and voice",
+      "voices": {
+        "male": "Calm and steady, a man's face and voice.",
+        "female": "Warm and patient, a woman's face and voice."
+      },
       "name": "Name",
+      "nameHint": "Leave it empty to use the suggested name.",
       "language": "Language",
       "languages": {
         "en": "English",

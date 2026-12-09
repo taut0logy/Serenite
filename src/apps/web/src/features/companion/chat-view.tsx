@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { ExpiredNotice } from '../diary/expired-notice';
 import { Avatar } from './avatar';
+import type { Voice } from './voices';
 import { ChatInput } from './chat-input';
 import type { Phase } from './conversation-state';
 import { SafetyPanel } from './safety-panel';
@@ -27,10 +28,12 @@ const typing: Phase[] = ['idle', 'ready'];
 
 export function ChatView({
   name,
+  voice,
   conversation,
   onDirtyChange,
 }: {
   name: string;
+  voice: Voice;
   conversation: Conversation;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -52,6 +55,7 @@ export function ChatView({
     <div className="grid gap-4">
       <div className="flex items-center gap-4">
         <Avatar
+          voice={voice}
           expression={state.expression}
           label={t('avatar', { name })}
           mouthOpen={conversation.voice.mouth}

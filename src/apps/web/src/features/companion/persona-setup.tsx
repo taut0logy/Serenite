@@ -11,6 +11,7 @@ import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { ExpiredNotice } from '../diary/expired-notice';
 import type { Persona } from './companion-api';
+import { CompanionChoice } from './companion-choice';
 
 export function PersonaSetup({
   initial,
@@ -20,6 +21,7 @@ export function PersonaSetup({
   onSave: (persona: Persona) => Promise<void>;
 }) {
   const t = useTranslations('companion.persona');
+  const names = useTranslations('companion.names');
   const problem = useProblemMessage();
   const [persona, setPersona] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -32,7 +34,7 @@ export function PersonaSetup({
     setFailure(null);
     setExpired(false);
     try {
-      await onSave({ ...persona, name: persona.name.trim() });
+      await onSave({ ...persona, name: persona.name.trim() || names(persona.voice) });
     } catch (cause) {
       if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
       else setFailure(problem(cause));
@@ -50,14 +52,17 @@ export function PersonaSetup({
     >
       <h2 className="text-xl font-semibold">{t('title')}</h2>
       <p className="text-muted-foreground">{t('intro')}</p>
+      <CompanionChoice value={persona.voice} onChange={(v) => set('voice', v)} />
       <div className="grid gap-2">
         <Label htmlFor="persona-name">{t('name')}</Label>
         <Input
           id="persona-name"
           value={persona.name}
           maxLength={30}
+          placeholder={names(persona.voice)}
           onChange={(e) => set('name', e.target.value)}
         />
+        <p className="text-sm text-muted-foreground">{t('nameHint')}</p>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="persona-language">{t('language')}</Label>
@@ -106,12 +111,7 @@ export function PersonaSetup({
           {failure}
         </p>
       )}
-      <Button
-        type="submit"
-        size="lg"
-        className="justify-self-start"
-        disabled={saving || persona.name.trim() === ''}
-      >
+      <Button type="submit" size="lg" className="justify-self-start" disabled={saving}>
         {saving ? t('saving') : t('save')}
       </Button>
     </form>

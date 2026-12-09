@@ -1,3 +1,4 @@
+import { VOICES, type Voice } from './voices';
 import { EXPRESSIONS, type Expression } from './live-client';
 
 export interface FaceArt {
@@ -6,32 +7,57 @@ export interface FaceArt {
   mouth: [number, number];
 }
 
-export type FaceMap = Partial<Record<Expression, FaceArt>>;
+export interface Overlay {
+  mouth: string;
+  lid: number;
+  tilt: number;
+  wash: string | null;
+}
+
+export interface Manifest {
+  faces: Partial<Record<Voice, FaceArt>>;
+  expressions: Partial<Record<Expression, Overlay>>;
+}
 
 const nums = (v: unknown, n: number): v is number[] =>
   Array.isArray(v) && v.length === n && v.every((x) => typeof x === 'number');
 
-export function parseManifest(raw: unknown): FaceMap {
-  const faces = (raw as { faces?: Record<string, Partial<FaceArt>> } | null)?.faces ?? {};
-  const out: FaceMap = {};
+const isFace = (f: Partial<FaceArt> | undefined): f is FaceArt =>
+  !!f &&
+  typeof f.src === 'string' &&
+  f.src.startsWith('/companion/faces/') &&
+  nums(f.eyes, 3) &&
+  nums(f.mouth, 2);
+
+const isOverlay = (o: Partial<Overlay> | undefined): o is Overlay =>
+  !!o &&
+  typeof o.mouth === 'string' &&
+  /^[MLHQ0-9 .-]+$/.test(o.mouth) &&
+  typeof o.lid === 'number' &&
+  typeof o.tilt === 'number' &&
+  (o.wash === null || (typeof o.wash === 'string' && /^rgba\([\d., ]+\)$/.test(o.wash)));
+
+export function parseManifest(raw: unknown): Manifest {
+  const m = (raw ?? {}) as {
+    faces?: Record<string, Partial<FaceArt>>;
+    expressions?: Record<string, Partial<Overlay>>;
+  };
+  const out: Manifest = { faces: {}, expressions: {} };
+  for (const id of VOICES) {
+    const face = m.faces?.[id];
+    if (isFace(face)) out.faces[id] = face;
+  }
   for (const id of EXPRESSIONS) {
-    const f = faces[id];
-    if (
-      f &&
-      typeof f.src === 'string' &&
-      f.src.startsWith('/companion/faces/') &&
-      nums(f.eyes, 3) &&
-      nums(f.mouth, 2)
-    )
-      out[id] = f as FaceArt;
+    const overlay = m.expressions?.[id];
+    if (isOverlay(overlay)) out.expressions[id] = overlay;
   }
   return out;
 }
 
-let cached: Promise<FaceMap> | undefined;
+let cached: Promise<Manifest> | undefined;
 
-export const loadFaces = () =>
+export const loadManifest = () =>
   (cached ??= fetch('/companion/manifest.json')
     .then((r) => (r.ok ? r.json() : null))
     .then(parseManifest)
-    .catch(() => ({})));
+    .catch(() => parseManifest(null)));

@@ -426,6 +426,11 @@ export interface components {
              * @enum {string}
              */
             tone: "gentle" | "direct";
+            /**
+             * Voice
+             * @enum {string}
+             */
+            voice: "male" | "female";
         };
         /** Revision */
         Revision: {

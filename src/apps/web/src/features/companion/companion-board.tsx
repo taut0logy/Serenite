@@ -21,7 +21,13 @@ import { PersonaSetup } from './persona-setup';
 import { useCompanion } from './use-companion';
 import { useConversation, type NotebookRef } from './use-conversation';
 
-const DEFAULT_PERSONA: Persona = { name: '', language: 'en', tone: 'gentle', diaryLink: false };
+const DEFAULT_PERSONA: Persona = {
+  name: '',
+  voice: 'female',
+  language: 'en',
+  tone: 'gentle',
+  diaryLink: false,
+};
 
 export function CompanionBoard({ userId, vaultKey }: { userId: string; vaultKey: Bytes }) {
   const t = useTranslations('companion');
@@ -68,6 +74,7 @@ function Talk({
     <div className="grid gap-6">
       <ChatView
         name={persona.name}
+        voice={persona.voice}
         conversation={conversation}
         onDirtyChange={(dirty) => (draft.current = dirty)}
       />

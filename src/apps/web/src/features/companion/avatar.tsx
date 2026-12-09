@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { loadFaces, type FaceArt, type FaceMap } from './avatar-manifest';
+import { loadManifest, type FaceArt, type Manifest, type Overlay } from './avatar-manifest';
+import type { Voice } from './voices';
 import type { Expression } from './live-client';
 
 interface Face {
@@ -25,21 +26,30 @@ const FACES: Record<Expression, Face> = {
 const at = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
 
 export function Avatar({
+  voice,
   expression,
   label,
   mouthOpen = false,
 }: {
+  voice: Voice;
   expression: Expression;
   label: string;
   mouthOpen?: boolean;
 }) {
-  const [faces, setFaces] = useState<FaceMap>({});
+  const [manifest, setManifest] = useState<Manifest | null>(null);
   useEffect(() => {
-    void loadFaces().then(setFaces);
+    void loadManifest().then(setManifest);
   }, []);
-  const art = faces[expression];
-  return art ? (
-    <Portrait art={art} expression={expression} label={label} mouthOpen={mouthOpen} />
+  const art = manifest?.faces[voice];
+  const overlay = manifest?.expressions[expression] ?? manifest?.expressions.neutral;
+  return art && overlay ? (
+    <Portrait
+      art={art}
+      overlay={overlay}
+      expression={expression}
+      label={label}
+      mouthOpen={mouthOpen}
+    />
   ) : (
     <Placeholder expression={expression} label={label} mouthOpen={mouthOpen} />
   );
@@ -47,17 +57,19 @@ export function Avatar({
 
 function Portrait({
   art,
+  overlay,
   expression,
   label,
   mouthOpen,
 }: {
   art: FaceArt;
+  overlay: Overlay;
   expression: Expression;
   label: string;
   mouthOpen: boolean;
 }) {
   const [xl, xr, ey] = art.eyes;
-  const lid = 'absolute h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white';
+  const lid = 'absolute w-[7%] -translate-x-1/2 rounded-t-full bg-white';
   return (
     <div
       role="img"
@@ -65,22 +77,64 @@ function Portrait({
       data-expression={expression}
       className="relative size-24 shrink-0 overflow-hidden rounded-full border bg-white sm:size-32"
     >
-      <div className="absolute inset-0 origin-bottom motion-safe:animate-breathe">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static local art */}
-        <img src={art.src} alt="" className="size-full" draggable={false} />
-        <div aria-hidden className="absolute inset-0 opacity-0 motion-safe:animate-blink">
-          {[xl, xr].map((x) => (
-            <span key={x} className={lid} style={at(x, ey)}>
-              <span className="absolute top-1/2 left-0 h-[2px] w-full -translate-y-1/2 rounded bg-black" />
-            </span>
-          ))}
+      <div
+        className="absolute inset-0 motion-safe:transition-transform motion-safe:duration-300"
+        style={{ transform: `rotate(${overlay.tilt}deg)` }}
+      >
+        <div className="absolute inset-0 origin-bottom motion-safe:animate-breathe">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static local art */}
+          <img src={art.src} alt="" className="size-full" draggable={false} />
+          <div aria-hidden className="absolute inset-0 opacity-0 motion-safe:animate-blink">
+            {[xl, xr].map((x) => (
+              <span
+                key={x}
+                className="absolute h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+                style={at(x, ey)}
+              >
+                <span className="absolute top-1/2 left-0 h-[2px] w-full -translate-y-1/2 rounded bg-black" />
+              </span>
+            ))}
+          </div>
+          {overlay.lid > 0 &&
+            [xl, xr].map((x) => (
+              <span
+                key={x}
+                aria-hidden
+                className={lid}
+                style={{
+                  ...at(x, ey - 3.5),
+                  height: `${overlay.lid * 7}%`,
+                  borderBottom: '2px solid black',
+                }}
+              />
+            ))}
+          <svg
+            aria-hidden
+            viewBox="-12 -6 24 12"
+            className="absolute h-[9%] w-[14%] -translate-x-1/2 -translate-y-1/2"
+            style={at(...art.mouth)}
+          >
+            <rect x="-12" y="-6" width="24" height="12" rx="6" fill="white" />
+            {!mouthOpen && (
+              <path
+                d={overlay.mouth}
+                fill="none"
+                stroke="black"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
+          <span
+            aria-hidden
+            data-mouth={mouthOpen ? 'open' : 'closed'}
+            className="absolute h-[6%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black transition-opacity duration-75"
+            style={{ ...at(...art.mouth), opacity: mouthOpen ? 1 : 0 }}
+          />
         </div>
-        <span
-          aria-hidden
-          data-mouth={mouthOpen ? 'open' : 'closed'}
-          className="absolute h-[6%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black transition-opacity duration-75"
-          style={{ ...at(...art.mouth), opacity: mouthOpen ? 1 : 0 }}
-        />
+        {overlay.wash && (
+          <div aria-hidden className="absolute inset-0" style={{ background: overlay.wash }} />
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,12 @@
 import { authedApi } from '@/lib/api';
 import { apiProblem } from '@/features/vault/api-problem';
 import type { Line, Notebook } from './companion-codec';
+import type { Voice } from './voices';
 import { CompanionProblem } from './companion-problem';
 
 export interface Persona {
   name: string;
+  voice: Voice;
   language: 'bn' | 'en' | 'mixed';
   tone: 'gentle' | 'direct';
   diaryLink: boolean;

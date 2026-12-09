@@ -12,7 +12,7 @@ for name in $(grep -h -E '^[A-Z_]+(PASSWORD|SECRET|KEY|HMAC_KEY)=$' $files | gre
   case $name in
     KEY_ENCRYPTION_KEY | ANALYTICS_PSEUDONYM_KEY | MEET_SESSION_SECRET | MEET_TURN_SECRET) value=$(openssl rand -base64 32) ;;
     ASSISTANT_KEY_ENCRYPTION_KEY | ASSISTANT_INDEX_KEY) value=$(openssl rand -base64 32) ;;
-    GROUPS_SIGNING_KEY | ASSISTANT_SIGNING_KEY) value=$(openssl genpkey -algorithm ed25519 -outform DER | base64 -w0) ;;
+    GROUPS_SIGNING_KEY | PROFILE_SIGNING_KEY | ASSISTANT_SIGNING_KEY) value=$(openssl genpkey -algorithm ed25519 -outform DER | base64 -w0) ;;
     NOTIFY_VAPID_PRIVATE_KEY) value=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 | base64 -w0) ;;
     *) value=p$(openssl rand -hex 24) ;;
   esac

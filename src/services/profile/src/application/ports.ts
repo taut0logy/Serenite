@@ -58,8 +58,31 @@ export interface AssessmentRow {
   priorities: string[];
 }
 
+export interface BandRow {
+  completedAt: Date;
+  instrument: string;
+  band: Band;
+}
+
 export interface AssessmentReader {
   page(userId: string, limit: number, before?: number): Promise<AssessmentRow[]>;
+  latestPerInstrument(userId: string): Promise<AssessmentRow[]>;
+  bands(userId: string): Promise<BandRow[]>;
+}
+
+export interface FacilitatesCheck {
+  facilitates(facilitatorId: string, memberId: string): Promise<boolean>;
+}
+
+export class GroupsUnavailableError extends Error {
+  constructor() {
+    super('groups unavailable');
+    this.name = 'GroupsUnavailableError';
+  }
+}
+
+export interface AdminAuditSink {
+  record(event: PendingEvent): Promise<void>;
 }
 
 export interface DraftRecord {

@@ -9,7 +9,7 @@ export interface ReassessmentStatus {
 }
 
 export async function reassessmentStatus(
-  deps: { reader: AssessmentReader; clock: Clock },
+  deps: { reader: Pick<AssessmentReader, 'page'>; clock: Clock },
   userId: string,
 ): Promise<ReassessmentStatus> {
   const [latest] = await deps.reader.page(userId, 1);

@@ -62,6 +62,10 @@ export const listResponse = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export const memberBandsResponse = z.array(
+  z.strictObject({ completedAt: z.iso.datetime(), instrument: z.string(), band: bandSchema }),
+);
+
 export const comparisonResponse = z.object({
   domains: z
     .array(z.object({ domain: z.string(), verdict: z.enum(['improved', 'worsened', 'stable']) }))

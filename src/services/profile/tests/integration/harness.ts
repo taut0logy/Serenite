@@ -36,6 +36,8 @@ import {
   createClassifier,
   type ClassifierConfig,
 } from '../../src/infrastructure/openai-compatible-classifier.js';
+import { createAdminAuditSink } from '../../src/infrastructure/admin-audit-sink.js';
+import { GroupsUnavailableError, type FacilitatesCheck } from '../../src/application/ports.js';
 import { createPrisma } from '../../src/infrastructure/prisma.js';
 
 process.loadEnvFile(
@@ -79,6 +81,18 @@ export const validBody = (over: Record<string, unknown> = {}) => {
     responses: 'AAECAwQFBgc',
     ...over,
   };
+};
+
+export const facilitation = {
+  pairs: new Set<string>(),
+  down: false,
+};
+
+const fakeGroups: FacilitatesCheck = {
+  facilitates: (facilitatorId, memberId) => {
+    if (facilitation.down) return Promise.reject(new GroupsUnavailableError());
+    return Promise.resolve(facilitation.pairs.has(`${facilitatorId}:${memberId}`));
+  },
 };
 
 export async function startProfile(name: string, classifier: ClassifierConfig | null = null) {
@@ -139,7 +153,11 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
   const clock = () => new Date();
   registerHttp(app.public, {
     submit: { store: createAssessmentStore(db), clock, newId: newEventId },
-    reads: { reader: createAssessmentReader(db), clock },
+    reads: {
+      reader: createAssessmentReader(db),
+      clock,
+      history: { facilitates: fakeGroups, audit: createAdminAuditSink(db) },
+    },
     drafts: { drafts: createDraftStore(db), clock },
     calibration: {
       consents: createConsentStore(db),
@@ -151,6 +169,7 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
     sql: db,
   });
   registerInternalRoutes(app.internal, {
+    publicJwk: { ...(await exportJWK(pair.publicKey)), kid: 'k1' },
     source: createEligibilitySource(db),
     clock,
     verify: createServiceTokenVerifier({
@@ -167,6 +186,21 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
     new SignJWT({
       sid: `s-${userId}`,
       roles: ['user'],
+      auth_time: Math.floor(Date.now() / 1000),
+      amr: ['pwd'],
+    })
+      .setProtectedHeader({ alg: 'EdDSA', kid: 'k1' })
+      .setSubject(userId)
+      .setIssuer('auth')
+      .setAudience('serenite-api')
+      .setIssuedAt()
+      .setExpirationTime('10m')
+      .sign(privateKey);
+
+  const roleToken = (userId: string, roles: string[]): Promise<string> =>
+    new SignJWT({
+      sid: `s-${userId}`,
+      roles,
       auth_time: Math.floor(Date.now() / 1000),
       amr: ['pwd'],
     })
@@ -272,6 +306,7 @@ export async function startProfile(name: string, classifier: ClassifierConfig | 
     submit,
     call,
     userToken,
+    roleToken,
     deleted,
     userDeleted,
     eligibility,

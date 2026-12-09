@@ -8,7 +8,11 @@ const unused = (): never => {
 const app = await createService({ name: 'profile', publicPort: 0, internalPort: 0 });
 registerHttp(app.public, {
   submit: { store: { save: unused }, clock: unused, newId: unused },
-  reads: { reader: { page: unused }, clock: unused },
+  reads: {
+    reader: { page: unused, latestPerInstrument: unused, bands: unused },
+    clock: unused,
+    history: { facilitates: { facilitates: unused }, audit: { record: unused } },
+  },
   drafts: { drafts: { get: unused, put: unused, delete: unused }, clock: unused },
   calibration: {
     consents: { get: unused, set: unused },

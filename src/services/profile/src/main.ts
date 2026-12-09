@@ -34,6 +34,9 @@ import { createDraftStore } from './infrastructure/draft-store.js';
 import { startUserDeletedConsumer } from './infrastructure/user-deleted-consumer.js';
 import { requiredEnv } from './infrastructure/required-env.js';
 import { createPrisma } from './infrastructure/prisma.js';
+import { createAdminAuditSink } from './infrastructure/admin-audit-sink.js';
+import { createFacilitatesClient } from './infrastructure/groups-facilitates-client.js';
+import { loadSigningKey } from './infrastructure/signing-key.js';
 
 const log = createLogger({ service: 'profile', level: process.env['LOG_LEVEL'] ?? 'info' });
 const db = createPrisma(requiredEnv(process.env, 'DATABASE_URL'));
@@ -44,6 +47,7 @@ const nats = connectNats({
   service: 'profile',
 });
 const denylist = new SessionDenylist();
+const signing = await loadSigningKey(process.env);
 const clock = () => new Date();
 // Until groups publishes keys (M3) the trust map is empty and every internal call is 401.
 const groupsJwks = process.env['GROUPS_JWKS_URL'];
@@ -67,7 +71,18 @@ userAuth(
 );
 registerHttp(app.public, {
   submit: { store: createAssessmentStore(db), clock, newId: newEventId },
-  reads: { reader: createAssessmentReader(db), clock },
+  reads: {
+    reader: createAssessmentReader(db),
+    clock,
+    history: {
+      facilitates: createFacilitatesClient({
+        baseUrl: requiredEnv(process.env, 'GROUPS_INTERNAL_URL'),
+        privateKey: signing.privateKey,
+        kid: signing.kid,
+      }),
+      audit: createAdminAuditSink(db),
+    },
+  },
   drafts: { drafts: createDraftStore(db), clock },
   calibration: {
     consents: createConsentStore(db),
@@ -79,6 +94,7 @@ registerHttp(app.public, {
   sql: db,
 });
 registerInternalRoutes(app.internal, {
+  publicJwk: signing.publicJwk,
   source: createEligibilitySource(db),
   clock,
   verify: createServiceTokenVerifier({

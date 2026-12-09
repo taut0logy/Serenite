@@ -1,23 +1,33 @@
-import { AppError, problemResponses, requireUser, type ZodApp } from '@serenite/service-kit';
+import {
+  AppError,
+  problemResponses,
+  requireRole,
+  requireUser,
+  type ZodApp,
+} from '@serenite/service-kit';
 import { compareLatest } from '../application/compare-latest.js';
+import { z } from 'zod';
+import {
+  facilitatorHistory,
+  NotFacilitatedError,
+  type FacilitatorHistoryDeps,
+} from '../application/facilitator-history.js';
 import { listAssessments } from '../application/list-assessments.js';
-import type { AssessmentReader, Clock } from '../application/ports.js';
+import { GroupsUnavailableError, type AssessmentReader, type Clock } from '../application/ports.js';
 import { reassessmentStatus } from '../application/reassessment-status.js';
-import { comparisonResponse, listQuery, listResponse, reassessmentResponse } from './schemas.js';
+import {
+  comparisonResponse,
+  listQuery,
+  listResponse,
+  memberBandsResponse,
+  reassessmentResponse,
+} from './schemas.js';
 
 export interface ReadDeps {
   reader: AssessmentReader;
   clock: Clock;
+  history: Omit<FacilitatorHistoryDeps, 'reader' | 'clock'>;
 }
-
-const encodeCursor = (seq: number): string => Buffer.from(String(seq)).toString('base64url');
-const decodeCursor = (cursor: string): number => {
-  const text = Buffer.from(cursor, 'base64url').toString();
-  const seq = Number(text);
-  if (!/^[1-9]\d{0,9}$/.test(text) || seq > 2 ** 31 - 1)
-    throw new AppError('request.bad_cursor', 400);
-  return seq;
-};
 
 const security = [{ bearer: [] }];
 
@@ -34,16 +44,10 @@ export function registerAssessmentReads(app: ZodApp, deps: ReadDeps): void {
         },
       },
       async (req) => {
-        const { limit, cursor } = req.query;
-        const page = await listAssessments(
-          deps.reader,
-          req.user!.userId,
-          limit,
-          cursor ? decodeCursor(cursor) : undefined,
-        );
+        const items = await listAssessments(deps.reader, req.user!.userId);
         return {
-          items: page.items.map((a) => ({ ...a, completedAt: a.completedAt.toISOString() })),
-          nextCursor: page.nextSeq === null ? null : encodeCursor(page.nextSeq),
+          items: items.map((a) => ({ ...a, completedAt: a.completedAt.toISOString() })),
+          nextCursor: null,
         };
       },
     );
@@ -62,6 +66,37 @@ export function registerAssessmentReads(app: ZodApp, deps: ReadDeps): void {
           lastCompletedAt: s.lastCompletedAt?.toISOString() ?? null,
           dueAt: s.dueAt?.toISOString() ?? null,
         };
+      },
+    );
+    done();
+  });
+  void app.register((r: ZodApp, _opts, done) => {
+    r.addHook('preHandler', requireRole('facilitator', 'admin'));
+    r.get(
+      '/v1/profile/members/:userId/assessments',
+      {
+        schema: {
+          security,
+          params: z.object({ userId: z.string().min(1).max(200) }),
+          response: { 200: memberBandsResponse, ...problemResponses(401, 403, 404, 503) },
+        },
+      },
+      async (req) => {
+        try {
+          const rows = await facilitatorHistory(
+            { ...deps.history, reader: deps.reader, clock: deps.clock },
+            req.user!,
+            req.params.userId,
+            req.id,
+          );
+          return rows.map((r) => ({ ...r, completedAt: r.completedAt.toISOString() }));
+        } catch (err) {
+          if (err instanceof NotFacilitatedError) throw new AppError('assessment.not_found', 404);
+          if (err instanceof GroupsUnavailableError) {
+            throw new AppError('profile.groups_unavailable', 503);
+          }
+          throw err;
+        }
       },
     );
     done();

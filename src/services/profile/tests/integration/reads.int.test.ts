@@ -21,23 +21,18 @@ afterAll(async () => {
   await h.stop();
 });
 
-test('list paginates newest first by seq; another user sees none of it', async () => {
+test('list shows the newest attempt only; another user sees none of it', async () => {
   const u = user();
-  const ids: string[] = [];
-  for (let i = 0; i < 3; i++) {
-    ids.unshift((await json<{ id: string }>(await h.submit(u, validBody()))).id);
-  }
-  const first = await json<{ items: Array<Record<string, unknown>>; nextCursor: string | null }>(
-    await h.call(u, 'GET', '/v1/profile/assessments?limit=2'),
+  let latest = '';
+  for (let i = 0; i < 3; i++)
+    latest = (await json<{ id: string }>(await h.submit(u, validBody()))).id;
+  const list = await json<{ items: Array<Record<string, unknown>>; nextCursor: string | null }>(
+    await h.call(u, 'GET', '/v1/profile/assessments'),
   );
-  expect(first.items.map((a) => a['id'])).toEqual(ids.slice(0, 2));
-  expect(first.items[0]).toMatchObject({ overallSeverity: 'MODERATE' });
-  expect(first.items[0]).not.toHaveProperty('responses');
-  const second = await json<{ items: Array<{ id: string }>; nextCursor: string | null }>(
-    await h.call(u, 'GET', `/v1/profile/assessments?limit=2&cursor=${first.nextCursor}`),
-  );
-  expect(second.items.map((a) => a.id)).toEqual(ids.slice(2));
-  expect(second.nextCursor).toBeNull();
+  expect(list.items.map((a) => a['id'])).toEqual([latest]);
+  expect(list.nextCursor).toBeNull();
+  expect(list.items[0]).toMatchObject({ overallSeverity: 'MODERATE' });
+  expect(list.items[0]).not.toHaveProperty('responses');
 
   const other = await json<{ items: unknown[] }>(
     await h.call(user(), 'GET', '/v1/profile/assessments'),

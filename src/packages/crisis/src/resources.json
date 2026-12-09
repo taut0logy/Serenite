@@ -43,6 +43,16 @@
     "\\bself[- ]harm\\b",
     "\\bdon'?t want to (live|be here) (anymore|any more)\\b",
     "\\btake my own life\\b",
-    "\\bno reason to (live|go on)\\b"
+    "\\bno reason to (live|go on)\\b",
+    "আত্মহত্যা",
+    "আত্মহনন",
+    "নিজেকে শেষ করে",
+    "জীবন শেষ করে",
+    "মরে যেতে চাই",
+    "মরতে চাই",
+    "বাঁচতে চাই না",
+    "বেঁচে থাকতে চাই না",
+    "নিজের ক্ষতি কর",
+    "নিজেকে আঘাত কর"
   ]
 }

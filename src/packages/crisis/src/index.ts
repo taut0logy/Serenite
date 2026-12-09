@@ -27,6 +27,6 @@ export const dialable = (number: string): string => number.replace(/(?!^\+)[^\d]
 const RISK = data.riskPatterns.map((p) => new RegExp(p, 'i'));
 
 export const detectRisk = (text: string): boolean => {
-  const t = text.replace(/[‘’]/g, "'");
+  const t = text.normalize('NFC').replace(/[‘’]/g, "'");
   return RISK.some((r) => r.test(t));
 };

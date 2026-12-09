@@ -14,6 +14,7 @@ test.each([
   ['/support', '?setup=1', '/sign-in?next=%2Fsupport%3Fsetup%3D1'],
   ['/bn/support/queue', '', '/bn/sign-in?next=%2Fsupport%2Fqueue'],
   ['/groups/mine', '', '/sign-in?next=%2Fgroups%2Fmine'],
+  ['/bn/diary', '', '/bn/sign-in?next=%2Fdiary'],
 ])('signInRedirect(%j, %j) is %j', (path, search, expected) =>
   expect(signInRedirect(path, search)).toBe(expected),
 );

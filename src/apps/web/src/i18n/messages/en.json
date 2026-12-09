@@ -14,7 +14,8 @@
       "support": "Support",
       "queue": "Queue",
       "manageGroups": "Manage groups",
-      "groups": "Groups"
+      "groups": "Groups",
+      "diary": "Diary"
     },
     "menu": {
       "open": "Open menu",
@@ -1336,6 +1337,72 @@
       "toGroup": "Back to the group",
       "toMine": "Go to my groups",
       "useHere": "Use here"
+    }
+  },
+  "diary": {
+    "title": "Diary",
+    "intro": "A private place to write. Entries are locked on this device before they are saved, so only you can read them.",
+    "day": "Day",
+    "previous": "Day before",
+    "next": "Day after",
+    "empty": "Nothing written for this day yet.",
+    "loadFailed": "We could not load this day.",
+    "mood": {
+      "label": "How are you feeling?",
+      "very_low": "Very low",
+      "low": "Low",
+      "okay": "Okay",
+      "good": "Good",
+      "great": "Great"
+    },
+    "prompts": {
+      "one": "You could start with how today felt.",
+      "two": "What is one thing you noticed today?",
+      "three": "Is anything on your mind that you would like to put down?",
+      "four": "Write as much or as little as you like."
+    },
+    "editor": {
+      "label": "Write here",
+      "mood": "Mood (optional)",
+      "save": "Save",
+      "saving": "Saving...",
+      "retry": "Try saving again",
+      "cancel": "Cancel",
+      "expired": "Your session ended. Your words are still here. Sign in again in a new tab, then come back and save.",
+      "signIn": "Sign in again",
+      "conflict": {
+        "title": "This entry changed somewhere else",
+        "body": "A different version was saved from another tab or device. This is the saved one:",
+        "gone": "This entry was deleted somewhere else.",
+        "keepMine": "Keep mine",
+        "useSaved": "Use the saved version"
+      }
+    },
+    "entry": {
+      "edit": "Edit",
+      "unreadable": "This entry could not be opened on this device.",
+      "guessed": "(our reading)",
+      "recordPending": "The short summary will be added the next time you open your diary."
+    },
+    "record": {
+      "summary": "Summary",
+      "themes": "Themes",
+      "plans": "Plans"
+    },
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this entry?",
+      "body": "The entry and its summary are removed for good. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Keep it",
+      "changed": "This entry changed somewhere else. Close this and look at the latest version first."
+    },
+    "crisis": {
+      "title": "You are not alone",
+      "body": "What you wrote sounds heavy. Please consider reaching out to someone now. These services are free to call.",
+      "support": "Talk to someone on Serenite",
+      "dismiss": "I have seen this",
+      "always": "Need support right now?"
     }
   }
 }

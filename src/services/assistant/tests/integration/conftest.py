@@ -16,7 +16,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from nats.js import JetStreamContext
 from psycopg_pool import AsyncConnectionPool
 
+from assistant.application.rule_sets import RuleCache
 from assistant.http.routes import create_app
+from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.migrate import run as run_migrations
 from serenite_kit.app import require_user
@@ -41,12 +43,12 @@ class Keys:
         return KEY.public_key()
 
 
-def token(user: str) -> dict[str, str]:
+def token(user: str, role: str = 'user') -> dict[str, str]:
     now = int(time.time())
     claims = {
         'sub': user,
         'sid': f's-{user}',
-        'roles': ['user'],
+        'roles': [role],
         'iss': 'auth',
         'aud': 'serenite-api',
         'iat': now,
@@ -89,9 +91,12 @@ async def js() -> AsyncIterator[JetStreamContext]:
 async def client(
     pool: AsyncConnectionPool[psycopg.AsyncConnection],
 ) -> AsyncIterator[httpx.AsyncClient]:
+    rules = PgRules(pool)
     app = create_app(
         PgStore(pool),
         require_user(UserTokenVerifier(Keys())),
+        rules,
+        RuleCache(rules),
     )
     install_problems(app)
     async with httpx.AsyncClient(

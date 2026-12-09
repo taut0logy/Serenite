@@ -2,14 +2,19 @@ import asyncio
 import contextlib
 import os
 import sys
+from collections.abc import Awaitable, Callable
 
 import httpx
 import nats
 from fastapi import FastAPI
 
+from assistant.application.grade_turn import Classifier
+from assistant.application.rule_sets import RuleCache
 from assistant.config import load_env
 from assistant.http.routes import create_app
+from assistant.infrastructure.classifier_fake import FakeClassifier
 from assistant.infrastructure.consumers import on_support_closed, on_user_deleted, sweep_loop
+from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.migrate import MIGRATIONS
 from serenite_kit.app import install_jwks, require_user, run_apps
@@ -23,8 +28,24 @@ from serenite_kit.outbox import OutboxRelay
 from serenite_kit.service_token import ServiceSigner
 
 
+def make_classifier() -> tuple[Classifier, Callable[[], Awaitable[None]] | None]:
+    kind = os.environ.get('ASSISTANT_PROVIDERS', 'fake')
+    if kind not in ('fake', 'live'):
+        raise SystemExit(f'ASSISTANT_PROVIDERS must be fake or live, not {kind}')
+    if kind == 'fake':
+        return FakeClassifier(), None
+    names = ('ASSISTANT_LLM_BASE_URL', 'ASSISTANT_LLM_API_KEY', 'ASSISTANT_CLASSIFIER_MODEL')
+    for name in names:
+        if not os.environ.get(name):
+            raise SystemExit(f'{name} must be set when ASSISTANT_PROVIDERS=live')
+    from assistant.infrastructure.classifier_openai import build_openai
+
+    return build_openai(*(os.environ[n] for n in names))
+
+
 async def main() -> None:
     load_env()
+    classifier, close_classifier = make_classifier()
     signer = ServiceSigner('assistant', os.environ['ASSISTANT_SIGNING_KEY'])
     pool = create_pool(os.environ['DATABASE_URL'])
     await pool.open()
@@ -43,6 +64,8 @@ async def main() -> None:
     http = httpx.AsyncClient(timeout=5)
     verifier = UserTokenVerifier(JwksKeySource(os.environ['AUTH_JWKS_URL'], http), denylist)
     store = PgStore(pool)
+    rules = PgRules(pool)
+    cache = RuleCache(rules)
     relay = OutboxRelay(pool, js)
     relay.start()
     internal = FastAPI()
@@ -54,7 +77,7 @@ async def main() -> None:
     tasks = [
         asyncio.create_task(
             run_apps(
-                create_app(store, require_user(verifier)),
+                create_app(store, require_user(verifier), rules, cache),
                 internal,
                 int(os.environ.get('ASSISTANT_PORT', '4110')),
                 int(os.environ.get('ASSISTANT_INTERNAL_PORT', '4111')),
@@ -88,6 +111,8 @@ async def main() -> None:
         with contextlib.suppress(Exception):
             await nc.drain()
         await http.aclose()
+        if close_classifier:
+            await close_classifier()
         await pool.close()
 
 

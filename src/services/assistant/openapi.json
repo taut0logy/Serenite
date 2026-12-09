@@ -59,6 +59,67 @@
         "title": "Created",
         "type": "object"
       },
+      "DraftBody": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryIn"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "DraftBody",
+        "type": "object"
+      },
+      "EntryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "lang": {
+            "enum": [
+              "bn",
+              "en"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "title": "Level",
+            "type": "integer"
+          },
+          "pattern": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "lang",
+          "pattern"
+        ],
+        "title": "EntryIn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -162,6 +223,89 @@
         "title": "Revision",
         "type": "object"
       },
+      "RuleSetOut": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryIn"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "signedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedat"
+          },
+          "signedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedby"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "entries",
+          "createdBy",
+          "createdAt",
+          "signedBy",
+          "signedAt"
+        ],
+        "title": "RuleSetOut",
+        "type": "object"
+      },
+      "RuleSets": {
+        "properties": {
+          "ruleSets": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSetOut"
+            },
+            "title": "Rulesets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ruleSets"
+        ],
+        "title": "RuleSets",
+        "type": "object"
+      },
       "TurnBody": {
         "additionalProperties": false,
         "properties": {
@@ -254,6 +398,19 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Version": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "Version",
+        "type": "object"
       }
     }
   },
@@ -272,6 +429,93 @@
           }
         },
         "summary": "Remove All"
+      }
+    },
+    "/v1/assistant/admin/rule-sets": {
+      "get": {
+        "operationId": "list_rule_sets_v1_assistant_admin_rule_sets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleSets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rule Sets"
+      },
+      "post": {
+        "operationId": "create_rule_set_v1_assistant_admin_rule_sets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule Set"
+      }
+    },
+    "/v1/assistant/admin/rule-sets/{version}/sign-off": {
+      "post": {
+        "operationId": "sign_off_rule_set_v1_assistant_admin_rule_sets__version__sign_off_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Off Rule Set"
       }
     },
     "/v1/assistant/conversations": {

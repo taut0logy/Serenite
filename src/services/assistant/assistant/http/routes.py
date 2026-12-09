@@ -16,9 +16,11 @@ from assistant.application.conversations import (
 from assistant.application.delete_all import delete_all
 from assistant.application.notebook import load_notebook, save_notebook
 from assistant.application.ports import AssistantError, Precondition, Store
+from assistant.application.rule_sets import RuleCache, RuleStore
 from assistant.application.save_persona import load_persona, save_persona
 from assistant.domain.limits import SEQ_MAX
 from assistant.domain.persona import Persona
+from assistant.http.admin_routes import admin_router
 from assistant.http.deps import etag, preconditions
 from assistant.http.schemas import (
     ConversationOut,
@@ -39,7 +41,12 @@ Pre = Annotated[Precondition, Depends(preconditions)]
 Seq = Annotated[int, Path(ge=0, le=SEQ_MAX)]
 
 
-def create_app(store: Store, user_dep: Callable[[Request], Awaitable[UserPrincipal]]) -> FastAPI:
+def create_app(
+    store: Store,
+    user_dep: Callable[[Request], Awaitable[UserPrincipal]],
+    rules: RuleStore,
+    cache: RuleCache,
+) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(BodyLimit)
     router = APIRouter(prefix='/v1/assistant')
@@ -102,4 +109,5 @@ def create_app(store: Store, user_dep: Callable[[Request], Awaitable[UserPrincip
         return Response(status_code=204)
 
     app.include_router(router)
+    app.include_router(admin_router(rules, cache, user_dep))
     return app

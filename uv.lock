@@ -51,11 +51,15 @@ name = "assistant"
 version = "0.0.0"
 source = { editable = "src/services/assistant" }
 dependencies = [
+    { name = "openai" },
     { name = "serenite-kit" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "serenite-kit", editable = "src/packages/pykit" }]
+requires-dist = [
+    { name = "openai", specifier = "==3.66.0" },
+    { name = "serenite-kit", editable = "src/packages/pykit" },
+]
 
 [[package]]
 name = "ast-serialize"

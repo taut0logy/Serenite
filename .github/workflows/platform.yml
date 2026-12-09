@@ -91,7 +91,8 @@ jobs:
           uv run mypy --strict src/services/assistant
       - name: python tests and openapi document
         run: |
-          uv run pytest src/packages/pykit src/services/diary src/services/assistant
+          uv run pytest src/packages/pykit src/services/diary
+          uv run pytest src/services/assistant
           uv run --package diary python -m diary.openapi > src/services/diary/openapi.json
           uv run --package assistant python -m assistant.openapi > src/services/assistant/openapi.json
           git diff --exit-code src/services/diary/openapi.json src/services/assistant/openapi.json

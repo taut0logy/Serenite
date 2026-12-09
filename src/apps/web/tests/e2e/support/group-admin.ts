@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { bearer, createGroup, grantRole, groupsDb, makeAdmin } from './groups';
 import { query } from './db';
-import { createUser, signIn } from './flows';
+import { createUser, enableTwoFactor, signIn, signOut } from './flows';
+import { totp } from './totp';
 
 export const SEED = { depression: 0, anxiety: 0, trauma: 0, sleep: 0, social: 0, selfWorth: 0 };
 
@@ -52,7 +53,15 @@ export async function newAdmin(
 ) {
   const email = await createUser(browser, baseURL, 'ga');
   makeAdmin(email);
-  return { email, page: await enter(browser, baseURL, email, next) };
+  const page = await enter(browser, baseURL, email, '/account');
+  const { secret } = await enableTwoFactor(page);
+  await signOut(page);
+  await signIn(page, email, next);
+  await expect(page).toHaveURL(/two-factor/);
+  await page.locator('input[name=code]').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.waitForURL((url) => url.pathname + url.search === next);
+  return { email, page };
 }
 
 export async function newFacilitator(browser: Browser, baseURL: string | undefined, admin: Page) {

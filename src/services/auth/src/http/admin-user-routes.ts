@@ -1,4 +1,5 @@
 import {
+  actorLimit,
   AppError,
   problemResponses,
   requireAdmin,
@@ -32,7 +33,7 @@ import type { AdminUserDeps } from '../infrastructure/admin-deps.js';
 
 const security = [{ bearer: [] }];
 const read = problemResponses(400, 401, 403, 404);
-const write = problemResponses(400, 401, 403, 404, 409, 422);
+const write = problemResponses(400, 401, 403, 404, 409, 422, 429);
 const done = { 204: z.null(), ...write };
 
 const asProblem = (err: unknown): never => {
@@ -46,14 +47,19 @@ const context = (req: FastifyRequest, reason: string): AdminContext => ({
   reason,
 });
 
+// onRequest, so authorization runs before the idempotency hook and body validation.
 const fresh = requireFresh(600);
+const limit = actorLimit({ max: 30, windowMs: 60_000 });
 
 export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void {
   void app.register((r: ZodApp, _opts, finish) => {
-    r.addHook('preHandler', requireAdmin());
-    r.addHook('preHandler', (req, _reply, next) => {
-      const missing = req.method !== 'GET' && typeof req.headers['idempotency-key'] !== 'string';
-      next(missing ? new AppError('idempotency.key_required', 400) : undefined);
+    r.addHook('onRequest', requireAdmin());
+    r.addHook('preHandler', (req, reply, next) => {
+      if (req.method === 'GET') return next();
+      if (typeof req.headers['idempotency-key'] !== 'string') {
+        return next(new AppError('idempotency.key_required', 400));
+      }
+      limit.call(r, req, reply, next);
     });
     r.get(
       '/v1/auth/admin/users',
@@ -82,7 +88,7 @@ export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void 
       '/v1/auth/admin/users/:id/roles',
       {
         config: { idempotent: true },
-        preHandler: fresh,
+        onRequest: fresh,
         schema: { security, params: idParams, body: rolesBody, response: done },
       },
       async (req, reply) => {
@@ -95,7 +101,7 @@ export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void 
       '/v1/auth/admin/users/:id/suspend',
       {
         config: { idempotent: true },
-        preHandler: fresh,
+        onRequest: fresh,
         schema: { security, params: idParams, body: suspendBody, response: done },
       },
       async (req, reply) => {
@@ -145,7 +151,7 @@ export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void 
       '/v1/auth/admin/users/:id/reset-two-factor',
       {
         config: { idempotent: true },
-        preHandler: fresh,
+        onRequest: fresh,
         schema: { security, params: idParams, body: reasonBody, response: done },
       },
       async (req, reply) => {
@@ -157,7 +163,7 @@ export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void 
       '/v1/auth/admin/users/:id',
       {
         config: { idempotent: true },
-        preHandler: fresh,
+        onRequest: fresh,
         schema: { security, params: idParams, body: deleteBody, response: done },
       },
       async (req, reply) => {

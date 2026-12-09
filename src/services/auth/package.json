@@ -10,6 +10,7 @@
     "test:int": "vitest run tests/integration --no-file-parallelism",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "openapi": "pnpm build && node dist/openapi.js",
+    "admin:grant": "node dist/admin-grant.js",
     "migrate": "prisma migrate deploy",
     "start": "node --import @serenite/service-kit/telemetry dist/main.js"
   },

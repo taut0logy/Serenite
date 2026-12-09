@@ -18,6 +18,7 @@ const problemCode = (body: unknown, status: number): string => {
   const code = (body as { code?: unknown } | null)?.code;
   const name = typeof code === 'string' && code ? code : (STATUS_CODES[status] ?? 'error');
   if (status === 403 && name.startsWith('YOU_ARE_NOT_ALLOWED')) return 'auth.forbidden';
+  if (name.startsWith('admin.')) return name;
   return `auth.${name.replace(/[^A-Za-z0-9]+/g, '_').toLowerCase()}`;
 };
 

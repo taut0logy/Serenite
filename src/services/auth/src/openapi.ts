@@ -20,7 +20,13 @@ registerHttp(app.public, {
   },
   audit: { store: { append: unused, list: unused, purgeBefore: unused }, clock: unused },
   adminUsers: {
-    users: { list: unused, find: unused, transaction: unused },
+    users: {
+      list: unused,
+      find: unused,
+      byEmail: unused,
+      expiredBans: unused,
+      transaction: unused,
+    },
     clock: unused,
     newId: unused,
     mail: unused,

@@ -134,9 +134,9 @@ Rotating `NOTIFY_VAPID_PRIVATE_KEY` invalidates every push subscription: people 
 
 ## Granting roles
 
-Facilitators and responders are roles in auth. An admin grants one through `POST /v1/auth/admin/set-role` with `{ "userId": "<id>", "role": "facilitator" }` (or `responder`), using the admin's session; auth publishes `roles.changed` and groups picks it up. The first admin is set in auth's database (`update "user" set role = 'admin' where email = ...`); that path publishes nothing, so the admin then signs in and grants `admin` to themselves through `set-role`, and signs in again (auth ends the sessions of the user whose role changed). Notify learns responders and admins only from these events: without them a support request alerts nobody, and notify logs `support opened with no staff` at error level.
+Facilitators and responders are roles in auth. The only way to create the first admin is the auth CLI: `docker compose -f infra/compose/deploy.yml exec -T auth node dist/admin-grant.js --email <email> --role admin --reason "first admin"` (from a checkout: `pnpm --filter @serenite/auth admin:grant -- --email <email> --role admin --reason <text>` after a build, with `DATABASE_URL` set). It adds the role, writes one audit row for actor `system` and publishes `roles.changed` through the outbox, so notify and groups learn it; the person signs in again (their sessions end), enrols two-step sign-in and signs in with a code, because the admin console needs a 2FA session. After that an admin grants roles in the console, or through `PUT /v1/auth/admin/users/<id>/roles` with `{ "roles": ["user", "facilitator"], "reason": "..." }`, an `Idempotency-Key` header and a session that signed in within 10 minutes. The same CLI grants `facilitator` or `responder`. Notify learns responders and admins only from these events: without them a support request alerts nobody, and notify logs `support opened with no staff` at error level.
 
-After upgrading a host, grant again every existing responder and admin through `set-role`, because roles older than the AUTH stream's 720 hour window were never seen by notify.
+After upgrading a host, grant again every existing responder and admin (CLI or console), because roles older than the AUTH stream's 720 hour window were never seen by notify.
 
 ## Dead-lettered groups and matcher messages
 
@@ -287,7 +287,7 @@ A scheduler tick failed to fire. Run `dc logs --tail 100 scheduler`, the same `/
 
 ### alert-escalationreachednobody
 
-A support request found nobody to alert. Notify learns responders only from events. Run `dc logs --tail 200 notify | grep "support opened with no staff"`, grant roles again through `POST /v1/auth/admin/set-role` (see Granting roles), and ask the facilitator or responder on duty to check the support queue now.
+A support request found nobody to alert. Notify learns responders only from events. Run `dc logs --tail 200 notify | grep "support opened with no staff"`, grant roles again through the admin console or the `admin:grant` CLI (see Granting roles), and ask the facilitator or responder on duty to check the support queue now.
 
 ### alert-notifydeliveryfailing
 

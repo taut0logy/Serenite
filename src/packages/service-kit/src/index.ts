@@ -11,6 +11,7 @@ export * from './messaging/outbox.js';
 export * from './messaging/sql.js';
 export * from './messaging/consumer.js';
 export * from './idempotency.js';
+export * from './actor-limit.js';
 export * from './logger.js';
 export * from './telemetry.js';
 export * from './metrics.js';

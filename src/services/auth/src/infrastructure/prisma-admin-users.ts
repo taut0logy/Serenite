@@ -46,6 +46,9 @@ const lastSignIns = async (db: Tx, ids: string[]): Promise<Map<string, Date | nu
   return new Map(rows.map((r) => [r.userId, r._max.createdAt]));
 };
 
+export const activeAdminCount = (db: Tx, now: Date): Promise<number> =>
+  db.user.count({ where: { AND: [hasRole('admin'), { NOT: suspendedAt(now) }] } });
+
 export const createAdminUsers = (db: Db, clock: Clock): AdminUsers => ({
   async list(filter: UserFilter, now, limit, after) {
     const and: Prisma.UserWhereInput[] = [];
@@ -74,6 +77,20 @@ export const createAdminUsers = (db: Db, clock: Clock): AdminUsers => ({
       rows.map((r) => r.id),
     );
     return rows.map((r) => toUser(r, seen.get(r.id) ?? null));
+  },
+  async byEmail(email) {
+    const row = await db.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+    });
+    return row && toUser(row, null);
+  },
+  async expiredBans(now, limit) {
+    const rows = await db.user.findMany({
+      where: { banned: true, banExpires: { lte: now } },
+      select: { id: true },
+      take: limit,
+    });
+    return rows.map((r) => r.id);
   },
   async find(id) {
     const row = await db.user.findUnique({ where: { id } });
@@ -108,8 +125,7 @@ export const createAdminUsers = (db: Db, clock: Clock): AdminUsers => ({
           const row = await tx.user.findUnique({ where: { id } });
           return row && toUser(row, null);
         },
-        activeAdmins: (now) =>
-          tx.user.count({ where: { AND: [hasRole('admin'), { NOT: suspendedAt(now) }] } }),
+        activeAdmins: (now) => activeAdminCount(tx, now),
         setRoles: async (id, roles) => {
           await tx.user.update({ where: { id }, data: { role: roles.join(',') } });
         },

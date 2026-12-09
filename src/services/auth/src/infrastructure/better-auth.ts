@@ -15,8 +15,10 @@ import {
 } from '../application/account-events.js';
 import type { Clock } from '../application/ports.js';
 import { isValidProfile } from '../domain/account.js';
+import { isSuspended } from '../domain/admin-users.js';
 import { isRoleList, parseRoles } from '../domain/roles.js';
 import { adminTwoFactor } from './admin-two-factor.js';
+import { activeAdminCount } from './prisma-admin-users.js';
 import { transactionalOutbox } from './outbox-publisher.js';
 import { socialTwoFactor } from './social-two-factor.js';
 import type { Db } from './prisma.js';
@@ -59,6 +61,9 @@ const DISABLED_ADMIN = [
   'revoke-user-session',
   'revoke-user-sessions',
   'has-permission',
+  'set-role',
+  'list-users',
+  'get-user',
 ].map((p) => `/admin/${p}`);
 
 export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
@@ -157,7 +162,30 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
             }
           },
         },
-        delete: { before: (user) => userDeleted(events, clock, user.id) },
+        delete: {
+          before: async (user) => {
+            const now = clock();
+            const roles = parseRoles(user['role'] as string);
+            const suspended = isSuspended(
+              {
+                banned: user['banned'] === true,
+                banExpires: (user['banExpires'] as Date | null) ?? null,
+              },
+              now,
+            );
+            if (
+              roles.includes('admin') &&
+              !suspended &&
+              (await activeAdminCount(deps.db, now)) <= 1
+            ) {
+              throw APIError.from('CONFLICT', {
+                code: 'admin.last_admin',
+                message: 'The last active admin cannot be deleted',
+              });
+            }
+            await userDeleted(events, clock, user.id);
+          },
+        },
       },
       session: {
         create: {
@@ -198,6 +226,20 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
               throw APIError.from('FORBIDDEN', {
                 code: 'EMAIL_NOT_VERIFIED',
                 message: 'Email not verified',
+              });
+            }
+            if (
+              isSuspended(
+                {
+                  banned: user['banned'] === true,
+                  banExpires: (user['banExpires'] as Date | null) ?? null,
+                },
+                clock(),
+              )
+            ) {
+              throw APIError.from('FORBIDDEN', {
+                code: 'BANNED_USER',
+                message: 'Account suspended',
               });
             }
             const credential = await deps.db.account.count({

@@ -25,6 +25,8 @@ export const changeRole = (
       data: { userId: targetId, roles: next },
       aggregateVersion: now.getTime(),
     });
-    if (target.roles.join() !== next.join()) await tx.revokeSessions(targetId);
+    const removed = target.roles.some((r) => !next.includes(r));
+    const added = next.some((r) => !target.roles.includes(r));
+    if (removed || (added && ctx.actorId !== targetId)) await tx.revokeSessions(targetId);
     await tx.audit(entry(deps, ctx, 'user.role.changed', targetId));
   });

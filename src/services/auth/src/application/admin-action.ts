@@ -13,6 +13,7 @@ export interface AdminContext {
   actorId: string;
   requestId: string;
   reason: string;
+  actorRole?: string;
 }
 
 export const entry = (
@@ -24,7 +25,7 @@ export const entry = (
   id: deps.newId(),
   at: deps.clock().toISOString(),
   actorId: ctx.actorId,
-  actorRole: 'admin',
+  actorRole: ctx.actorRole ?? 'admin',
   action,
   targetType: 'user',
   targetId,

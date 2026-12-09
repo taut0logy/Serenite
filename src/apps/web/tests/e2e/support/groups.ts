@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { query, sql } from './db';
 
@@ -6,7 +7,8 @@ export const matcherDb = (statement: string) => query('matcher', statement);
 
 const userId = (email: string) => query('auth', `select id from "user" where email = '${email}'`);
 
-// Bootstrap only: the first admin has no one to grant the role.
+// Bootstrap only: the first admin has no one to grant the role. The admin console also needs a
+// 2FA session, which newAdmin sets up.
 export const makeAdmin = (email: string) =>
   sql('auth', `update "user" set role = 'admin' where email = '${email}'`);
 
@@ -22,11 +24,11 @@ export const grantRole = async (
   email: string,
   role: 'facilitator' | 'responder',
 ) => {
-  const res = await adminPage.request.post('/v1/auth/admin/set-role', {
-    headers: { origin: new URL(adminPage.url()).origin },
-    data: { userId: userId(email), role },
+  const res = await adminPage.request.put(`/v1/auth/admin/users/${userId(email)}/roles`, {
+    headers: { ...(await authed(adminPage)), 'idempotency-key': randomUUID() },
+    data: { roles: ['user', role], reason: 'e2e setup' },
   });
-  if (!res.ok()) throw new Error(`set-role ${res.status()}`);
+  if (!res.ok()) throw new Error(`grant role ${res.status()} ${await res.text()}`);
 };
 
 export const createGroup = async (adminPage: Page, body: object) => {

@@ -86,6 +86,8 @@ export interface AdminTx {
 export interface AdminUsers {
   list(filter: UserFilter, now: Date, limit: number, after?: UserCursor): Promise<AdminUser[]>;
   find(id: string): Promise<(AdminUser & { sessions: AdminSession[] }) | null>;
+  byEmail(email: string): Promise<AdminUser | null>;
+  expiredBans(now: Date, limit: number): Promise<string[]>;
   transaction<T>(fn: (tx: AdminTx) => Promise<T>): Promise<T>;
 }
 

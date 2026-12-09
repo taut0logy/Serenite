@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { jetstream } from '@nats-io/jetstream';
 import {
   connectNats,
@@ -17,6 +18,7 @@ import { purgeUnverified } from './application/purge-unverified.js';
 import { parseSecrets } from './config.js';
 import { registerHttp } from './http/app.js';
 import { forwardTo } from './http/auth-routes.js';
+import { restoreExpired } from './application/restore-expired.js';
 import { createAdminDeps } from './infrastructure/admin-deps.js';
 import { createAuditStore } from './infrastructure/prisma-audit-store.js';
 import { startAuditConsumers } from './infrastructure/audit-consumer.js';
@@ -62,6 +64,7 @@ const auth = createAuth({
     socialProviders: socialProviders(process.env),
   },
 });
+const adminDeps = createAdminDeps(db, auth, clock);
 
 let auditReady: () => Promise<boolean> = () => Promise.resolve(false);
 await ensureKitSchema(db);
@@ -93,7 +96,7 @@ registerHttp(app.public, {
     clock,
   },
   audit: { store: auditStore, clock },
-  adminUsers: createAdminDeps(db, auth, clock),
+  adminUsers: adminDeps,
   sql: db,
 });
 await app.start();
@@ -110,6 +113,7 @@ const cleanup = (): void => {
     purgeUnverified({ users, events: outbox.events, clock }, { olderThanHours: 48 }),
     altcha.prune(),
     purgeAudit({ store: auditStore, clock }),
+    restoreExpired(adminDeps, randomUUID()),
   ]).catch((err: unknown) => log.error({ err }, 'cleanup failed'));
 };
 cleanup();

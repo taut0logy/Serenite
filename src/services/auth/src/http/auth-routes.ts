@@ -3,6 +3,14 @@ import { AppError, type ZodApp } from '@serenite/service-kit';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+const PLUGIN_ADMIN = /^\/v1\/auth\/admin(\/|$)/i;
+const decoded = (path: string): string => {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
 const REQUEST_SKIPPED = ['content-length', 'transfer-encoding'];
 const SKIPPED = new Set(['content-length', 'content-type', 'content-encoding', 'set-cookie']);
 
@@ -24,6 +32,8 @@ export const forwardTo =
     const url = new URL(req.url, `${req.protocol}://${req.host}`);
     // Dot segments would reach a guarded Better Auth route past its Fastify guard.
     if (url.pathname !== req.url.split('?')[0]) throw new AppError('auth.not_found', 404);
+    // The admin plugin's raw endpoints stay internal; our own admin routes are registered before this one.
+    if (PLUGIN_ADMIN.test(decoded(url.pathname))) throw new AppError('auth.not_found', 404);
     const body = rawBody(req.body);
     const headers = fromNodeHeaders(req.headers);
     for (const name of REQUEST_SKIPPED) headers.delete(name);

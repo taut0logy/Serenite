@@ -4,7 +4,6 @@ import {
   UserCreated,
   UserDeleted,
   UserRegistered,
-  UserRolesChanged,
   UserUpdated,
   type EventDef,
 } from '@serenite/contracts';
@@ -44,18 +43,6 @@ export const userUpdated = (
     subject: user.id,
     data: { userId: user.id, name: user.name, image: user.image ?? null },
     aggregateVersion: user.updatedAt.getTime(),
-  });
-
-export const rolesChanged = (
-  events: EventPublisher,
-  userId: string,
-  roles: string[],
-  updatedAt: Date,
-): Promise<void> =>
-  events.publish(UserRolesChanged, {
-    subject: userId,
-    data: { userId, roles },
-    aggregateVersion: updatedAt.getTime(),
   });
 
 export const userDeleted = (events: EventPublisher, clock: Clock, userId: string): Promise<void> =>

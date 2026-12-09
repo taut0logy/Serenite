@@ -7,7 +7,6 @@ import { jwt } from 'better-auth/plugins/jwt';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import {
   emailRequested,
-  rolesChanged,
   sessionRevoked,
   userCreated,
   userDeleted,
@@ -155,15 +154,6 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
               await deps.db.verification.deleteMany({
                 where: { value: user.id, identifier: { startsWith: 'trust-device-' } },
               });
-            }
-            if (ctx?.path === '/admin/set-role') {
-              await rolesChanged(
-                events,
-                user.id,
-                parseRoles(user['role'] as string),
-                user.updatedAt,
-              );
-              await ctx.context.internalAdapter.deleteUserSessions(user.id);
             }
           },
         },

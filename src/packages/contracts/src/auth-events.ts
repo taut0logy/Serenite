@@ -64,5 +64,7 @@ export const EmailRequested = defineEvent({
       signInUrl: z.url(),
       resetUrl: z.url(),
     }),
+    z.object({ template: z.literal('two-factor-reset'), to: z.email(), name: z.string() }),
+    z.object({ template: z.literal('account-suspended'), to: z.email(), name: z.string() }),
   ]),
 });

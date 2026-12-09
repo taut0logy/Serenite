@@ -17,6 +17,7 @@ import { purgeUnverified } from './application/purge-unverified.js';
 import { parseSecrets } from './config.js';
 import { registerHttp } from './http/app.js';
 import { forwardTo } from './http/auth-routes.js';
+import { createAdminDeps } from './infrastructure/admin-deps.js';
 import { createAuditStore } from './infrastructure/prisma-audit-store.js';
 import { startAuditConsumers } from './infrastructure/audit-consumer.js';
 import { purgeAudit } from './application/purge-audit.js';
@@ -92,6 +93,8 @@ registerHttp(app.public, {
     clock,
   },
   audit: { store: auditStore, clock },
+  adminUsers: createAdminDeps(db, auth, clock),
+  sql: db,
 });
 await app.start();
 

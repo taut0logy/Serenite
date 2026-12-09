@@ -24,6 +24,7 @@ import pg from 'pg';
 import { purgeUnverified } from '../../src/application/purge-unverified.js';
 import { registerHttp } from '../../src/http/app.js';
 import { forwardTo } from '../../src/http/auth-routes.js';
+import { createAdminDeps } from '../../src/infrastructure/admin-deps.js';
 import { createAltcha } from '../../src/infrastructure/altcha.js';
 import { createAuth, socialProviders } from '../../src/infrastructure/better-auth.js';
 import { createAesKeySealer } from '../../src/infrastructure/aes-key-sealer.js';
@@ -154,6 +155,8 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
       clock,
     },
     audit: { store: createAuditStore(db), clock },
+    adminUsers: createAdminDeps(db, auth, clock),
+    sql: db,
   });
   await app.start();
   const base = `http://127.0.0.1:${(app.public.server.address() as AddressInfo).port}`;
@@ -284,6 +287,24 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
     };
   }
 
+  async function adminSession(email: string, ageMs = 0) {
+    const s = await socialSession(email, ageMs);
+    await db.user.update({ where: { id: s.userId }, data: { role: 'admin' } });
+    await db.session.updateMany({ where: { userId: s.userId }, data: { mfa: true } });
+    return { ...s, token: await accessToken(s.cookie) };
+  }
+
+  const adminCall = (token: string, method: string, path: string, body?: unknown) =>
+    fetch(`${base}/v1/auth/admin${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+
   const trustedDevices = (userId: string) =>
     db.verification.count({
       where: { value: userId, identifier: { startsWith: 'trust-device-' } },
@@ -332,6 +353,8 @@ export async function startAuth(dbName: string, oauthEnv: Record<string, string>
     getToken,
     accessToken,
     socialSession,
+    adminSession,
+    adminCall,
     cookieOf,
     events,
     trustedDevices,

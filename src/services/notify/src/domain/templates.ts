@@ -57,6 +57,22 @@ function body(req: EmailRequest, link: (raw: string) => string): Body {
         ],
         outro: 'If this was not you, no action is needed.',
       };
+    case 'two-factor-reset':
+      return {
+        subject: 'Your two-step sign-in was reset / টু-স্টেপ সাইন-ইন রিসেট হয়েছে',
+        intro:
+          'An administrator reset two-step sign-in on your account. Set it up again in your settings. আপনার অ্যাকাউন্টে টু-স্টেপ সাইন-ইন রিসেট করা হয়েছে। সেটিংসে আবার চালু করুন।',
+        links: [],
+        outro: 'If this is unexpected, contact support. এটি অপ্রত্যাশিত হলে সাপোর্টে জানান।',
+      };
+    case 'account-suspended':
+      return {
+        subject: 'Your account is suspended / আপনার অ্যাকাউন্ট স্থগিত করা হয়েছে',
+        intro:
+          'Your Serenite account has been suspended and you are signed out. আপনার সেরেনাইট অ্যাকাউন্ট স্থগিত করা হয়েছে এবং আপনাকে সাইন-আউট করা হয়েছে।',
+        links: [],
+        outro: 'If you think this is a mistake, contact support. ভুল মনে হলে সাপোর্টে যোগাযোগ করুন।',
+      };
   }
 }
 

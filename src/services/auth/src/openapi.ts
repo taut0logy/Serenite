@@ -19,5 +19,12 @@ registerHttp(app.public, {
     clock: unused,
   },
   audit: { store: { append: unused, list: unused, purgeBefore: unused }, clock: unused },
+  adminUsers: {
+    users: { list: unused, find: unused, transaction: unused },
+    clock: unused,
+    newId: unused,
+    mail: unused,
+  },
+  sql: { $executeRawUnsafe: unused, $queryRawUnsafe: unused, $transaction: unused },
 });
 await writeOpenApi(app.public, 'openapi.json');

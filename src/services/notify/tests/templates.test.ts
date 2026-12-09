@@ -37,7 +37,12 @@ test('every template renders subject, html and text', () => {
     resetUrl: 'https://serenite.app/forgot',
   };
   const reset: EmailRequest = { ...verify(), template: 'reset-password' };
-  for (const req of [verify(), reset, exists]) {
+  const plain = { to: 'a@example.com', name: 'Ana' };
+  const more: EmailRequest[] = [
+    { template: 'two-factor-reset', ...plain },
+    { template: 'account-suspended', ...plain },
+  ];
+  for (const req of [verify(), reset, exists, ...more]) {
     const out = renderEmail(req, 'en');
     expect(out.subject).not.toBe('');
     expect(out.text).toContain('Ana');

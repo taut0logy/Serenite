@@ -90,6 +90,8 @@ test('EmailRequested accepts each template and rejects mismatched fields', () =>
     { template: 'verify-email', ...base, url },
     { template: 'reset-password', ...base, url },
     { template: 'account-exists', ...base, signInUrl: url, resetUrl: url },
+    { template: 'two-factor-reset', ...base },
+    { template: 'account-suspended', ...base },
   ])
     expect(EmailRequested.data.safeParse(d).success).toBe(true);
   expect(EmailRequested.data.safeParse({ template: 'verify-email', ...base }).success).toBe(false);

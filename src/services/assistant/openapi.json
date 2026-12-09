@@ -595,7 +595,7 @@
         "additionalProperties": false,
         "properties": {
           "blob": {
-            "maxLength": 16384,
+            "maxLength": 65536,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9_:-]+$",
             "title": "Blob",

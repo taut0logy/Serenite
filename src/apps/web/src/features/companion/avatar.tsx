@@ -1,3 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { loadFaces, type FaceArt, type FaceMap } from './avatar-manifest';
 import type { Expression } from './live-client';
 
 interface Face {
@@ -18,7 +22,79 @@ const FACES: Record<Expression, Face> = {
   speaking: { brow: 0, eye: 5, mouth: 'M40 62 Q50 76 60 62 Z' },
 };
 
-export function Avatar({ expression, label }: { expression: Expression; label: string }) {
+const at = (x: number, y: number) => ({ left: `${x}%`, top: `${y}%` });
+
+export function Avatar({
+  expression,
+  label,
+  mouthOpen = false,
+}: {
+  expression: Expression;
+  label: string;
+  mouthOpen?: boolean;
+}) {
+  const [faces, setFaces] = useState<FaceMap>({});
+  useEffect(() => {
+    void loadFaces().then(setFaces);
+  }, []);
+  const art = faces[expression];
+  return art ? (
+    <Portrait art={art} expression={expression} label={label} mouthOpen={mouthOpen} />
+  ) : (
+    <Placeholder expression={expression} label={label} mouthOpen={mouthOpen} />
+  );
+}
+
+function Portrait({
+  art,
+  expression,
+  label,
+  mouthOpen,
+}: {
+  art: FaceArt;
+  expression: Expression;
+  label: string;
+  mouthOpen: boolean;
+}) {
+  const [xl, xr, ey] = art.eyes;
+  const lid = 'absolute h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white';
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      data-expression={expression}
+      className="relative size-24 shrink-0 overflow-hidden rounded-full border bg-white sm:size-32"
+    >
+      <div className="absolute inset-0 origin-bottom motion-safe:animate-breathe">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static local art */}
+        <img src={art.src} alt="" className="size-full" draggable={false} />
+        <div aria-hidden className="absolute inset-0 opacity-0 motion-safe:animate-blink">
+          {[xl, xr].map((x) => (
+            <span key={x} className={lid} style={at(x, ey)}>
+              <span className="absolute top-1/2 left-0 h-[2px] w-full -translate-y-1/2 rounded bg-black" />
+            </span>
+          ))}
+        </div>
+        <span
+          aria-hidden
+          data-mouth={mouthOpen ? 'open' : 'closed'}
+          className="absolute h-[6%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black transition-opacity duration-75"
+          style={{ ...at(...art.mouth), opacity: mouthOpen ? 1 : 0 }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Placeholder({
+  expression,
+  label,
+  mouthOpen,
+}: {
+  expression: Expression;
+  label: string;
+  mouthOpen: boolean;
+}) {
   const f = FACES[expression];
   return (
     <svg
@@ -40,7 +116,7 @@ export function Avatar({ expression, label }: { expression: Expression; label: s
       <g stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none">
         <path d={`M30 ${38 - f.brow} L44 ${38 + f.brow}`} />
         <path d={`M70 ${38 - f.brow} L56 ${38 + f.brow}`} />
-        <path d={f.mouth} />
+        <path d={mouthOpen ? FACES.speaking.mouth : f.mouth} />
       </g>
       <ellipse cx="37" cy="47" rx="3.5" ry={f.eye} fill="currentColor" />
       <ellipse cx="63" cy="47" rx="3.5" ry={f.eye} fill="currentColor" />

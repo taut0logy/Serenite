@@ -38,6 +38,26 @@
 
 @theme {
   --font-sans: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+  --animate-breathe: breathe 5s ease-in-out infinite;
+  --animate-blink: blink 5s steps(1, end) infinite;
+
+  @keyframes breathe {
+    50% {
+      transform: scale(1.025);
+    }
+  }
+
+  @keyframes blink {
+    0%,
+    95%,
+    100% {
+      opacity: 0;
+    }
+    96%,
+    99% {
+      opacity: 1;
+    }
+  }
 }
 
 @utility focus-ring {

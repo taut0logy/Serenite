@@ -21,11 +21,15 @@ import {
 } from './live-client';
 import { runMemoryPass } from './memory-pass';
 import { saveLine } from './transcript-store';
+import { openVoiceIO, voiceSupported, type VoiceIO } from './voice-io';
 
 export interface NotebookRef {
   book: Notebook;
   revision: number | null;
 }
+
+export type VoiceState = 'off' | 'starting' | 'on';
+export type VoiceNotice = 'denied' | 'unavailable';
 
 export type MemoryState = 'idle' | 'running' | 'done' | 'failed';
 
@@ -49,7 +53,30 @@ export function useConversation(
   const reply = useRef('');
   const answered = useRef(false);
   const refreshed = useRef(false);
+  const io = useRef<VoiceIO | null>(null);
+  const mode = useRef<'text' | 'voice'>('text');
+  const [voice, setVoice] = useState<VoiceState>('off');
+  const [caption, setCaption] = useState('');
+  const [mouth, setMouth] = useState(false);
+  const [notice, setNotice] = useState<VoiceNotice | null>(null);
+  const [canVoice, setCanVoice] = useState(false);
   const connectRef = useRef<() => Promise<void>>(() => Promise.resolve());
+
+  const stopIo = useCallback(() => {
+    io.current?.close();
+    io.current = null;
+    mode.current = 'text';
+    setVoice('off');
+    setCaption('');
+    setMouth(false);
+  }, []);
+
+  const leaveVoice = useCallback(() => {
+    stopIo();
+    client.current?.close();
+    client.current = null;
+    dispatch({ type: 'phase', phase: 'idle' });
+  }, [stopIo]);
 
   const persist = useCallback(
     async (user: string, assistant: string) => {
@@ -72,7 +99,22 @@ export function useConversation(
 
   const onFrame = useCallback(
     (frame: ServerFrame) => {
-      if (frame.type === 'ready') refreshed.current = false;
+      if (frame.type === 'ready') {
+        refreshed.current = false;
+        io.current?.setStreaming(true);
+      }
+      if (frame.type === 'transcript') {
+        if (!frame.final) return setCaption(frame.text);
+        setCaption('');
+        dispatch({ type: 'send', id: crypto.randomUUID(), text: frame.text });
+        unsent.current = frame.text;
+        answered.current = false;
+        return;
+      }
+      if (frame.type === 'error' && frame.code === 'assistant.voice_unavailable') {
+        dispatch({ type: 'frame', frame });
+        return leaveVoice();
+      }
       if (frame.type === 'reply_start') {
         reply.current = '';
         answered.current = true;
@@ -85,20 +127,24 @@ export function useConversation(
       if (frame.type === 'error') unsent.current = null;
       dispatch({ type: 'frame', frame });
     },
-    [persist],
+    [persist, leaveVoice],
   );
 
-  const onClose = useCallback((code: number) => {
-    client.current = null;
-    if (code === CLOSE_REPLACED) return dispatch({ type: 'phase', phase: 'replaced' });
-    if (code !== CLOSE_UNAUTHORIZED || refreshed.current)
-      return dispatch({ type: 'phase', phase: code === CLOSE_UNAUTHORIZED ? 'expired' : 'lost' });
-    refreshed.current = true;
-    accessToken().then(
-      () => void connectRef.current(),
-      (cause) => dispatch({ type: 'phase', phase: expired(cause) ? 'expired' : 'lost' }),
-    );
-  }, []);
+  const onClose = useCallback(
+    (code: number) => {
+      stopIo();
+      client.current = null;
+      if (code === CLOSE_REPLACED) return dispatch({ type: 'phase', phase: 'replaced' });
+      if (code !== CLOSE_UNAUTHORIZED || refreshed.current)
+        return dispatch({ type: 'phase', phase: code === CLOSE_UNAUTHORIZED ? 'expired' : 'lost' });
+      refreshed.current = true;
+      accessToken().then(
+        () => void connectRef.current(),
+        (cause) => dispatch({ type: 'phase', phase: expired(cause) ? 'expired' : 'lost' }),
+      );
+    },
+    [stopIo],
+  );
 
   const connect = useCallback(async () => {
     dispatch({ type: 'phase', phase: 'connecting' });
@@ -109,15 +155,25 @@ export function useConversation(
         diary.current = persona.diaryLink
           ? await diaryContext(diaryApi, key, userId, today)
           : undefined;
-      const live = openLive({ url: liveUrl(location), token: accessToken, onFrame, onClose });
-      client.current = live;
-      live.start(conversationId.current, {
-        notebook: notebook.current.book,
-        ...(diary.current && { diary: diary.current }),
-        followUps: followUps(notebook.current.book, today),
-        history: lines.current.slice(-HISTORY),
+      const live = openLive({
+        url: liveUrl(location),
+        token: accessToken,
+        onFrame,
+        onClose,
+        onAudio: (audio) => io.current?.push(audio),
       });
-      if (unsent.current !== null && !answered.current)
+      client.current = live;
+      live.start(
+        conversationId.current,
+        {
+          notebook: notebook.current.book,
+          ...(diary.current && { diary: diary.current }),
+          followUps: followUps(notebook.current.book, today),
+          history: lines.current.slice(-HISTORY),
+        },
+        mode.current,
+      );
+      if (mode.current === 'text' && unsent.current !== null && !answered.current)
         live.sendText(crypto.randomUUID(), unsent.current);
     } catch (cause) {
       dispatch({ type: 'phase', phase: expired(cause) ? 'expired' : 'lost' });
@@ -163,7 +219,38 @@ export function useConversation(
     }
   }, [key, userId, notebook]);
 
+  const startVoice = useCallback(async () => {
+    if (!voiceSupported() || io.current) return;
+    setNotice(null);
+    setVoice('starting');
+    try {
+      io.current = await openVoiceIO({
+        onPcm: (pcm) => client.current?.sendAudio(pcm),
+        onBarge: () => {
+          unsent.current = null;
+          client.current?.bargeIn();
+          dispatch({ type: 'phase', phase: 'ready' });
+        },
+        onMouth: setMouth,
+      });
+    } catch (cause) {
+      setNotice(
+        cause instanceof DOMException && cause.name === 'NotAllowedError'
+          ? 'denied'
+          : 'unavailable',
+      );
+      setVoice('off');
+      return;
+    }
+    client.current?.close();
+    client.current = null;
+    mode.current = 'voice';
+    await connect();
+    setVoice('on');
+  }, [connect]);
+
   const end = useCallback(() => {
+    stopIo();
     client.current?.end();
     client.current?.close();
     client.current = null;
@@ -186,8 +273,11 @@ export function useConversation(
     dispatch({ type: 'reset' });
   }, []);
 
+  useEffect(() => setCanVoice(voiceSupported()), []);
+
   useEffect(
     () => () => {
+      io.current?.close();
       client.current?.close();
       client.current = null;
     },
@@ -203,6 +293,15 @@ export function useConversation(
     finish,
     notNow,
     restart,
+    voice: {
+      state: voice,
+      caption,
+      mouth,
+      notice,
+      available: canVoice,
+      start: startVoice,
+      stop: leaveVoice,
+    },
     hasUnsent: () => unsent.current !== null,
   };
 }

@@ -1658,6 +1658,16 @@
       "model_unavailable": "The companion could not answer just now. Please try again in a moment.",
       "busy": "Please wait for the reply to finish."
     },
+    "voice": {
+      "start": "Talk by voice",
+      "stop": "Back to typing",
+      "starting": "Getting the microphone ready...",
+      "listening": "I am listening. Just talk.",
+      "caption": "You are saying",
+      "denied": "The microphone is off for this site. You can allow it in your browser settings, or keep typing here.",
+      "unavailable": "Voice is not available on this device right now. You can keep typing here.",
+      "serverOff": "Voice is not available right now. You can keep typing here."
+    },
     "input": {
       "label": "Your message",
       "send": "Send"

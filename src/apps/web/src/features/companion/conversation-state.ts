@@ -99,6 +99,8 @@ export function reduce(state: ConversationState, action: Action): ConversationSt
       return { ...state, expression: f.id };
     case 'reply_end':
       return { ...state, phase: 'ready', expression: 'listening' };
+    case 'transcript':
+      return state;
     case 'safety':
       return { ...state, safety: applySafety(state.safety, f) };
     case 'error':

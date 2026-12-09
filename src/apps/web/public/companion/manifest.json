@@ -1,0 +1,38 @@
+{
+  "source": "Open Peeps by Pablo Stanley, CC0, https://www.openpeeps.com",
+  "faces": {
+    "neutral": { "src": "/companion/faces/peep-82.svg", "eyes": [56, 70, 56], "mouth": [64.5, 70] },
+    "warm": {
+      "src": "/companion/faces/peep-27.svg",
+      "eyes": [56.5, 69.5, 56],
+      "mouth": [64.5, 70]
+    },
+    "happy": { "src": "/companion/faces/peep-16.svg", "eyes": [57, 70, 55.5], "mouth": [65, 70] },
+    "encouraging": {
+      "src": "/companion/faces/peep-87.svg",
+      "eyes": [51, 67, 57],
+      "mouth": [64, 70]
+    },
+    "listening": {
+      "src": "/companion/faces/peep-82.svg",
+      "eyes": [56, 70, 56],
+      "mouth": [64.5, 70]
+    },
+    "thinking": { "src": "/companion/faces/peep-93.svg", "eyes": [56, 69, 57], "mouth": [65, 70] },
+    "concerned": {
+      "src": "/companion/faces/peep-75.svg",
+      "eyes": [62.5, 75, 57],
+      "mouth": [70, 71]
+    },
+    "serious": {
+      "src": "/companion/faces/peep-80.svg",
+      "eyes": [58, 69.5, 56.5],
+      "mouth": [67, 69]
+    },
+    "speaking": {
+      "src": "/companion/faces/peep-27.svg",
+      "eyes": [56.5, 69.5, 56],
+      "mouth": [64.5, 70]
+    }
+  }
+}

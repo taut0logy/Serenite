@@ -38,6 +38,7 @@ export type ServerFrame =
   | { type: 'reply_delta'; text: string }
   | { type: 'expression'; id: Expression }
   | { type: 'reply_end'; turnId: string }
+  | { type: 'transcript'; text: string; final: boolean }
   | SafetyFrame
   | { type: 'error'; code: string };
 
@@ -74,6 +75,8 @@ export function parseFrame(raw: unknown): ServerFrame | null {
       return isExpression(f.id) ? { type: 'expression', id: f.id } : null;
     case 'reply_end':
       return str(f.turnId) ? { type: 'reply_end', turnId: f.turnId } : null;
+    case 'transcript':
+      return str(f.text) ? { type: 'transcript', text: f.text, final: f.final === true } : null;
     case 'error':
       return str(f.code) ? { type: 'error', code: f.code } : null;
     case 'safety':
@@ -97,12 +100,15 @@ export interface LiveOptions {
   token: () => Promise<string>;
   onFrame(frame: ServerFrame): void;
   onClose(code: number): void;
+  onAudio?(audio: ArrayBuffer): void;
   socketFactory?: (url: string) => WebSocket;
 }
 
 export interface LiveClient {
-  start(conversationId: string, context: StartContext): void;
+  start(conversationId: string, context: StartContext, mode?: 'text' | 'voice'): void;
   sendText(turnId: string, text: string): void;
+  sendAudio(pcm: Int16Array): void;
+  bargeIn(): void;
   notNow(): void;
   end(): void;
   close(): void;
@@ -111,9 +117,9 @@ export interface LiveClient {
 export const liveUrl = (loc: Pick<Location, 'protocol' | 'host'>) =>
   `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/v1/assistant/live`;
 
-// Text mode only; the voice frames of Task 13 attach to the same socket.
 export function openLive(opts: LiveOptions): LiveClient {
   const ws = (opts.socketFactory ?? ((u) => new WebSocket(u)))(opts.url);
+  ws.binaryType = 'arraybuffer';
   const queue: string[] = [];
   let authed = false;
   let closed = false;
@@ -134,6 +140,7 @@ export function openLive(opts: LiveOptions): LiveClient {
     );
   };
   ws.onmessage = (event) => {
+    if (event.data instanceof ArrayBuffer) return opts.onAudio?.(event.data);
     const frame = parseFrame(event.data);
     if (frame) opts.onFrame(frame);
   };
@@ -142,9 +149,13 @@ export function openLive(opts: LiveOptions): LiveClient {
     opts.onClose(event.code);
   };
   return {
-    start: (conversationId, context) =>
-      raw({ type: 'start', conversationId, mode: 'text', context }),
+    start: (conversationId, context, mode = 'text') =>
+      raw({ type: 'start', conversationId, mode, context }),
     sendText: (turnId, text) => raw({ type: 'user_text', turnId, text }),
+    sendAudio: (pcm) => {
+      if (authed && ws.readyState === WebSocket.OPEN) ws.send(new Int16Array(pcm).buffer);
+    },
+    bargeIn: () => raw({ type: 'barge_in' }),
     notNow: () => raw({ type: 'not_now' }),
     end: () => raw({ type: 'end' }),
     close: () => {

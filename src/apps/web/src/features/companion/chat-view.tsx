@@ -11,6 +11,7 @@ import { Avatar } from './avatar';
 import { ChatInput } from './chat-input';
 import type { Phase } from './conversation-state';
 import { SafetyPanel } from './safety-panel';
+import { VoiceControls } from './voice-controls';
 import type { MemoryState, useConversation } from './use-conversation';
 
 type Conversation = ReturnType<typeof useConversation>;
@@ -39,11 +40,16 @@ export function ChatView({
   }, [messages]);
 
   const known = KNOWN_ERRORS.find((e) => `assistant.${e}` === error);
+  const voiceOff = error === 'assistant.voice_unavailable';
 
   return (
     <div className="grid gap-4">
       <div className="flex items-center gap-4">
-        <Avatar expression={state.expression} label={t('avatar', { name })} />
+        <Avatar
+          expression={state.expression}
+          label={t('avatar', { name })}
+          mouthOpen={conversation.voice.mouth}
+        />
         <p className="min-w-0 text-lg font-medium break-words">{name}</p>
       </div>
       <div
@@ -73,7 +79,12 @@ export function ChatView({
           {t(`errors.${known}`)}
         </p>
       )}
-      {error && !known && (
+      {voiceOff && (
+        <p role="alert" className="text-destructive">
+          {t('voice.serverOff')}
+        </p>
+      )}
+      {error && !known && !voiceOff && (
         <p role="alert" className="text-destructive">
           {t('errors.generic')}
         </p>
@@ -93,11 +104,14 @@ export function ChatView({
         <Ended memory={memory} onRetry={() => void finish()} onRestart={restart} />
       ) : (
         <>
-          <ChatInput
-            disabled={!typing.includes(phase)}
-            onSend={send}
-            onDirtyChange={onDirtyChange}
-          />
+          {conversation.voice.state !== 'on' && (
+            <ChatInput
+              disabled={!typing.includes(phase)}
+              onSend={send}
+              onDirtyChange={onDirtyChange}
+            />
+          )}
+          <VoiceControls voice={conversation.voice} busy={!typing.includes(phase)} />
           {talking && messages.length > 0 && !calm && (
             <Button variant="outline" size="lg" className="justify-self-start" onClick={end}>
               {t('end')}

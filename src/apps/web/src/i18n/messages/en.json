@@ -386,6 +386,18 @@
     "assessment": {
       "title": "Check-in",
       "description": "A short, private questionnaire about how you have been feeling."
+    },
+    "diaryDelete": {
+      "title": "Delete my diary",
+      "description": "This removes every entry, summary and weekly or monthly note. It cannot be undone, and your account stays.",
+      "start": "Delete everything",
+      "dialogTitle": "Delete everything in your diary?",
+      "body": "All your entries and what was read from them are removed for good. This cannot be undone.",
+      "word": "delete",
+      "type": "Type {word} to confirm",
+      "cancel": "Keep my diary",
+      "confirm": "Delete everything",
+      "done": "Your diary is deleted."
     }
   },
   "vault": {
@@ -1409,6 +1421,38 @@
       "body": "What you have written here is not saved yet. If you go to another day, it will be lost.",
       "keep": "Keep writing",
       "discard": "Discard and go"
+    },
+    "mapLink": "Open the mood map",
+    "map": {
+      "title": "Mood map",
+      "back": "Back to the diary",
+      "intro": "A quiet look back. Colours and faces only, no scores. What you picked and what the diary read are shown differently.",
+      "scale": "Show by",
+      "scales": {
+        "day": "Days",
+        "week": "Weeks",
+        "month": "Months"
+      },
+      "earlier": "Earlier month",
+      "later": "Later month",
+      "calendar": "Calendar of days",
+      "empty": "Nothing on the map yet.",
+      "loadFailed": "We could not load the map.",
+      "themes": "Show days that mention",
+      "weekOf": "Week of {date}",
+      "differ": "The two differ.",
+      "cell": {
+        "none": "{date}: nothing written",
+        "plain": "{date}: written, no mood given",
+        "user": "{date}: {user}, you picked",
+        "ai": "{date}: the diary read {ai}",
+        "both": "{date}: {user}, you picked; the diary read {ai}"
+      },
+      "legend": {
+        "user": "Filled: the mood you picked",
+        "ai": "Hatched, dashed line: the mood the diary read",
+        "differ": "Dot: the two are far apart"
+      }
     }
   }
 }

@@ -12,3 +12,12 @@ export function periodEnd(kind: 'week' | 'month', start: string) {
   const d = new Date(utc(start));
   return iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
 }
+
+export const weekStart = (day: string) => addDays(day, -((new Date(utc(day)).getUTCDay() + 6) % 7));
+
+export const monthStart = (day: string) => `${day.slice(0, 8)}01`;
+
+export function addMonths(day: string, months: number) {
+  const d = new Date(utc(day));
+  return iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
+}

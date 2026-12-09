@@ -6,6 +6,8 @@ import { LoadingStatus } from '@/components/loading-status';
 import { PageContainer } from '@/components/shell/page-container';
 import { CrisisResources } from '@/features/assessment/crisis-resources';
 import { authClient } from '@/features/auth/auth-client';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
 import { VaultGate } from '@/features/vault/vault-gate';
 import { DiaryBoard } from './diary-board';
 
@@ -17,6 +19,9 @@ export function DiaryPage() {
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <p className="text-muted-foreground">{t('intro')}</p>
+      <Button asChild variant="outline" className="justify-self-start">
+        <Link href="/diary/map">{t('mapLink')}</Link>
+      </Button>
       {data ? (
         <VaultGate userId={data.user.id}>
           {(key) => <DiaryBoard userId={data.user.id} vaultKey={key} />}

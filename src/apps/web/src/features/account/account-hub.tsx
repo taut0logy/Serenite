@@ -6,6 +6,7 @@ import { PageContainer } from '@/components/shell/page-container';
 import { authClient } from '@/features/auth/auth-client';
 import { ConsentSection } from '@/features/assessment/consent-section';
 import { ResearchConsentSection } from '@/features/assessment/research-consent-section';
+import { DeleteEverythingSection } from '@/features/diary/delete-everything';
 import { AssessmentSection } from './assessment-section';
 import { GroupsSection } from './groups-section';
 import { DeleteAccountSection } from './delete-account-section';
@@ -39,6 +40,7 @@ export function AccountHub() {
           <GroupsSection />
           <NotificationsSection />
           <PrivateEntriesSection />
+          <DeleteEverythingSection />
           <DeleteAccountSection />
         </>
       ) : (

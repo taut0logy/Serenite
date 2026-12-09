@@ -68,6 +68,8 @@ export const diaryApi = {
       }),
     ),
 
+  deleteAll: async () => unwrap(await authedApi.diary.DELETE('/v1/diary')),
+
   rollups: async (from: string, to: string) =>
     unwrap(await authedApi.diary.GET('/v1/diary/rollups', { params: { query: { from, to } } }))
       .rollups,

@@ -397,7 +397,9 @@
       "type": "Type {word} to confirm",
       "cancel": "Keep my diary",
       "confirm": "Delete everything",
-      "done": "Your diary is deleted."
+      "done": "Your diary is deleted.",
+      "expired": "Your session ended. Your words are still here. Sign in again in a new tab, then come back and try again.",
+      "signIn": "Sign in again"
     }
   },
   "vault": {
@@ -1353,7 +1355,7 @@
   },
   "diary": {
     "title": "Diary",
-    "intro": "A private place to write. Entries are locked on this device before they are saved, so only you can read them.",
+    "intro": "A private place to write. Entries are stored encrypted, so only you can read what is saved. To write the short summary, the text of an entry is sent once to a summary service, used and not kept.",
     "day": "Day",
     "previous": "Day before",
     "next": "Day after",
@@ -1407,7 +1409,9 @@
       "body": "The entry and its summary are removed for good. This cannot be undone.",
       "confirm": "Delete",
       "cancel": "Keep it",
-      "changed": "This entry changed somewhere else. Close this and look at the latest version first."
+      "changed": "This entry changed somewhere else. Close this and look at the latest version first.",
+      "expired": "Your session ended. Your words are still here. Sign in again in a new tab, then come back and try again.",
+      "signIn": "Sign in again"
     },
     "crisis": {
       "title": "You are not alone",

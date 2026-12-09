@@ -26,11 +26,15 @@ async def seed(client: httpx.AsyncClient, pool: AsyncConnectionPool, user: str) 
 
 async def rows(pool: AsyncConnectionPool, user: str) -> int:
     async with pool.connection() as conn:
-        cur = await conn.execute(
-            'select (select count(*) from entry where user_id = %(u)s) '
-            '+ (select count(*) from usage where user_id = %(u)s)',
-            {'u': user},
-        )
+        cur = await conn.execute('select count(*) from entry where user_id = %s', (user,))
+        row = await cur.fetchone()
+        assert row
+        return int(row[0])
+
+
+async def usage_rows(pool: AsyncConnectionPool, user: str) -> int:
+    async with pool.connection() as conn:
+        cur = await conn.execute('select count(*) from usage where user_id = %s', (user,))
         row = await cur.fetchone()
         assert row
         return int(row[0])
@@ -43,7 +47,8 @@ async def test_delete_everything_keeps_other_users(
     await seed(client, pool, 'bob')
     assert (await client.delete('/v1/diary', headers=token('alice'))).status_code == 204
     assert await rows(pool, 'alice') == 0
-    assert await rows(pool, 'bob') == 2
+    assert await rows(pool, 'bob') == 1
+    assert await usage_rows(pool, 'alice') == 1
 
 
 async def test_user_deleted_event_purges(
@@ -74,6 +79,7 @@ async def test_user_deleted_event_purges(
                 cur = await conn.execute('select count(*) from entry where user_id = %s', (user,))
                 row = await cur.fetchone()
             if row and row[0] == 0:
+                assert await usage_rows(pool, user) == 0
                 return
             await asyncio.sleep(0.1)
         raise AssertionError('user was not purged')

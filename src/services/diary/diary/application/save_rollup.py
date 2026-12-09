@@ -1,13 +1,13 @@
 from datetime import date
 
 from diary.application.ports import DiaryError, Precondition, Store, conflict, not_found
-from diary.domain.periods import Kind, is_period_start, period_end
+from diary.domain.periods import Kind, is_period_start, period_end, valid_day
 
 
 async def save_rollup(
-    store: Store, user_id: str, kind: Kind, start: date, blob: str, pre: Precondition
+    store: Store, user_id: str, kind: Kind, start: date, blob: str, pre: Precondition, today: date
 ) -> int:
-    if not is_period_start(kind, start):
+    if not valid_day(start, today) or not is_period_start(kind, start):
         raise DiaryError('diary.invalid_period', 422)
     async with store.transaction() as tx:
         current = await tx.get_rollup(user_id, kind, start)

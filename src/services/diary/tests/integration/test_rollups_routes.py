@@ -58,3 +58,10 @@ async def test_rollup_needs_entries_and_a_period_start(client: httpx.AsyncClient
         headers={**H, 'If-None-Match': '*'},
     )
     assert bad.status_code == 422
+    far = await client.put(
+        '/v1/diary/rollups/week/9999-12-27',
+        json={'blob': 'rb'},
+        headers={**H, 'If-None-Match': '*'},
+    )
+    assert far.status_code == 422
+    assert far.json()['code'] == 'diary.invalid_period'

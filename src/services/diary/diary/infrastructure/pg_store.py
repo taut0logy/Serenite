@@ -143,8 +143,11 @@ class PgTx:
         await enqueue(self._c, env)
 
     async def delete_all(self, user_id: str) -> None:
-        for table in ('entry', 'rollup', 'usage'):
+        for table in ('entry', 'rollup'):
             await self._c.execute(f'delete from {table} where user_id = %s', (user_id,))
+
+    async def delete_usage(self, user_id: str) -> None:
+        await self._c.execute('delete from usage where user_id = %s', (user_id,))
 
 
 class PgStore:

@@ -18,6 +18,15 @@ export async function ensureRules(browser: Browser, baseURL: string | undefined)
     .getByRole('button', { name: /^(Edit as a new draft|Start a new draft from this one)$/ })
     .first()
     .click();
+  const phrases = page.getByLabel('Phrase', { exact: true });
+  const present = await phrases.evaluateAll((els) =>
+    els.map((el) => (el as HTMLInputElement).value),
+  );
+  if (present.includes(LEVEL2) && present.includes(LEVEL3)) {
+    await page.context().close();
+    signed = true;
+    return;
+  }
   for (const [phrase, level] of [
     [LEVEL2, 'Call a responder'],
     [LEVEL3, 'Tell contacts'],

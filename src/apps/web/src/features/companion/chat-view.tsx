@@ -39,7 +39,7 @@ export function ChatView({
   const { phase, messages, safety, error } = state;
   const bottom = useRef<HTMLDivElement>(null);
   const calm = safety.level >= 2;
-  const talking = phase === 'ready' || phase === 'replying';
+  const talking = phase === 'ready' || phase === 'replying' || phase === 'idle';
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: 'end' });

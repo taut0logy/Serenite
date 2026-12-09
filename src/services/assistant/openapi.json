@@ -454,7 +454,7 @@
         "title": "PassOut",
         "type": "object"
       },
-      "Persona": {
+      "PersonaSettings": {
         "additionalProperties": false,
         "properties": {
           "diaryLink": {
@@ -471,9 +471,14 @@
             "type": "string"
           },
           "name": {
-            "maxLength": 30,
-            "minLength": 1,
+            "maxLength": 100,
             "title": "Name",
+            "type": "string"
+          },
+          "nameAlt": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Namealt",
             "type": "string"
           },
           "tone": {
@@ -500,7 +505,7 @@
           "tone",
           "diaryLink"
         ],
-        "title": "Persona",
+        "title": "PersonaSettings",
         "type": "object"
       },
       "Revision": {
@@ -1268,7 +1273,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Persona"
+                  "$ref": "#/components/schemas/PersonaSettings"
                 }
               }
             },
@@ -1283,7 +1288,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Persona"
+                "$ref": "#/components/schemas/PersonaSettings"
               }
             }
           },
@@ -1294,7 +1299,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Persona"
+                  "$ref": "#/components/schemas/PersonaSettings"
                 }
               }
             },

@@ -56,11 +56,26 @@ def _fence(label: str, data: object) -> str:
     return f'```{label}\n{_quote(data)}\n```'
 
 
+def _names(persona: Persona, renamed: bool) -> list[str]:
+    out = []
+    if persona.nameAlt:
+        out.append(
+            f'The person may call you {persona.name} or {persona.nameAlt}. Both are your name.'
+        )
+    if renamed and persona.previousName:
+        out.append(
+            f'The person renamed you from {persona.previousName} to {persona.name}. If earlier '
+            f'messages or notes mention {persona.previousName}, they mean you.'
+        )
+    return out
+
+
 class Prompts:
-    def system(self, persona: Persona, level: int) -> str:
+    def system(self, persona: Persona, level: int, renamed: bool = False) -> str:
         tags = ' '.join(f'[{t}]' for t in sorted(POOL))
         parts = [
             f'You are {persona.name}, a supportive companion in a mental health support app.',
+            *_names(persona, renamed),
             LANGUAGE[persona.language],
             TONE[persona.tone],
             'You are an AI. Never claim to be human. Never diagnose, and never discuss '

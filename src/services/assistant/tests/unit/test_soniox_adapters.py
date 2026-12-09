@@ -33,7 +33,7 @@ async def test_stt_session_sends_config_and_turns_tokens_into_transcripts() -> N
         await ws.send(json.dumps({'tokens': [], 'finished': True}))
 
     async with server(handler) as url:
-        session = SonioxSttSession('k', 'stt-rt-v5', ['bn', 'en'], url)
+        session = SonioxSttSession('k', 'stt-rt-v5', ['bn', 'en'], ['Serenite'], url=url)
         await session.send(b'\x00\x00')
         got = [t async for t in session.events()]
         await session.close()
@@ -45,6 +45,7 @@ async def test_stt_session_sends_config_and_turns_tokens_into_transcripts() -> N
         'sample_rate': 16000,
         'num_channels': 1,
         'language_hints': ['bn', 'en'],
+        'context': {'terms': ['Serenite']},
         'enable_endpoint_detection': True,
         'max_endpoint_delay_ms': 500,
     }

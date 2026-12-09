@@ -5,6 +5,7 @@ from assistant.domain.limits import (
     CONVERSATIONS_PER_DAY,
     MEMORY_PER_DAY,
     PCM_BYTES_PER_MINUTE,
+    RENAMES_PER_DAY,
     TEXT_PER_DAY,
     TEXT_PER_HOUR,
     VOICE_MINUTES_PER_DAY,
@@ -48,3 +49,8 @@ class VoiceMeter:
             bucket = now.strftime('%Y%m%d')
             if await self._usage.bump(self._user_id, 'voice_day', bucket) > VOICE_MINUTES_PER_DAY:
                 raise _limited()
+
+
+async def spend_rename(usage: UsageStore, user_id: str, now: datetime) -> None:
+    if await usage.bump(user_id, 'rename_day', now.strftime('%Y%m%d')) > RENAMES_PER_DAY:
+        raise AssistantError('assistant.rename_limit', 429)

@@ -11,6 +11,7 @@ class FakeSttSession:
         self._queue: asyncio.Queue[Transcript | None] = asyncio.Queue()
         self._text = ''
         self.finalized = 0
+        self.terms: list[str] = []
 
     async def send(self, pcm: bytes) -> None:
         if pcm == END:
@@ -39,6 +40,7 @@ class FakeStt:
     def __init__(self) -> None:
         self.sessions: list[FakeSttSession] = []
 
-    def session(self, langs: list[str]) -> FakeSttSession:
+    def session(self, langs: list[str], terms: list[str]) -> FakeSttSession:
         self.sessions.append(FakeSttSession())
+        self.sessions[-1].terms = terms
         return self.sessions[-1]

@@ -17,12 +17,14 @@ import {
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Persona } from './companion-api';
 import { ChatView } from './chat-view';
+import { DEFAULT_NAME, DEFAULT_NAME_ALT } from './default-name';
 import { PersonaSetup } from './persona-setup';
 import { useCompanion } from './use-companion';
 import { useConversation, type NotebookRef } from './use-conversation';
 
 const DEFAULT_PERSONA: Persona = {
-  name: '',
+  name: DEFAULT_NAME,
+  nameAlt: DEFAULT_NAME_ALT,
   voice: 'female',
   language: 'en',
   tone: 'gentle',

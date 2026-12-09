@@ -6,6 +6,7 @@ import { CompanionProblem } from './companion-problem';
 
 export interface Persona {
   name: string;
+  nameAlt: string;
   voice: Voice;
   language: 'bn' | 'en' | 'mixed';
   tone: 'gentle' | 'direct';

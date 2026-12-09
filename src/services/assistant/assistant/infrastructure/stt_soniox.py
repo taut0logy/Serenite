@@ -15,8 +15,11 @@ class SttError(Exception):
 
 
 class SonioxSttSession:
-    def __init__(self, key: str, model: str, langs: list[str], url: str = URL) -> None:
+    def __init__(
+        self, key: str, model: str, langs: list[str], terms: list[str] | None = None, url: str = URL
+    ) -> None:
         self._key, self._model, self._langs, self._url = key, model, langs, url
+        self._terms = list(terms or [])
         self._ws: ClientConnection | None = None
 
     async def _socket(self) -> ClientConnection:
@@ -33,6 +36,8 @@ class SonioxSttSession:
                 'enable_endpoint_detection': True,
                 'max_endpoint_delay_ms': 500,
             }
+            if self._terms:
+                config['context'] = {'terms': self._terms}
             await ws.send(json.dumps(config))
             self._ws = ws
         return self._ws
@@ -81,5 +86,5 @@ class SonioxStt:
     def __init__(self, key: str, model: str) -> None:
         self._key, self._model = key, model
 
-    def session(self, langs: list[str]) -> SonioxSttSession:
-        return SonioxSttSession(self._key, self._model, langs)
+    def session(self, langs: list[str], terms: list[str]) -> SonioxSttSession:
+        return SonioxSttSession(self._key, self._model, langs, terms)

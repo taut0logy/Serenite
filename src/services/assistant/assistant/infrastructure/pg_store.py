@@ -19,24 +19,44 @@ class PgTx:
 
     async def get_persona(self, user_id: str) -> Persona | None:
         cur = await self._c.execute(
-            'select name, voice, language, tone, diary_link from persona where user_id = %s',
+            'select name, name_alt, voice, language, tone, diary_link, previous_name, renamed_at '
+            'from persona where user_id = %s',
             (user_id,),
         )
         row = await cur.fetchone()
-        return (
-            Persona(name=row[0], voice=row[1], language=row[2], tone=row[3], diaryLink=row[4])
-            if row
-            else None
-        )
+        if row is None:
+            return None
+        keys = ('name', 'nameAlt', 'voice', 'language', 'tone', 'diaryLink')
+        return Persona(**dict(zip(keys, row, strict=False)), previousName=row[6], renamedAt=row[7])
 
     async def put_persona(self, user_id: str, p: Persona) -> None:
         await self._c.execute(
-            'insert into persona (user_id, name, voice, language, tone, diary_link) '
-            'values (%s, %s, %s, %s, %s, %s) on conflict (user_id) do update set '
-            'name = excluded.name, voice = excluded.voice, language = excluded.language, '
-            'tone = excluded.tone, diary_link = excluded.diary_link',
-            (user_id, p.name, p.voice, p.language, p.tone, p.diaryLink),
+            'insert into persona (user_id, name, name_alt, voice, language, tone, diary_link, '
+            'previous_name, renamed_at) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) '
+            'on conflict (user_id) do update set name = excluded.name, '
+            'name_alt = excluded.name_alt, voice = excluded.voice, language = excluded.language, '
+            'tone = excluded.tone, diary_link = excluded.diary_link, '
+            'previous_name = excluded.previous_name, renamed_at = excluded.renamed_at',
+            (
+                user_id,
+                p.name,
+                p.nameAlt,
+                p.voice,
+                p.language,
+                p.tone,
+                p.diaryLink,
+                p.previousName,
+                p.renamedAt,
+            ),
         )
+
+    async def conversation_started(self, user_id: str, conversation_id: UUID) -> datetime | None:
+        cur = await self._c.execute(
+            'select started_at from conversations where id = %s and user_id = %s',
+            (conversation_id, user_id),
+        )
+        row = await cur.fetchone()
+        return row[0] if row else None
 
     async def get_notebook(self, user_id: str) -> NotebookRow | None:
         cur = await self._c.execute(

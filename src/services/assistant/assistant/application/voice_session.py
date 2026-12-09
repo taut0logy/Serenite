@@ -110,7 +110,7 @@ class VoiceSession:
     ) -> None:
         self._turns, self._voice, self._session = turns, voice, session
         self._emit, self._audio, self._end = emit, audio, end
-        self._stt = voice.stt.session(self._langs())
+        self._stt = voice.stt.session(self._langs(), self._terms())
         self._meter = VoiceMeter(turns.usage, session.user_id)
         self._speaker: Speaker | None = None
         self._turn: asyncio.Task[None] | None = None
@@ -120,6 +120,10 @@ class VoiceSession:
     def _langs(self) -> list[str]:
         language = self._session.persona.language
         return ['bn', 'en'] if language == 'mixed' else [language]
+
+    def _terms(self) -> list[str]:
+        p = self._session.persona
+        return [n for n in (p.name, p.nameAlt) if n]
 
     @property
     def busy(self) -> bool:

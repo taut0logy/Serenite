@@ -1,17 +1,20 @@
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
-
-from assistant.domain.limits import NAME_MAX
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX)]
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class Persona(BaseModel):
+class PersonaSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
-    name: Name
+    name: str = Field(max_length=100)
+    nameAlt: str = Field(default='', max_length=100)
     voice: Literal['male', 'female']
     language: Literal['bn', 'en', 'mixed']
     tone: Literal['gentle', 'direct']
     diaryLink: bool
+
+
+class Persona(PersonaSettings):
+    previousName: str | None = None
+    renamedAt: datetime | None = None

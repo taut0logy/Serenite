@@ -38,6 +38,12 @@ class Session:
     context: Context
     level: Level = Level(0, False)
     reached: Level = Level(0, False)
+    started_at: datetime | None = None
+
+    @property
+    def renamed(self) -> bool:
+        at = self.persona.renamedAt
+        return at is not None and self.started_at is not None and self.started_at < at
 
 
 @dataclass(frozen=True)
@@ -144,7 +150,8 @@ async def _stream(t: Turn) -> None:
     s = t.session
     history = fit(s.context)
     chunks = t.deps.model.stream(
-        t.deps.prompts.system(s.persona, s.level.value), t.deps.prompts.turns(history, t.text)
+        t.deps.prompts.system(s.persona, s.level.value, s.renamed),
+        t.deps.prompts.turns(history, t.text),
     )
     try:
         async with aclosing(chunks):

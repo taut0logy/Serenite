@@ -21,7 +21,7 @@ from assistant.application.ports import AssistantError, Precondition, Store, Usa
 from assistant.application.rule_sets import RuleCache, RuleStore
 from assistant.application.save_persona import load_persona, save_persona
 from assistant.domain.limits import SEQ_MAX
-from assistant.domain.persona import Persona
+from assistant.domain.persona import PersonaSettings
 from assistant.http.admin_routes import admin_router
 from assistant.http.contact_routes import contact_router
 from assistant.http.deps import etag, preconditions
@@ -67,13 +67,14 @@ def create_app(
         return problem(exc.status, exc.code, **exc.extra)
 
     @router.get('/persona')
-    async def get_persona(user: User) -> Persona:
-        return await load_persona(store, user.user_id)
+    async def get_persona(user: User) -> PersonaSettings:
+        persona = await load_persona(store, user.user_id)
+        return PersonaSettings(**persona.model_dump(exclude={'previousName', 'renamedAt'}))
 
     @router.put('/persona')
-    async def put_persona(body: Persona, user: User) -> Persona:
-        await save_persona(store, user.user_id, body)
-        return body
+    async def put_persona(body: PersonaSettings, user: User) -> PersonaSettings:
+        saved = await save_persona(store, usage, user.user_id, body, datetime.now(UTC))
+        return PersonaSettings(**saved.model_dump(exclude={'previousName', 'renamedAt'}))
 
     @router.get('/notebook')
     async def get_notebook(user: User, response: Response) -> NotebookOut:

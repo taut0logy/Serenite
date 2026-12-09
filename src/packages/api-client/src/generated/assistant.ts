@@ -410,8 +410,8 @@ export interface components {
         PassOut: {
             notebook: components["schemas"]["Notebook"];
         };
-        /** Persona */
-        Persona: {
+        /** PersonaSettings */
+        PersonaSettings: {
             /** Diarylink */
             diaryLink: boolean;
             /**
@@ -421,6 +421,11 @@ export interface components {
             language: "bn" | "en" | "mixed";
             /** Name */
             name: string;
+            /**
+             * Namealt
+             * @default
+             */
+            nameAlt: string;
             /**
              * Tone
              * @enum {string}
@@ -1001,7 +1006,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Persona"];
+                    "application/json": components["schemas"]["PersonaSettings"];
                 };
             };
         };
@@ -1015,7 +1020,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Persona"];
+                "application/json": components["schemas"]["PersonaSettings"];
             };
         };
         responses: {
@@ -1025,7 +1030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Persona"];
+                    "application/json": components["schemas"]["PersonaSettings"];
                 };
             };
             /** @description Validation Error */

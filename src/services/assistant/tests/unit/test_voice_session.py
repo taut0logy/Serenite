@@ -19,7 +19,13 @@ class Voice:
         self.audio: list[bytes] = []
         self.ended = False
         self.stt, self.tts = FakeStt(), FakeTts(kw.pop('tts_delay', 0.0))
-        persona = PERSONA.model_copy(update={'voice': kw.pop('voice', 'female')})
+        persona = PERSONA.model_copy(
+            update={
+                'voice': kw.pop('voice', 'female'),
+                'name': kw.pop('name', PERSONA.name),
+                'nameAlt': kw.pop('nameAlt', ''),
+            }
+        )
         self.turns: TurnDeps = deps(**kw)
         session = Session('u', uuid4(), persona, Context())
         self.session = VoiceSession(
@@ -59,6 +65,15 @@ async def test_level_two_partial_raises_safety_before_the_final_transcript() -> 
     await v.until('reply_end')
     assert v.types().count('safety') == 1
     await v.session.close()
+
+
+async def test_stt_is_hinted_with_both_names() -> None:
+    v = Voice()
+    assert v.stt.sessions[0].terms == ['Mira']
+    await v.session.close()
+    named = Voice(name='Rina', nameAlt='রিনা')
+    assert named.stt.sessions[0].terms == ['Rina', 'রিনা']
+    await named.session.close()
 
 
 async def test_voice_turn_speaks_each_sentence_and_streams_audio() -> None:

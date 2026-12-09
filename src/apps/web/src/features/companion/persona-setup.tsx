@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
@@ -12,6 +11,8 @@ import { ApiProblem } from '@/features/vault/api-problem';
 import { ExpiredNotice } from '../diary/expired-notice';
 import type { Persona } from './companion-api';
 import { CompanionChoice } from './companion-choice';
+import { DEFAULT_NAME, nameProblem, withName, type NameProblem } from './default-name';
+import { NameFields } from './name-fields';
 
 export function PersonaSetup({
   initial,
@@ -21,22 +22,28 @@ export function PersonaSetup({
   onSave: (persona: Persona) => Promise<void>;
 }) {
   const t = useTranslations('companion.persona');
-  const defaultName = useTranslations('companion')('defaultName');
   const problem = useProblemMessage();
-  const [persona, setPersona] = useState({ ...initial, name: initial.name || defaultName });
+  const [persona, setPersona] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
+  const [nameError, setNameError] = useState<NameProblem | null>(null);
   const set = <K extends keyof Persona>(k: K, v: Persona[K]) => setPersona({ ...persona, [k]: v });
 
   const submit = async () => {
     setSaving(true);
     setFailure(null);
     setExpired(false);
+    setNameError(null);
     try {
-      await onSave({ ...persona, name: persona.name.trim() || defaultName });
+      await onSave({
+        ...persona,
+        name: persona.name.trim() || DEFAULT_NAME,
+        nameAlt: persona.nameAlt.trim(),
+      });
     } catch (cause) {
       if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
+      else if (nameProblem(cause)) setNameError(nameProblem(cause));
       else setFailure(problem(cause));
     }
     setSaving(false);
@@ -53,15 +60,13 @@ export function PersonaSetup({
       <h2 className="text-xl font-semibold">{t('title')}</h2>
       <p className="text-muted-foreground">{t('intro')}</p>
       <CompanionChoice value={persona.voice} onChange={(v) => set('voice', v)} />
-      <div className="grid gap-2">
-        <Label htmlFor="persona-name">{t('name')}</Label>
-        <Input
-          id="persona-name"
-          value={persona.name}
-          maxLength={30}
-          onChange={(e) => set('name', e.target.value)}
-        />
-      </div>
+      <NameFields
+        name={persona.name}
+        nameAlt={persona.nameAlt}
+        problem={nameError}
+        onName={(name) => setPersona(withName(persona, name))}
+        onNameAlt={(nameAlt) => set('nameAlt', nameAlt)}
+      />
       <div className="grid gap-2">
         <Label htmlFor="persona-language">{t('language')}</Label>
         <NativeSelect

@@ -41,7 +41,7 @@ async def synthesize(tts: SonioxTts, voice: str, lang: str, text: str) -> tuple[
 
 
 async def transcribe(stt: SonioxStt, lang: str, pcm: bytes) -> str:
-    session = stt.session([lang])
+    session = stt.session([lang], [])
     for i in range(0, len(pcm), CHUNK):
         await session.send(pcm[i : i + CHUNK])
     await session.end_audio()

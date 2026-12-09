@@ -16,6 +16,7 @@ async def test_persona_round_trip(client: httpx.AsyncClient) -> None:
     assert (await client.get('/v1/assistant/persona', headers=h)).status_code == 404
     body = {
         'name': 'Mira',
+        'nameAlt': 'মিরা',
         'voice': 'male',
         'language': 'mixed',
         'tone': 'gentle',
@@ -25,6 +26,32 @@ async def test_persona_round_trip(client: httpx.AsyncClient) -> None:
     assert (await client.get('/v1/assistant/persona', headers=h)).json() == body
     bad = await client.put('/v1/assistant/persona', json={**body, 'voice': 'robot'}, headers=h)
     assert bad.status_code == 422
+
+
+async def test_names_are_validated_and_renames_are_limited(client: httpx.AsyncClient) -> None:
+    h = token('bob')
+    url = '/v1/assistant/persona'
+    body: dict[str, object] = {
+        'name': 'Serenite',
+        'nameAlt': 'সেরেনিটি',
+        'voice': 'female',
+        'language': 'en',
+    }
+    body |= {'tone': 'gentle', 'diaryLink': False}
+    assert (await client.put(url, json=body, headers=h)).status_code == 200
+    for name, code in (('Dr Mira', 'name_reserved'), ('Mira7', 'name_invalid')):
+        bad = await client.put(url, json={**body, 'name': name}, headers=h)
+        assert bad.status_code == 422 and bad.json()['code'] == f'assistant.{code}'
+    bad = await client.put(url, json={**body, 'nameAlt': 'ডাক্তার'}, headers=h)
+    assert bad.json()['code'] == 'assistant.name_reserved'
+    for _ in range(3):
+        assert (await client.put(url, json={**body, 'voice': 'male'}, headers=h)).status_code == 200
+    for n in range(5):
+        renamed = await client.put(url, json={**body, 'name': f'Mira{"a" * n}'}, headers=h)
+        assert renamed.status_code == 200
+    over = await client.put(url, json={**body, 'name': 'Zed'}, headers=h)
+    assert over.status_code == 429 and over.json()['code'] == 'assistant.rename_limit'
+    assert (await client.put(url, json={**body, 'name': 'Miraaaaa'}, headers=h)).status_code == 200
 
 
 async def test_notebook_preconditions(client: httpx.AsyncClient) -> None:

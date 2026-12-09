@@ -1525,7 +1525,8 @@
     "back": "Back to the companion",
     "companion": {
       "title": "Face and voice",
-      "body": "Choose a male or female face and voice. Each keeps the same face and voice every time.",
+      "body": "Choose a face and voice, and a name. Each keeps the same face and voice every time.",
+      "saveName": "Save name",
       "saved": "Saved.",
       "failed": "We could not save this. Please try again.",
       "none": "Set up the companion first, then you can change this."
@@ -1646,7 +1647,6 @@
   "companion": {
     "title": "Companion",
     "intro": "A calm place to talk things through. Your conversations are saved encrypted, so only you can read them. While you talk, your words are sent to a language model to write the replies, used and not kept.",
-    "defaultName": "Serenite",
     "loadFailed": "We could not open the companion.",
     "avatar": "{name}'s face",
     "log": "Conversation",
@@ -1713,6 +1713,13 @@
         "female": "Warm and patient, a woman's face and voice."
       },
       "name": "Name",
+      "nameAlt": "The same name in the other script",
+      "nameAltHint": "If you want to be understood when you speak, write the name in Bangla letters if you used English, or the other way round. It is optional.",
+      "nameErrors": {
+        "name_invalid": "Names can use letters, spaces and hyphens, up to 24 characters.",
+        "name_reserved": "That name suggests a doctor or an official, which this companion is not. Please pick another.",
+        "rename_limit": "You have renamed the companion several times today. Please try again tomorrow."
+      },
       "language": "Language",
       "languages": {
         "en": "English",

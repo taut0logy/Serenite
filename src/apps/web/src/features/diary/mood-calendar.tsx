@@ -46,31 +46,32 @@ export function MoodCalendar({
           const mood = point?.userMood ?? point?.aiMood;
           const source = point?.userMood ? 'user' : point?.aiMood ? 'ai' : point ? 'plain' : 'none';
           return (
-            <li
-              key={day}
-              role="img"
-              aria-label={labelOf(day, point)}
-              data-source={source}
-              style={
-                mood ? (source === 'user' ? filledStyle(mood) : hatchedStyle(mood)) : undefined
-              }
-              className={cn(
-                'relative grid aspect-square min-w-0 place-items-center rounded-md border',
-                source === 'ai' && 'border-2',
-                theme && !point?.themes.includes(theme) && 'opacity-30',
-              )}
-            >
-              <span className="absolute top-0.5 left-0.5 rounded bg-background/80 px-0.5 text-[0.65rem] leading-none">
-                {i + 1}
-              </span>
-              {mood && (
-                <span className={cn('rounded-full', source === 'ai' && 'bg-background/80')}>
-                  <MoodFace mood={mood} className="size-4" />
+            <li key={day} className="min-w-0">
+              <div
+                role="img"
+                aria-label={labelOf(day, point)}
+                data-source={source}
+                style={
+                  mood ? (source === 'user' ? filledStyle(mood) : hatchedStyle(mood)) : undefined
+                }
+                className={cn(
+                  'relative grid aspect-square place-items-center rounded-md border',
+                  source === 'ai' && 'border-2',
+                  theme && !point?.themes.includes(theme) && 'opacity-30',
+                )}
+              >
+                <span className="absolute top-0.5 left-0.5 rounded bg-background/80 px-0.5 text-[0.65rem] leading-none">
+                  {i + 1}
                 </span>
-              )}
-              {point?.disagree && (
-                <span className="absolute right-0.5 bottom-0.5 size-2 rounded-full bg-foreground" />
-              )}
+                {mood && (
+                  <span className={cn('rounded-full', source === 'ai' && 'bg-background/80')}>
+                    <MoodFace mood={mood} className="size-4" />
+                  </span>
+                )}
+                {point?.disagree && (
+                  <span className="absolute right-0.5 bottom-0.5 size-2 rounded-full bg-foreground" />
+                )}
+              </div>
             </li>
           );
         })}

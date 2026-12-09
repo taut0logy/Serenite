@@ -11,10 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { diaryApi } from './diary-api';
+import { ExpiredNotice } from './expired-notice';
 
 export function DeleteEntryDialog({
   id,
@@ -30,10 +30,12 @@ export function DeleteEntryDialog({
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   const confirm = async () => {
     setPending(true);
     setMessage(null);
+    setExpired(false);
     try {
       await diaryApi.deleteEntry(id, revision);
       setOpen(false);
@@ -41,10 +43,8 @@ export function DeleteEntryDialog({
     } catch (cause) {
       if (cause instanceof ApiProblem && cause.status === 404) onDone();
       else if (cause instanceof ApiProblem && cause.status === 412) setMessage(t('changed'));
-      else {
-        redirectIfUnauthorized(cause);
-        setMessage(problem(cause));
-      }
+      else if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
+      else setMessage(problem(cause));
     }
     setPending(false);
   };
@@ -60,6 +60,7 @@ export function DeleteEntryDialog({
             <DialogTitle>{t('title')}</DialogTitle>
             <DialogDescription>{t('body')}</DialogDescription>
           </DialogHeader>
+          {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
           {message && <p role="alert">{message}</p>}
           <DialogFooter>
             <Button variant="outline" size="lg" onClick={() => setOpen(false)}>

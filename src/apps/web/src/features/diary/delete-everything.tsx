@@ -15,9 +15,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
+import { ApiProblem } from '@/features/vault/api-problem';
 import { diaryApi } from './diary-api';
+import { ExpiredNotice } from './expired-notice';
 
 export function DeleteEverythingSection() {
   const t = useTranslations('account.diaryDelete');
@@ -26,24 +27,28 @@ export function DeleteEverythingSection() {
   const [typed, setTyped] = useState('');
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
   const word = t('word');
+  const confirmed = typed.trim().normalize('NFC').toLowerCase() === word.normalize('NFC');
 
   const close = (next: boolean) => {
     setOpen(next);
     setTyped('');
     setMessage(null);
+    setExpired(false);
   };
 
   const confirm = async () => {
     setPending(true);
     setMessage(null);
+    setExpired(false);
     try {
       await diaryApi.deleteAll();
       close(false);
       toast.success(t('done'));
     } catch (cause) {
-      redirectIfUnauthorized(cause);
-      setMessage(problem(cause));
+      if (cause instanceof ApiProblem && cause.status === 401) setExpired(true);
+      else setMessage(problem(cause));
     }
     setPending(false);
   };
@@ -59,7 +64,7 @@ export function DeleteEverythingSection() {
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (typed.trim().toLowerCase() === word) void confirm();
+              if (confirmed) void confirm();
             }}
           >
             <DialogHeader>
@@ -75,6 +80,7 @@ export function DeleteEverythingSection() {
                 onChange={(e) => setTyped(e.target.value)}
               />
             </div>
+            {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
             {message && <p role="alert">{message}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" size="lg" onClick={() => close(false)}>
@@ -84,7 +90,7 @@ export function DeleteEverythingSection() {
                 type="submit"
                 variant="destructive"
                 size="lg"
-                disabled={pending || typed.trim().toLowerCase() !== word}
+                disabled={pending || !confirmed}
               >
                 {t('confirm')}
               </Button>

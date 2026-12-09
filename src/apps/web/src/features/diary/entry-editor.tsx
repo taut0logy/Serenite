@@ -7,12 +7,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { signInUrl } from '@/features/auth/sign-in-redirect';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { BlankPrompt } from './blank-prompt';
 import { diaryApi } from './diary-api';
 import type { EntryBody, Mood } from './diary-codec';
+import { ExpiredNotice } from './expired-notice';
 import { localToday } from './dates';
 import { MoodPicker } from './mood-picker';
 import { saveEntry, type SaveResult } from './save-entry';
@@ -125,22 +125,7 @@ export function EntryEditor({
         <p className="text-sm font-medium">{t('mood')}</p>
         <MoodPicker value={mood} onChange={setMood} disabled={saving} />
       </div>
-      {expired && (
-        <Alert>
-          <AlertDescription className="grid gap-3">
-            <p>{t('expired')}</p>
-            <Button asChild variant="outline" className="justify-self-start">
-              <a
-                href={`${signInUrl(location.pathname, location.search)}&expired=1`}
-                target="_blank"
-                rel="noopener"
-              >
-                {t('signIn')}
-              </a>
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
+      {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
       {failure && (
         <p role="alert" className="text-destructive">
           {failure}

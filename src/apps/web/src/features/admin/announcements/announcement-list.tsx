@@ -60,7 +60,11 @@ export function AnnouncementList({
           confirmLabel={t('cancel.label')}
           destructive
           onConfirm={() =>
-            act('cancel', (key) => announcementsApi.cancel(cancelling.id, key), onChanged)
+            act(
+              `cancel-${cancelling.id}`,
+              (key) => announcementsApi.cancel(cancelling.id, key),
+              onChanged,
+            )
           }
         >
           <p>{t('cancel.body')}</p>

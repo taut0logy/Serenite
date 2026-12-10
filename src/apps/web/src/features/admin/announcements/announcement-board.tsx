@@ -37,7 +37,7 @@ export function AnnouncementBoard() {
 
   const send = (reason: string) =>
     act(
-      'send',
+      `send-${JSON.stringify([draft, reason])}`,
       (key) => announcementsApi.create(key, toBody(draft, reason)),
       () => {
         setDraft(blankDraft());

@@ -4,7 +4,7 @@ import {
   draftIssues,
   toBody,
 } from '../src/features/admin/announcements/announcement-form';
-import { cellText, grafanaUrl } from '../src/features/admin/overview/overview-cells';
+import { cellText, grafanaUrl, localDate } from '../src/features/admin/overview/overview-cells';
 import { KNOWN_PROBLEMS } from '../src/features/admin/problem-codes';
 
 test('a suppressed count shows words and never a digit', () => {
@@ -44,4 +44,9 @@ test('every new problem code has words in both languages', async () => {
     expect(en).toHaveProperty(key);
     expect(bn).toHaveProperty(key);
   }
+});
+
+test('a date-only week is a local calendar day', () => {
+  const d = localDate('2026-12-07');
+  expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 11, 7]);
 });

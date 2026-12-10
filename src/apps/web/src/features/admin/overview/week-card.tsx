@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { cellText, METRICS, RISK_LEVELS } from './overview-cells';
+import { cellText, localDate, METRICS, RISK_LEVELS } from './overview-cells';
 import type { OverviewWeek } from './overview-api';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -17,7 +17,7 @@ export function WeekCard({ week }: { week: OverviewWeek }) {
   const t = useTranslations('admin.overview');
   const format = useFormatter();
   const text = (value: number | null) => cellText(value, t('fewer'), (n) => format.number(n));
-  const date = new Date(week.week);
+  const date = localDate(week.week);
   return (
     <article className="grid gap-3 rounded-lg border p-4 text-sm">
       <h3 className="font-medium">

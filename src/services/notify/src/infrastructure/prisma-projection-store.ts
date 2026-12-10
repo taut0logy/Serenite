@@ -96,7 +96,7 @@ export const createProjectionStore = (tx: Tx): ProjectionStore => {
 
     async usersWithRole(role) {
       const rows = await tx.recipient.findMany({
-        where: { roles: { has: role } },
+        where: { roles: { has: role }, suspended: false },
         select: { userId: true },
       });
       return rows.map((r) => r.userId);

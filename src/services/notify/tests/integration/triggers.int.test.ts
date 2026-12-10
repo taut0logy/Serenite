@@ -90,6 +90,14 @@ test('support.opened with no responder alerts the admins', async () => {
   expect(other).not.toBe(admin);
 });
 
+test('support.opened skips suspended responders and falls back to the admins', async () => {
+  const [responder, admin] = [await user(['responder']), await user(['admin'])];
+  await h.db.recipient.update({ where: { userId: responder }, data: { suspended: true } });
+  await opened(id());
+  await waitFor(async () => (await rows('support_request')).length === 1);
+  expect((await rows('support_request'))[0]!.userId).toBe(admin);
+});
+
 test('notify: support.opened with no responder and no admin reports escalationUnreached once', async () => {
   unreached = 0;
   await user();

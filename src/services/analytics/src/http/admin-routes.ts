@@ -42,8 +42,7 @@ export function registerAdminRoutes(app: ZodApp, deps: AdminDeps): void {
   void app.register((r: ZodApp, _opts, done) => {
     r.addHook('onRequest', requireAdmin());
     r.addHook('onRequest', (req, reply, next) => {
-      if (req.method === 'GET') return next();
-      if (typeof req.headers['idempotency-key'] !== 'string') {
+      if (req.method !== 'GET' && typeof req.headers['idempotency-key'] !== 'string') {
         return next(new AppError('idempotency.key_required', 400));
       }
       limit.call(r, req, reply, next);
@@ -74,7 +73,7 @@ export function registerAdminRoutes(app: ZodApp, deps: AdminDeps): void {
       async (req, reply) =>
         reply
           .header('cache-control', 'no-store')
-          .send({ items: await listFailed(deps.dlq, req.query.cursor, now()) }),
+          .send(await listFailed(deps.dlq, req.query.cursor, now())),
     );
     for (const [name, run, pre] of [
       ['retry', retryFailed, fresh],

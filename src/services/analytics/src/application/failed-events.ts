@@ -22,6 +22,9 @@ const decode = (data: Uint8Array): Record<string, unknown> | null => {
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
 
+const retryable = (m: DlqMessage): boolean =>
+  m.originalSubject !== null && RETRYABLE_SUBJECTS.has(m.originalSubject);
+
 export const failedEventView = (m: DlqMessage, now: Date) => {
   const body = decode(m.data);
   return {
@@ -34,11 +37,14 @@ export const failedEventView = (m: DlqMessage, now: Date) => {
     ageSeconds: Math.max(0, Math.floor((now.getTime() - m.time.getTime()) / 1000)),
     attempts: m.attempts,
     keys: Object.keys(body ?? {}).slice(0, 20),
+    retryable: retryable(m),
   };
 };
 
-export const listFailed = async (dlq: DlqPort, after: number, now: Date) =>
-  (await dlq.list(after, PAGE)).map((m) => failedEventView(m, now));
+export const listFailed = async (dlq: DlqPort, after: number, now: Date) => {
+  const { messages, next } = await dlq.list(after, PAGE);
+  return { items: messages.map((m) => failedEventView(m, now)), nextCursor: next };
+};
 
 const audit = (ctx: AdminCtx, action: string, seq: number, reason: string, at: Date) =>
   pending(AnalyticsAdminAction, {
@@ -70,11 +76,10 @@ export const retryFailed = async (
 ): Promise<void> => {
   const { dlq } = deps;
   const m = await load(dlq, seq);
+  if (!retryable(m)) throw new AnalyticsError('analytics.dlq_not_retryable');
   const id = decode(m.data)?.['id'];
-  if (typeof id !== 'string' || !m.originalSubject || !RETRYABLE_SUBJECTS.has(m.originalSubject)) {
-    throw new AnalyticsError('analytics.dlq_unretryable');
-  }
   const subject = m.originalSubject;
+  if (typeof id !== 'string' || !subject) throw new AnalyticsError('analytics.dlq_unretryable');
   await deps.audit.run(audit(ctx, 'dlq.retried', seq, reason, deps.now()), async () => {
     if (!(await dlq.republish({ subject, id, data: m.data }))) {
       throw new AnalyticsError('analytics.dlq_retry_too_soon');

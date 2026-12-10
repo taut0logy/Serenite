@@ -32,8 +32,10 @@ export const failedView = z.object({
       ageSeconds: z.number().int(),
       attempts: z.number().int().nullable(),
       keys: z.array(z.string()),
+      retryable: z.boolean(),
     }),
   ),
+  nextCursor: z.number().int().nullable(),
 });
 
 export const seqParams = z.object({ seq: z.coerce.number().int().min(1) });

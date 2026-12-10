@@ -260,6 +260,8 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/notifications/summary)
           [ "$code" = 401 ] || { echo "notifications summary without a token answered $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/analytics/admin/overview)
+          [ "$code" = 401 ] || { echo "analytics overview without a token answered $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/rt)
           case $code in 4??) ;; *) echo "rt without upgrade answered $code"; exit 1 ;; esac
       - name: diary is ready and its route needs a token

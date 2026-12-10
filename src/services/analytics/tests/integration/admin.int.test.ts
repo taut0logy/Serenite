@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { AckPolicy, DeliverPolicy, jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { connect, headers } from '@nats-io/transport-node';
-import { buildEnvelope, UserCreated } from '@serenite/contracts';
+import { buildEnvelope, ResearchConsentChanged } from '@serenite/contracts';
 import {
   connectNats,
   createLogger,
@@ -117,25 +117,57 @@ test('only admins with 2FA get in, and a stale session cannot retry', async () =
   expect(((await stale.json()) as { code: string }).code).toBe('auth.reauth_required');
 });
 
-test('overview nulls every count under five and keeps the rest', async () => {
+test('overview shows completed weeks only and hides a whole risk family when any level is small', async () => {
   await h.db.$executeRawUnsafe(`truncate daily_metric`);
+  const day = (back: number) => `(date_trunc('week', now())::date - ${back})`;
   await h.db.$executeRawUnsafe(
     `insert into daily_metric (day, metric, dim, value) values
-      (current_date, 'signups', '', 7), (current_date, 'assessments', 'first', 4),
-      (current_date, 'companion_risk', '1', 5), (current_date, 'companion_risk', '2', 2)`,
+      (${day(3)}, 'signups', '', 7), (${day(3)}, 'assessments', 'first', 4),
+      (${day(3)}, 'companion_risk', '1', 6), (${day(3)}, 'companion_risk', '2', 2),
+      (${day(3)}, 'companion_risk', '3', 1),
+      (${day(10)}, 'companion_risk', '1', 5), (${day(10)}, 'companion_risk', '2', 6),
+      (${day(10)}, 'companion_risk', '3', 5),
+      (current_date, 'signups', '', 9)`,
   );
   const res = await call('GET', '/v1/analytics/admin/overview?weeks=2');
   const { weeks } = (await res.json()) as { weeks: Array<Record<string, unknown>> };
   expect(weeks).toHaveLength(2);
-  expect(weeks.at(-1)).toMatchObject({
+  expect(weeks[1]).toMatchObject({
     signUps: 7,
     assessments: null,
     activeGroups: null,
     attendance: null,
     diaryWriters: null,
-    companionRisk: { concerned: 5, urgent: null, emergency: null },
+    companionRisk: { concerned: null, urgent: null, emergency: null },
   });
-  expect(weeks[0]).toMatchObject({ signUps: null });
+  expect(weeks[0]).toMatchObject({ companionRisk: { concerned: 5, urgent: 6, emergency: 5 } });
+});
+
+test('request errors: missing key, unknown seq, retired subject, body without id', async () => {
+  const noKey = await fetch(`${base}${F}/1/discard`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${await token(['admin'], ['pwd', 'otp'])}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ reason: 'x' }),
+  });
+  expect(noKey.status).toBe(400);
+  const missing = await call('POST', `${F}/2000000000/discard`, { body: { reason: 'x' } });
+  expect(missing.status).toBe(404);
+  const roleSeq = await dlqCopy('analytics-probe-y', 'auth.user.roles.changed.v1', { id: 'x' });
+  const blocked = await call('POST', `${F}/${roleSeq}/retry`, { body: { reason: 'x' } });
+  expect(blocked.status).toBe(409);
+  expect(((await blocked.json()) as { code: string }).code).toBe('analytics.dlq_not_retryable');
+  const list = (await (await call('GET', `${F}?cursor=${roleSeq - 1}`)).json()) as unknown;
+  expect(list).toHaveProperty('nextCursor');
+  expect((list as { items: Array<{ seq: number; retryable: boolean }> }).items[0]).toMatchObject({
+    seq: roleSeq,
+    retryable: false,
+  });
+  const noId = await dlqCopy('analytics-probe-y', ResearchConsentChanged.type, { data: {} });
+  const bad = await call('POST', `${F}/${noId}/retry`, { body: { reason: 'x' } });
+  expect(bad.status).toBe(422);
 });
 
 const dlqCopy = async (durable: string, subject: string, body: object): Promise<number> => {
@@ -189,19 +221,19 @@ test('retrying the same failed event twice has one consumer effect', async () =>
   const jsm = await jetstreamManager(admin);
   const js = jetstream(admin);
   const durable = `analytics_admin_probe_${randomUUID().slice(0, 6)}`;
-  await jsm.consumers.add('AUTH', {
+  await jsm.consumers.add('PROFILE', {
     durable_name: durable,
     ack_policy: AckPolicy.Explicit,
-    filter_subject: UserCreated.type,
+    filter_subject: ResearchConsentChanged.type,
     deliver_policy: DeliverPolicy.New,
   });
   let effects = 0;
   const probe = await startConsumer({
     js,
     db: h.db,
-    stream: 'AUTH',
+    stream: 'PROFILE',
     durable,
-    def: UserCreated,
+    def: ResearchConsentChanged,
     handler: () => {
       effects += 1;
       return Promise.resolve();
@@ -209,21 +241,21 @@ test('retrying the same failed event twice has one consumer effect', async () =>
     log: createLogger({ service: 'analytics', level: 'silent' }),
   });
   try {
-    const envelope = buildEnvelope(UserCreated, {
+    const envelope = buildEnvelope(ResearchConsentChanged, {
       subject: randomUUID(),
       aggregateVersion: 1,
-      data: { userId: randomUUID(), createdAt: new Date().toISOString() },
+      data: { userId: randomUUID(), consented: true, changedAt: new Date().toISOString() },
     });
-    const ack = await js.publish(UserCreated.type, JSON.stringify(envelope));
+    const ack = await js.publish(ResearchConsentChanged.type, JSON.stringify(envelope));
     await waitFor(() => Promise.resolve(effects === 1));
     const [a, b] = [
-      await dlqCopy(durable, UserCreated.type, envelope),
-      await dlqCopy(durable, UserCreated.type, envelope),
+      await dlqCopy(durable, ResearchConsentChanged.type, envelope),
+      await dlqCopy(durable, ResearchConsentChanged.type, envelope),
     ];
     const first = await call('POST', `${F}/${a}/retry`, { body: { reason: 'fixed' } });
     expect(first.status).toBe(204);
     await waitFor(
-      async () => (await jsm.consumers.info('AUTH', durable)).ack_floor.stream_seq > ack.seq,
+      async () => (await jsm.consumers.info('PROFILE', durable)).ack_floor.stream_seq > ack.seq,
     );
     const second = await call('POST', `${F}/${b}/retry`, { body: { reason: 'again' } });
     expect(second.status).toBe(409);
@@ -236,9 +268,9 @@ test('retrying the same failed event twice has one consumer effect', async () =>
         )
       )[0]!.n,
     ).toBe(1n);
-    await jsm.streams.deleteMessage('AUTH', ack.seq).catch(() => false);
+    await jsm.streams.deleteMessage('PROFILE', ack.seq).catch(() => false);
   } finally {
     await probe.stop();
-    await jsm.consumers.delete('AUTH', durable).catch(() => false);
+    await jsm.consumers.delete('PROFILE', durable).catch(() => false);
   }
 });

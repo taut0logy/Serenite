@@ -354,6 +354,9 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "retryable": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -365,13 +368,26 @@
                           "error",
                           "ageSeconds",
                           "attempts",
-                          "keys"
+                          "keys",
+                          "retryable"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
-                  "required": ["items"],
+                  "required": ["items", "nextCursor"],
                   "additionalProperties": false
                 }
               }

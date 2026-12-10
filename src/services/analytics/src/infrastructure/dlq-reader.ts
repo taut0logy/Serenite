@@ -25,14 +25,14 @@ export async function createDlqReader(nc: NatsConnection): Promise<DlqPort> {
     get: read,
     async list(after, limit) {
       const { state } = await jsm.streams.info('DLQ');
-      const found: DlqMessage[] = [];
+      const messages: DlqMessage[] = [];
       const end = Math.min(state.last_seq, Math.max(after, state.first_seq - 1) + SCAN);
-      for (let seq = Math.max(after + 1, state.first_seq); seq <= end; seq++) {
+      let seq = Math.max(after + 1, state.first_seq);
+      for (; seq <= end && messages.length < limit; seq++) {
         const m = await read(seq);
-        if (m) found.push(m);
-        if (found.length >= limit) break;
+        if (m) messages.push(m);
       }
-      return found;
+      return { messages, next: seq - 1 < state.last_seq ? seq - 1 : null };
     },
     async republish({ subject, id, data }) {
       const ack = await js.publish(subject, data, { msgID: id });
@@ -40,7 +40,7 @@ export async function createDlqReader(nc: NatsConnection): Promise<DlqPort> {
     },
     async remove(seq) {
       await jsm.streams.deleteMessage('DLQ', seq).catch((err: unknown) => {
-        if (!(err instanceof JetStreamApiError)) throw err;
+        if (!(err instanceof JetStreamApiError) || err.apiError().err_code !== 10037) throw err;
       });
     },
   };

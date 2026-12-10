@@ -138,7 +138,9 @@ export interface paths {
                                 ageSeconds: number;
                                 attempts: number | null;
                                 keys: string[];
+                                retryable: boolean;
                             }[];
+                            nextCursor: number | null;
                         };
                     };
                 };

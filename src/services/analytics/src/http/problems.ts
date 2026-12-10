@@ -4,6 +4,7 @@ import { AnalyticsError, type AnalyticsErrorCode } from '../application/dlq-port
 const status: Record<AnalyticsErrorCode, number> = {
   'analytics.dlq_not_found': 404,
   'analytics.dlq_unretryable': 422,
+  'analytics.dlq_not_retryable': 409,
   'analytics.dlq_retry_too_soon': 409,
 };
 

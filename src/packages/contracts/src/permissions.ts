@@ -271,14 +271,18 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   },
 };
 
-// analytics may republish only subjects some service consumes, so a retry cannot forge other events
+// Retry grant: never identity, role, email, risk, support or reminder subjects, so a compromised
+// analytics cannot forge them. Those are replayed by hand (deploy.md).
+const NOT_RETRYABLE = /^auth\.|\.risk\.|\.support\.|\.reminder\./;
 export const RETRYABLE_SUBJECTS: ReadonlySet<string> = new Set(
-  Object.values(SERVICE_POLICY).flatMap((p) => p.consume.map((c) => c.filter)),
+  Object.values(SERVICE_POLICY)
+    .flatMap((p) => p.consume.map((c) => c.filter))
+    .filter((s) => !NOT_RETRYABLE.test(s)),
 );
 
 SERVICE_POLICY.analytics.publish.push(
   '$JS.API.STREAM.INFO.DLQ',
   '$JS.API.STREAM.MSG.GET.DLQ',
   '$JS.API.STREAM.MSG.DELETE.DLQ',
-  ...RETRYABLE_SUBJECTS,
+  ...[...RETRYABLE_SUBJECTS].filter((s) => !s.startsWith('analytics.')),
 );

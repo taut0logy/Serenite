@@ -108,6 +108,8 @@ The `band_enum` migration (`20261205030000`) converts `assessment.overall_severi
 
 ## Dead-lettered user deletion
 
+Events on auth, risk, support and reminder subjects cannot be retried from the failed-event viewer (analytics has no publish grant for them). Replay one by hand with the NATS admin credentials: `nats stream get DLQ <seq>`, publish the body unchanged to its original subject with the same `Nats-Msg-Id` (the event id), then discard it in the viewer.
+
 A message in `dlq.profile-user-deleted` means profile could not purge a deleted account after its retries, so that user's assessments, draft and consent remain. Inspect it with the NATS admin credentials (`nats stream view DLQ`); the `Serenite-Dlq-Reason` and `Serenite-Dlq-Detail` headers say why, and the body is the original `auth.user.deleted.v1` envelope. Fix the cause (usually profile's database or a migration), then republish the body unchanged to `auth.user.deleted.v1` with a fresh `Nats-Msg-Id`. Other consumers skip it (they dedupe on the envelope id); profile's failed attempt rolled back, so it purges now. Check `profile.user.purged.v1` was emitted for that user id and that `assessment` has no rows for it, then purge the dead letter from `DLQ`.
 
 ## Upgrading to groups and matcher

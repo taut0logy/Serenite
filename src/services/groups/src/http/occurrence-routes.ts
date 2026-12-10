@@ -6,6 +6,7 @@ import { listOccurrences } from '../application/list-occurrences.js';
 import { mintJoinToken } from '../application/mint-join-token.js';
 import { moveOccurrence } from '../application/move-occurrence.js';
 import type { JoinTokenDeps, OccurrenceCursor } from '../application/ports.js';
+import { actorOf } from './actor.js';
 import { asProblem } from './problems.js';
 import {
   groupView,
@@ -47,9 +48,14 @@ export function registerOccurrenceRoutes(app: ZodApp, deps: JoinTokenDeps): void
         },
       },
       (req) =>
-        editSchedule(deps, req.user!, req.params.id, req.body.schedule, req.body.from).catch(
-          asProblem,
-        ),
+        editSchedule(
+          deps,
+          actorOf(req),
+          req.params.id,
+          req.body.schedule,
+          req.body.from,
+          req.id,
+        ).catch(asProblem),
     );
     r.patch(
       '/v1/groups/occurrences/:id',
@@ -61,7 +67,7 @@ export function registerOccurrenceRoutes(app: ZodApp, deps: JoinTokenDeps): void
           response: { 200: occurrenceView, ...problemResponses(400, 401, 403, 404, 409) },
         },
       },
-      (req) => moveOccurrence(deps, req.user!, req.params.id, req.body).catch(asProblem),
+      (req) => moveOccurrence(deps, actorOf(req), req.params.id, req.body, req.id).catch(asProblem),
     );
     r.post(
       '/v1/groups/occurrences/:id/cancel',
@@ -72,7 +78,7 @@ export function registerOccurrenceRoutes(app: ZodApp, deps: JoinTokenDeps): void
           response: { 200: occurrenceView, ...problemResponses(400, 401, 403, 404, 409) },
         },
       },
-      (req) => cancelOccurrence(deps, req.user!, req.params.id).catch(asProblem),
+      (req) => cancelOccurrence(deps, actorOf(req), req.params.id, req.id).catch(asProblem),
     );
     r.get(
       '/v1/groups/:id/occurrences',
@@ -86,7 +92,7 @@ export function registerOccurrenceRoutes(app: ZodApp, deps: JoinTokenDeps): void
       },
       async (req) => {
         const { limit, cursor } = req.query;
-        const page = await listOccurrences(deps, req.user!, req.params.id, {
+        const page = await listOccurrences(deps, actorOf(req), req.params.id, {
           limit,
           cursor: cursor ? decode(cursor) : undefined,
         }).catch(asProblem);
@@ -108,7 +114,7 @@ export function registerOccurrenceRoutes(app: ZodApp, deps: JoinTokenDeps): void
       async (req, reply) =>
         reply
           .status(201)
-          .send(await mintJoinToken(deps, req.user!, req.params.id).catch(asProblem)),
+          .send(await mintJoinToken(deps, actorOf(req), req.params.id).catch(asProblem)),
     );
     done();
   });

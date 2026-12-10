@@ -48,16 +48,11 @@ export async function updateGroup(
   viewerId?: string,
   ctx?: AuditCtx,
 ): Promise<GroupView> {
-  const audit =
-    ctx && patch.capacity !== undefined
-      ? [
-          adminAudit(ctx, deps.clock(), {
-            action: 'group.capacity.changed',
-            targetType: 'group',
-            targetId: id,
-          }),
-        ]
-      : [];
+  const audit = ctx
+    ? [...(patch.capacity === undefined ? [] : ['group.capacity.changed']), 'group.updated'].map(
+        (action) => adminAudit(ctx, deps.clock(), { action, targetType: 'group', targetId: id }),
+      )
+    : [];
   const next = await applyPatch(deps, id, expectedVersion, patch as GroupPatch, audit);
   return (await toViews(deps, [next], viewerId))[0]!;
 }

@@ -1,3 +1,4 @@
+import type { PendingEvent } from './pending-event.js';
 import type { Schedule } from '../domain/recurrence.js';
 
 export interface Occurrence {
@@ -26,6 +27,7 @@ export interface SeriesChange {
   effectiveFrom: Date;
   now: Date;
   rows: Occurrence[];
+  events: PendingEvent[];
 }
 
 export interface OccurrenceStore {
@@ -45,8 +47,9 @@ export interface OccurrenceStore {
     expectedVersion: number,
     startsAt: Date,
     endsAt: Date,
+    events: PendingEvent[],
   ): Promise<Occurrence>;
-  cancel(id: string, expectedVersion: number): Promise<Occurrence>;
+  cancel(id: string, expectedVersion: number, events: PendingEvent[]): Promise<Occurrence>;
 }
 
 export interface MeetingProjection {

@@ -103,6 +103,27 @@ test('facilitator: only a user whose projected roles include facilitator; losing
   expect((await h.events(needsLead.id)).at(-1)!.data.facilitatorMissingSince).not.toBeNull();
 });
 
+test('suspending a facilitator vacates their group and a restore clears the flag', async () => {
+  const lead = user();
+  await h.register(lead, 'Sana Roy', 10);
+  await h.setRoles(lead, ['user', 'facilitator'], 11);
+  await waitFor(async () => (await row(lead))?.roles.includes('facilitator') === true);
+  const g = (await (await h.admin$('POST', '/v1/groups', groupBody())).json()) as { id: string };
+  await h.admin$('PUT', `/v1/groups/${g.id}/facilitator`, { userId: lead });
+  const flag = async () =>
+    (
+      await h.db.$queryRawUnsafe<Array<{ s: boolean }>>(
+        'select suspended as s from user_directory where user_id = $1',
+        lead,
+      )
+    )[0]?.s;
+  await h.setSuspended(lead, true, 20);
+  await waitFor(async () => (await h.events(g.id)).at(-1)?.data['facilitatorId'] === null);
+  expect(await flag()).toBe(true);
+  await h.setSuspended(lead, false, 21);
+  await waitFor(async () => (await flag()) === false);
+});
+
 test('assigning checks the role under the facilitator lock, so a concurrent role loss wins', async () => {
   const lead = user();
   await h.register(lead, 'Late Role', 10);

@@ -14,6 +14,10 @@ export const createUserDirectory = (db: Db | Tx): UserDirectory => ({
       const name = u.name && (!cur || u.name.version > Number(cur.nameVersion)) ? u.name : null;
       const roles =
         u.roles && (!cur || u.roles.version > Number(cur.rolesVersion)) ? u.roles : null;
+      const suspended =
+        u.suspended && (!cur || u.suspended.version > Number(cur.suspendedVersion))
+          ? u.suspended
+          : null;
       if (!cur) {
         await tx.userDirectory.create({
           data: {
@@ -22,22 +26,29 @@ export const createUserDirectory = (db: Db | Tx): UserDirectory => ({
             nameVersion: name?.version ?? 0,
             roles: roles?.value ?? [],
             rolesVersion: roles?.version ?? 0,
+            suspended: suspended?.value ?? false,
+            suspendedVersion: suspended?.version ?? 0,
           },
         });
-      } else if (name || roles) {
+      } else if (name || roles || suspended) {
         await tx.userDirectory.update({
           where: { userId: u.userId },
           data: {
             ...(name && { name: name.value, nameVersion: name.version }),
             ...(roles && { roles: roles.value, rolesVersion: roles.version }),
+            ...(suspended && { suspended: suspended.value, suspendedVersion: suspended.version }),
           },
         });
       }
       const lost = (role: (r: string[]) => boolean) =>
         !!roles && !!cur && role(cur.roles) && !role(roles.value);
+      const newlySuspended = !!suspended?.value && !!cur && !cur.suspended;
+      const held = (role: (r: string[]) => boolean) => newlySuspended && role(cur.roles);
+      const isFacilitator = (r: string[]) => r.includes('facilitator');
+      const isStaff = (r: string[]) => r.includes('responder') || r.includes('admin');
       return {
-        lostFacilitator: lost((r) => r.includes('facilitator')),
-        lostStaff: lost((r) => r.includes('responder') || r.includes('admin')),
+        lostFacilitator: lost(isFacilitator) || held(isFacilitator),
+        lostStaff: lost(isStaff) || held(isStaff),
       };
     }),
   name: async (userId) =>

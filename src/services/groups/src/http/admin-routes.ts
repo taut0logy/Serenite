@@ -39,6 +39,7 @@ export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): vo
       '/v1/groups',
       {
         config: { idempotent: true },
+        preHandler: needKey,
         schema: {
           security,
           body: createBody,
@@ -48,11 +49,17 @@ export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): vo
       async (req, reply) =>
         reply
           .status(201)
-          .send(await createGroup(deps, req.body, req.user!.userId).catch(asProblem)),
+          .send(
+            await createGroup(deps, req.body, req.user!.userId, auditCtx(req.user!, req.id)).catch(
+              asProblem,
+            ),
+          ),
     );
     r.patch(
       '/v1/groups/:id',
       {
+        config: { idempotent: true },
+        preHandler: needKey,
         schema: {
           security,
           params: idParams,
@@ -75,6 +82,8 @@ export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): vo
     r.delete(
       '/v1/groups/:id',
       {
+        config: { idempotent: true },
+        preHandler: needKey,
         schema: {
           security,
           params: idParams,
@@ -82,7 +91,7 @@ export function registerAdminRoutes(app: ZodApp, deps: JoinDeps & GroupDeps): vo
         },
       },
       async (req, reply) => {
-        await archiveGroup(deps, req.params.id).catch(asProblem);
+        await archiveGroup(deps, req.params.id, auditCtx(req.user!, req.id)).catch(asProblem);
         return reply.status(204).send(null);
       },
     );

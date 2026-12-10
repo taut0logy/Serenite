@@ -1,4 +1,4 @@
-import { manageable } from './access.js';
+import { manageable, overrideAudit } from './access.js';
 import { toOccurrenceView, type OccurrenceView } from './occurrence-view.js';
 import { GroupError, type Actor, type GroupDeps, type Occurrence } from './ports.js';
 
@@ -14,8 +14,9 @@ export async function moveOccurrence(
   actor: Actor,
   id: string,
   window: { startsAt: Date; endsAt: Date },
+  requestId: string,
 ): Promise<OccurrenceView> {
-  const o = await manageable(deps, actor, id);
+  const { o, group } = await manageable(deps, actor, id);
   const now = deps.clock();
   assertEditable(o, now);
   const minutes = (window.endsAt.getTime() - window.startsAt.getTime()) / 60_000;
@@ -23,7 +24,17 @@ export async function moveOccurrence(
     throw new GroupError('request.invalid');
   }
   return toOccurrenceView(
-    await deps.occurrences.reschedule(id, o.version, window.startsAt, window.endsAt),
+    await deps.occurrences.reschedule(
+      id,
+      o.version,
+      window.startsAt,
+      window.endsAt,
+      overrideAudit(actor, group, requestId, now, {
+        action: 'occurrence.rescheduled',
+        targetType: 'occurrence',
+        targetId: id,
+      }),
+    ),
     now,
   );
 }

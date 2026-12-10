@@ -75,6 +75,41 @@ test('cancel this, then tick: the cancelled slot is not recreated; move this kee
   expect([again.status, await code(again)]).toEqual([409, 'occurrence.cancelled']);
 });
 
+test('an admin override audits once, a facilitator edit does not, and 2FA is required', async () => {
+  const g = await makeGroup(h);
+  const lead = randomUUID();
+  await h.db.$executeRawUnsafe(
+    'update support_group set facilitator_id = $1 where id = $2::uuid',
+    lead,
+    g.id,
+  );
+  const [first, second, third] = await occurrences(h, g.id);
+  const path = (id: string, tail = '') => `/v1/groups/occurrences/${id}${tail}`;
+  const noOtp = await h.call(
+    ['admin'],
+    'POST',
+    path(first!.id, '/cancel'),
+    undefined,
+    undefined,
+    {},
+    {
+      amr: ['pwd'],
+    },
+  );
+  expect([noOtp.status, await code(noOtp)]).toEqual([403, 'auth.forbidden']);
+  expect((await h.admin$('POST', path(first!.id, '/cancel'))).status).toBe(200);
+  const start = new Date(new Date(third!.startsAt).getTime() + 3600_000);
+  const move = { startsAt: start.toISOString(), endsAt: new Date(+start + 3600_000).toISOString() };
+  expect((await h.admin$('PATCH', path(second!.id), move)).status).toBe(200);
+  const own = await h.call(['facilitator'], 'POST', path(third!.id, '/cancel'), undefined, lead);
+  expect(own.status).toBe(200);
+  const found = (await h.audits(g.id)).filter((a) => a.data['action'] !== 'group.created');
+  expect(found.map((a) => [a.data['action'], a.data['targetId']])).toEqual([
+    ['occurrence.cancelled', first!.id],
+    ['occurrence.rescheduled', second!.id],
+  ]);
+});
+
 test('following from a moved occurrence: earlier ones untouched, range regenerated, cancelled events for replaced rows', async () => {
   const g = await makeGroup(h);
   const list = await occurrences(h, g.id);

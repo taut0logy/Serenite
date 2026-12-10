@@ -9,6 +9,7 @@ export interface DirectoryUpdate {
   userId: string;
   name?: { value: string; version: number };
   roles?: { value: string[]; version: number };
+  suspended?: { value: boolean; version: number };
 }
 
 export interface UserDirectory {

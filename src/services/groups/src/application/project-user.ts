@@ -28,16 +28,37 @@ export async function releaseFacilitator(deps: ProjectDeps, userId: string): Pro
   }
 }
 
+export async function projectSuspended(
+  deps: ProjectDeps,
+  userId: string,
+  value: boolean,
+  version: number,
+): Promise<void> {
+  await releaseLost(
+    deps,
+    userId,
+    await deps.directory.apply({ userId, suspended: { value, version } }),
+  );
+}
+
 export async function projectRoles(
   deps: ProjectDeps,
   userId: string,
   value: string[],
   version: number,
 ): Promise<void> {
-  const { lostFacilitator, lostStaff } = await deps.directory.apply({
+  await releaseLost(
+    deps,
     userId,
-    roles: { value, version },
-  });
+    await deps.directory.apply({ userId, roles: { value, version } }),
+  );
+}
+
+async function releaseLost(
+  deps: ProjectDeps,
+  userId: string,
+  { lostFacilitator, lostStaff }: { lostFacilitator: boolean; lostStaff: boolean },
+): Promise<void> {
   if (lostFacilitator) await releaseFacilitator(deps, userId);
   if (lostStaff) await deps.support.releaseHeldBy(userId, deps.clock(), (t) => [supportOpened(t)]);
 }

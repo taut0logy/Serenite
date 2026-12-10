@@ -106,6 +106,8 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
       { stream: 'AUTH', filter: UserRegistered.type, durable: 'groups-user-registered' },
       { stream: 'AUTH', filter: UserUpdated.type, durable: 'groups-user-updated' },
       { stream: 'AUTH', filter: UserRolesChanged.type, durable: 'groups-roles-changed' },
+      { stream: 'AUTH', filter: UserSuspended.type, durable: 'groups-user-suspended' },
+      { stream: 'AUTH', filter: UserRestored.type, durable: 'groups-user-restored' },
       { stream: 'AUTH', filter: UserDeleted.type, durable: 'groups-user-deleted' },
       { stream: 'SCHEDULER', filter: OccurrencesTick.type, durable: 'groups-occurrence-tick' },
       { stream: 'MATCHER', filter: RematchProposed.type, durable: 'groups-rematch-proposed' },

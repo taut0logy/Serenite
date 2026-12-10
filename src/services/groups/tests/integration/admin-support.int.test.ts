@@ -64,6 +64,31 @@ test('health lists open threads with bands and words, never text or numbers', as
   }
 });
 
+test('a suspended responder releases claimed threads and cannot be assigned until restored', async () => {
+  const [m, r] = [user(), await responder()];
+  await h.escalate(m);
+  const id = await threadOf(m);
+  expect((await staff(r, 'POST', `/${id}/claim`)).status).toBe(200);
+  await h.setSuspended(r, true, 5);
+  await waitFor(
+    async () => (await h.db.supportThread.findUniqueOrThrow({ where: { id } })).status === 'open',
+  );
+  const assign = () =>
+    h.admin$('POST', adminPath(`/${id}/assign`), { responderId: r, reason: 'Covering the night' });
+  const refused = await assign();
+  expect([refused.status, await code(refused)]).toEqual([422, 'support.not_a_responder']);
+  await h.setSuspended(r, false, 6);
+  await waitFor(async () => (await assign()).status === 204);
+});
+
+test('an admin session without 2FA is refused on staff routes, a responder is not', async () => {
+  const path = '/v1/groups/support/threads';
+  const noOtp = await h.call(['admin'], 'GET', path, undefined, user(), {}, { amr: ['pwd'] });
+  expect([noOtp.status, await code(noOtp)]).toEqual([403, 'auth.two_factor_required']);
+  expect((await h.call(['admin'], 'GET', path)).status).toBe(200);
+  expect((await h.call(['responder'], 'GET', path)).status).toBe(200);
+});
+
 test('assign claims or reassigns a thread, audits once, and refuses non-responders and closed threads', async () => {
   const [m, r1, r2] = [user(), await responder(), await responder()];
   await h.escalate(m);

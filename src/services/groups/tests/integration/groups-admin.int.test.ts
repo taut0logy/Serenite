@@ -181,6 +181,28 @@ test('patch ignores unknown keys, rejects capacity 2, and a patch with no change
   expect((await h.events(g.id)).length).toBe(2);
 });
 
+test('create, edit and archive each leave one audit entry and demand an Idempotency-Key', async () => {
+  const noKey = await fetch(`${h.base}/v1/groups`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${await h.token('adm', ['admin'])}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(groupBody()),
+  });
+  expect([noKey.status, await code(noKey)]).toEqual([400, 'idempotency.key_required']);
+  const g = await create();
+  await h.admin$('PATCH', `/v1/groups/${g.id}`, { expectedVersion: 1, name: 'Renamed' });
+  await h.admin$('DELETE', `/v1/groups/${g.id}`);
+  const found = await h.audits(g.id);
+  expect(found.map((a) => a.data['action'])).toEqual([
+    'group.created',
+    'group.updated',
+    'group.archived',
+  ]);
+  expect(found[0]!.data).toMatchObject({ actorRole: 'admin', targetType: 'group', targetId: g.id });
+});
+
 test('facilitators list needs a token; archive builds its event from the locked row', async () => {
   expect((await fetch(`${h.base}/v1/groups/facilitators`)).status).toBe(401);
   const g = await create();

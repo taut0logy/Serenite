@@ -36,6 +36,8 @@ model UserDirectory {
   nameVersion  BigInt   @map("name_version")
   roles        String[]
   rolesVersion BigInt   @map("roles_version")
+  suspended        Boolean  @default(false)
+  suspendedVersion BigInt   @default(0) @map("suspended_version")
 
   @@map("user_directory")
 }

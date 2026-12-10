@@ -4,6 +4,7 @@ import { getGroup } from '../application/get-group.js';
 import { groupRoster } from '../application/group-roster.js';
 import { listGroups } from '../application/list-groups.js';
 import type { GroupDeps, PageCursor } from '../application/ports.js';
+import { actorOf } from './actor.js';
 import { asProblem } from './problems.js';
 import { groupView, idParams, listQuery, listResponse } from './schemas.js';
 
@@ -65,7 +66,7 @@ export function registerGroupRoutes(app: ZodApp, deps: GroupDeps): void {
           },
         },
       },
-      (req) => groupRoster(deps, req.user!, req.params.id).catch(asProblem),
+      (req) => groupRoster(deps, actorOf(req), req.params.id).catch(asProblem),
     );
     done();
   });

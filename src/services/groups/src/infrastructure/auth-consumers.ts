@@ -3,7 +3,9 @@ import {
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
+  UserRestored,
   UserRolesChanged,
+  UserSuspended,
   UserUpdated,
   type EventDef,
   type EventEnvelope,
@@ -11,7 +13,12 @@ import {
 import { startConsumer } from '@serenite/service-kit';
 import type pino from 'pino';
 import { purgeUser } from '../application/purge-user.js';
-import { projectName, projectRoles, type ProjectDeps } from '../application/project-user.js';
+import {
+  projectName,
+  projectRoles,
+  projectSuspended,
+  type ProjectDeps,
+} from '../application/project-user.js';
 import type { Db, Tx } from './prisma.js';
 import { createGroupStore } from './prisma-group-store.js';
 import { createSupportStore } from './prisma-support-store.js';
@@ -53,6 +60,12 @@ export async function startAuthConsumers(opts: {
     ),
     start(UserRolesChanged, (e, tx) =>
       projectRoles(deps(tx), e.data.userId, e.data.roles, e.aggregateVersion),
+    ),
+    start(UserSuspended, (e, tx) =>
+      projectSuspended(deps(tx), e.data.userId, true, e.aggregateVersion),
+    ),
+    start(UserRestored, (e, tx) =>
+      projectSuspended(deps(tx), e.data.userId, false, e.aggregateVersion),
     ),
     start(UserDeleted, (e, tx) =>
       purgeUser({ ...deps(tx), purge: createUserPurge(tx) }, e.data.userId),

@@ -24,7 +24,9 @@ import {
   SERVICE_POLICY,
   UserDeleted,
   UserRegistered,
+  UserRestored,
   UserRolesChanged,
+  UserSuspended,
   UserUpdated,
   type EventDef,
 } from '@serenite/contracts';
@@ -212,9 +214,15 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
   for (const c of SERVICE_POLICY.groups.consume.filter(
     (c) =>
       withConsumers &&
-      [UserRegistered, UserUpdated, UserRolesChanged, UserDeleted, RematchProposed].some(
-        (def) => def.type === c.filter,
-      ),
+      [
+        UserRegistered,
+        UserUpdated,
+        UserRolesChanged,
+        UserSuspended,
+        UserRestored,
+        UserDeleted,
+        RematchProposed,
+      ].some((def) => def.type === c.filter),
   )) {
     // A durable left by an aborted run would replay that run's events into this database.
     await jsm.consumers.delete(c.stream, durable(c.durable)).catch(() => false);
@@ -392,6 +400,10 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     publish(UserUpdated, userId, version, { userId, name: fullName, image: null });
   const setRoles = (userId: string, roles: string[], version: number) =>
     publish(UserRolesChanged, userId, version, { userId, roles });
+  const setSuspended = (userId: string, suspended: boolean, version: number) =>
+    suspended
+      ? publish(UserSuspended, userId, version, { userId })
+      : publish(UserRestored, userId, version, { userId });
   const remove = (userId: string, version = 1) => publish(UserDeleted, userId, version, { userId });
 
   const token = (userId: string, roles: string[], claims: Record<string, unknown> = {}) =>
@@ -497,8 +509,10 @@ export async function startGroups(name: string, { consumers: withConsumers = tru
     flag,
     meet,
     call,
+    token,
     admin$,
     register,
+    setSuspended,
     rename,
     setRoles,
     remove,

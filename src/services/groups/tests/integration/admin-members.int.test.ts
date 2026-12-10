@@ -123,7 +123,7 @@ test('capacity change enforces the member floor, keeps the version in step and a
   expect([low.status, await code(low)]).toEqual([409, 'group.capacity_below_members']);
   const ok = await h.admin$('PUT', `${base(g.id)}/capacity`, { capacity: 10, waitlist: true });
   expect(await ok.json()).toMatchObject({ capacity: 10, waitlist: true, version: 2 });
-  const found = await audits(g.id);
+  const found = (await audits(g.id)).filter((e) => e.data['action'] !== 'group.created');
   expect(found).toHaveLength(1);
   expect(found[0]!.data).toMatchObject({ action: 'group.capacity.changed', targetId: g.id });
   expect(
@@ -141,7 +141,7 @@ test('facilitator assignment is audited once', async () => {
   const f = `user-${randomUUID()}`;
   await addUser(h, f, 'Fatema Khan', ['user', 'facilitator']);
   expect((await h.admin$('PUT', `/v1/groups/${g.id}/facilitator`, { userId: f })).status).toBe(200);
-  const found = await audits(g.id);
+  const found = (await audits(g.id)).filter((e) => e.data['action'] !== 'group.created');
   expect(found.map((e) => e.data['action'])).toEqual(['group.facilitator.changed']);
 });
 

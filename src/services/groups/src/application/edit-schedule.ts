@@ -1,5 +1,5 @@
 import { isValidSchedule, type Schedule } from '../domain/recurrence.js';
-import { activeGroup, canManage } from './access.js';
+import { activeGroup, canManage, overrideAudit } from './access.js';
 import { toViews, type GroupView } from './group-view.js';
 import { planOccurrences } from './materialize-occurrences.js';
 import { GroupError, type Actor, type GroupDeps } from './ports.js';
@@ -10,6 +10,7 @@ export async function editSchedule(
   groupId: string,
   schedule: Schedule | null,
   from: string,
+  requestId: string,
 ): Promise<GroupView> {
   const group = await activeGroup(deps, groupId);
   if (!canManage(actor, group)) throw new GroupError('auth.forbidden');
@@ -32,6 +33,11 @@ export async function editSchedule(
     effectiveFrom,
     now,
     rows: rows.map((r) => ({ ...r, groupId })),
+    events: overrideAudit(actor, group, requestId, now, {
+      action: 'schedule.edited',
+      targetType: 'group',
+      targetId: groupId,
+    }),
   });
   return (await toViews(deps, [await activeGroup(deps, groupId)], actor.userId))[0]!;
 }

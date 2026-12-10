@@ -195,9 +195,9 @@ export const createSupportStore = (db: Db | Tx): SupportStore => ({
       await lockActor(tx, responderId);
       const dir = await tx.userDirectory.findUnique({
         where: { userId: responderId },
-        select: { roles: true },
+        select: { roles: true, suspended: true },
       });
-      if (!dir?.roles.some((r) => r === 'responder' || r === 'admin')) {
+      if (dir?.suspended || !dir?.roles.some((r) => r === 'responder' || r === 'admin')) {
         throw new GroupError('support.not_a_responder');
       }
       await tx.$queryRawUnsafe('select 1 from support_thread where id = $1::uuid for update', id);

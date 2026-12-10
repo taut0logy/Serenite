@@ -12,6 +12,7 @@ import {
   scheduleJson,
   toOccurrence,
 } from './occurrence-rows.js';
+import { emitAll } from './emit-events.js';
 import { inTx, type Db, type Tx } from './prisma.js';
 import { lockActive } from './prisma-group-store.js';
 
@@ -65,8 +66,9 @@ export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore & MeetingPro
         },
       });
       await insertRows(tx, c.rows);
+      await emitAll(tx, c.groupId, c.events);
     }),
-  reschedule: (id, expectedVersion, startsAt, endsAt) =>
+  reschedule: (id, expectedVersion, startsAt, endsAt, events) =>
     inTx(db, async (tx) => {
       const [row] = await tx.occurrence.updateManyAndReturn({
         where: { id, version: expectedVersion },
@@ -74,9 +76,10 @@ export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore & MeetingPro
       });
       if (!row) throw new VersionConflictError();
       await emit(tx, [toOccurrence(row)], occurrenceRescheduled);
+      await emitAll(tx, row.groupId, events);
       return toOccurrence(row);
     }),
-  cancel: (id, expectedVersion) =>
+  cancel: (id, expectedVersion, events) =>
     inTx(db, async (tx) => {
       const [row] = await tx.occurrence.updateManyAndReturn({
         where: { id, version: expectedVersion },
@@ -84,6 +87,7 @@ export const createOccurrenceStore = (db: Db | Tx): OccurrenceStore & MeetingPro
       });
       if (!row) throw new VersionConflictError();
       await emit(tx, [toOccurrence(row)], occurrenceCancelled);
+      await emitAll(tx, row.groupId, events);
       return toOccurrence(row);
     }),
   markLive: async (id, at) => {

@@ -103,9 +103,53 @@ jobs:
         run: $COMPOSE down -v
 
   images:
-    needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { name: auth, file: service, port: 4011 }
+          - { name: notify, file: service, port: 4021 }
+          - { name: profile, file: service, port: 4031 }
+          - { name: groups, file: service, port: 4041 }
+          - { name: matcher, file: service, port: 4051 }
+          - { name: meet, file: service, port: 4061 }
+          - { name: scheduler, file: service, port: 4081 }
+          - { name: analytics, file: service, port: 4091 }
+          - { name: realtime, file: service, port: 4071 }
+          - { name: diary, file: python, port: 4101 }
+          - { name: assistant, file: python, port: 4111 }
+          - { name: web, file: web, port: 3000 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/${{ matrix.file }}.Dockerfile
+          build-args: |
+            SERVICE=${{ matrix.name }}
+            INTERNAL_PORT=${{ matrix.port }}
+          tags: ghcr.io/taut0logy/serenite-${{ matrix.name }}:ci
+          outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.name }}.tar
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max,ignore-error=true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.name }}
+          path: ${{ runner.temp }}/${{ matrix.name }}.tar
+          retention-days: 1
+          compression-level: 1
+
+  # each part gets its own stack, so the parts run side by side
+  e2e:
+    needs: [check, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [smoke, desktop-1, desktop-2, meeting]
     env:
       TAG: ci
       EDGE_SIGN_UP_PER_MIN: 600
@@ -114,146 +158,24 @@ jobs:
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
+      - uses: actions/download-artifact@v8
         with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=auth
-            INTERNAL_PORT=4011
-          tags: ghcr.io/taut0logy/serenite-auth:ci
-          load: true
-          cache-from: type=gha,scope=auth
-          cache-to: type=gha,scope=auth,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=notify
-            INTERNAL_PORT=4021
-          tags: ghcr.io/taut0logy/serenite-notify:ci
-          load: true
-          cache-from: type=gha,scope=notify
-          cache-to: type=gha,scope=notify,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=profile
-            INTERNAL_PORT=4031
-          tags: ghcr.io/taut0logy/serenite-profile:ci
-          load: true
-          cache-from: type=gha,scope=profile
-          cache-to: type=gha,scope=profile,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=groups
-            INTERNAL_PORT=4041
-          tags: ghcr.io/taut0logy/serenite-groups:ci
-          load: true
-          cache-from: type=gha,scope=groups
-          cache-to: type=gha,scope=groups,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=matcher
-            INTERNAL_PORT=4051
-          tags: ghcr.io/taut0logy/serenite-matcher:ci
-          load: true
-          cache-from: type=gha,scope=matcher
-          cache-to: type=gha,scope=matcher,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=meet
-            INTERNAL_PORT=4061
-          tags: ghcr.io/taut0logy/serenite-meet:ci
-          load: true
-          cache-from: type=gha,scope=meet
-          cache-to: type=gha,scope=meet,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=scheduler
-            INTERNAL_PORT=4081
-          tags: ghcr.io/taut0logy/serenite-scheduler:ci
-          load: true
-          cache-from: type=gha,scope=scheduler
-          cache-to: type=gha,scope=scheduler,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=analytics
-            INTERNAL_PORT=4091
-          tags: ghcr.io/taut0logy/serenite-analytics:ci
-          load: true
-          cache-from: type=gha,scope=analytics
-          cache-to: type=gha,scope=analytics,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/service.Dockerfile
-          build-args: |
-            SERVICE=realtime
-            INTERNAL_PORT=4071
-          tags: ghcr.io/taut0logy/serenite-realtime:ci
-          load: true
-          cache-from: type=gha,scope=realtime
-          cache-to: type=gha,scope=realtime,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/python.Dockerfile
-          build-args: |
-            SERVICE=diary
-            INTERNAL_PORT=4101
-          tags: ghcr.io/taut0logy/serenite-diary:ci
-          load: true
-          cache-from: type=gha,scope=diary
-          cache-to: type=gha,scope=diary,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/python.Dockerfile
-          build-args: |
-            SERVICE=assistant
-            INTERNAL_PORT=4111
-          tags: ghcr.io/taut0logy/serenite-assistant:ci
-          load: true
-          cache-from: type=gha,scope=assistant
-          cache-to: type=gha,scope=assistant,mode=max,ignore-error=true
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infra/docker/web.Dockerfile
-          tags: ghcr.io/taut0logy/serenite-web:ci
-          load: true
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,scope=web,mode=max,ignore-error=true
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - run: for f in "$RUNNER_TEMP"/images/*.tar; do docker load -q -i "$f" && rm "$f"; done
       - run: infra/compose/gen-env.sh
       - run: $COMPOSE up -d --wait
       - name: edge is serving
         run: curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8081/ -o /dev/null
       - name: meet is ready and its socket is routed
+        if: matrix.part == 'smoke'
         run: |
           $COMPOSE exec -T meet node -e "fetch('http://127.0.0.1:4061/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/meet/ws)
           case $code in 4??) ;; *) echo "ws without upgrade answered $code"; exit 1 ;; esac
       - name: scheduler, realtime and analytics are ready, notifications and the socket are routed
+        if: matrix.part == 'smoke'
         run: |
           for svc in scheduler:4081 realtime:4071 analytics:4091; do
             $COMPOSE exec -T ${svc%%:*} node -e "fetch('http://127.0.0.1:${svc##*:}/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
@@ -265,12 +187,14 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/rt)
           case $code in 4??) ;; *) echo "rt without upgrade answered $code"; exit 1 ;; esac
       - name: diary is ready and its route needs a token
+        if: matrix.part == 'smoke'
         run: |
           $COMPOSE exec -T diary python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:4101/readyz')"
           headers=$(curl -s -D - -o /dev/null http://127.0.0.1:8081/v1/diary/entries)
           echo "$headers" | head -1 | grep -q ' 401' || { echo "diary entries without a token: $headers"; exit 1; }
           echo "$headers" | grep -qi '^content-type: application/problem+json' || { echo "not problem+json"; exit 1; }
       - name: assistant is ready and its route needs a token
+        if: matrix.part == 'smoke'
         run: |
           $COMPOSE exec -T assistant python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:4111/readyz')"
           headers=$(curl -s -D - -o /dev/null http://127.0.0.1:8081/v1/assistant/persona)
@@ -282,6 +206,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: realtime closes a garbage token with 4401
+        if: matrix.part == 'smoke'
         run: |
           node -e "
           const ws = new WebSocket('ws://127.0.0.1:8081/v1/rt');
@@ -290,6 +215,7 @@ jobs:
           setTimeout(() => process.exit(1), 10000);
           "
       - name: assistant live socket upgrades and closes a garbage token with 4401
+        if: matrix.part == 'smoke'
         run: |
           node -e "
           const ws = new WebSocket('ws://127.0.0.1:8081/v1/assistant/live');
@@ -297,19 +223,23 @@ jobs:
           ws.onclose = (e) => process.exit(e.code === 4401 ? 0 : 1);
           setTimeout(() => process.exit(1), 10000);
           "
-      - run: pnpm install --frozen-lockfile --filter @serenite/web...
-      - run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
+      - if: matrix.part != 'smoke'
+        run: pnpm install --frozen-lockfile --filter @serenite/web...
+      - if: matrix.part != 'smoke'
+        run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
       # flows are viewport-independent; tablet and mobile flows run in the local closing runs
       - name: e2e desktop without the meeting specs
-        run: pnpm --filter @serenite/web e2e --project=desktop $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
+        if: startsWith(matrix.part, 'desktop-')
+        run: pnpm --filter @serenite/web e2e --project=desktop --shard=${MATRIX_PART#desktop-}/2 $(cd src/apps/web/tests/e2e && ls *.spec.ts | grep -v '^meeting')
+        env: { MATRIX_PART: '${{ matrix.part }}' }
       - name: e2e desktop meeting specs
-        if: ${{ !cancelled() }}
+        if: matrix.part == 'meeting'
         run: pnpm --filter @serenite/web e2e --project=desktop meeting
       - name: e2e 320 px layout on the mobile project
-        if: ${{ !cancelled() }}
+        if: matrix.part == 'meeting' && !cancelled()
         run: pnpm --filter @serenite/web e2e --project=mobile layout
       - name: obs profile alerts end to end
-        if: ${{ !cancelled() }}
+        if: matrix.part == 'smoke'
         env:
           COMPOSE: docker compose -f infra/compose/deploy.yml --profile dev-mail --profile obs
           OTEL_ENDPOINT: http://otel-collector:4318
@@ -319,7 +249,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             src/apps/web/playwright-report
             src/apps/web/test-results
@@ -334,7 +264,7 @@ jobs:
         run: $COMPOSE down -v
 
   publish:
-    needs: images
+    needs: e2e
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 30

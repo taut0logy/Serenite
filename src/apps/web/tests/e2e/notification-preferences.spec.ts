@@ -157,7 +157,7 @@ test.describe('notification preferences', () => {
     for (const width of [360, 320]) {
       await page.setViewportSize({ width, height: 740 });
       await page.goto(`/bn${PATH}`);
-      await expect(page.getByRole('heading', { name: 'বিজ্ঞপ্তির সেটিংস' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'কী পাঠানো হবে' })).toBeVisible();
       await expect(page.getByRole('group', { name: 'গ্রুপ সেশন' })).toBeVisible();
       await noHorizontalScroll(page);
     }

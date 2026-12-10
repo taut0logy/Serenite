@@ -44,8 +44,7 @@ test('R3 R4 members see only the latest check-in; comparison appears with two', 
   await page.goto(RESULTS);
   await expect(page.getByRole('heading', { name: 'Since your last check-in' })).toBeVisible();
   await expect(page.getByText(/Once you have completed two check-ins/)).toHaveCount(0);
-  const rows = page.locator('#history-title ~ ul > li');
-  await expect(rows).toHaveCount(1);
+  await expect(page.locator('#history-title')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show earlier check-ins' })).toHaveCount(0);
   await noHorizontalScroll(page);
 });
@@ -80,7 +79,7 @@ test('R6 due state after aging the assessment through the profile database', asy
 test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failing PUT reverts the toggle', async ({
   page,
 }) => {
-  await registerAndSignIn(page, 'r7');
+  await registerAndSignIn(page, 'r7', '/account/preferences');
   await expect(page.getByText('Sharing is off.')).toBeVisible();
   await page.getByRole('button', { name: 'Read and turn on' }).click();
   const dialog = page.getByRole('dialog', { name: 'Before you share your answers' });

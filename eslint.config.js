@@ -16,9 +16,6 @@ const layers = ['**/infrastructure/**', '**/http/**'];
 export default tseslint.config(
   {
     ignores: [
-      'client/',
-      'agents/',
-      'meet/',
       'samples/',
       'docs/',
       '**/dist/',

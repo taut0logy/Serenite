@@ -10,9 +10,6 @@
 .superpowers
 .vscode
 docs
-client
-agents
-meet
 samples
 infra
 !infra/package.json

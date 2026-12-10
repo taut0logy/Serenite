@@ -14,14 +14,10 @@ dist
 /src/services/assistant/openapi.json
 /src/packages/pykit/serenite_kit/contracts.json
 /infra/traefik/deploy.dynamic.yml
-/client
-/agents
-/meet
 /samples
 /docs
 /.superpowers
 /CITATION.cff
 /README.md
 /AGENTS.md
-/docker-compose.yml
 /LICENSE

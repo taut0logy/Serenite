@@ -271,9 +271,7 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   },
 };
 
-// Retry grant: an explicit allow-list of events only analytics consumes (fact projections), so a
-// compromised analytics cannot forge membership, roles, alerts or audit rows. The rest is replayed
-// by hand (deploy.md).
+// only analytics-consumed facts; the rest is replayed by hand (deploy.md)
 export const RETRYABLE_SUBJECTS: ReadonlySet<string> = new Set([
   ResearchConsentChanged.type,
   DiaryEntrySaved.type,

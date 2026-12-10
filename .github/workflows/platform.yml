@@ -67,8 +67,9 @@ jobs:
           pnpm --filter @serenite/groups openapi
           pnpm --filter @serenite/matcher openapi
           pnpm --filter @serenite/notify openapi
+          pnpm --filter @serenite/analytics openapi
           pnpm --filter @serenite/api-client generate
-          git diff --exit-code src/services/auth/openapi.json src/services/profile/openapi.json src/services/groups/openapi.json src/services/matcher/openapi.json src/services/notify/openapi.json src/packages/api-client/src/generated
+          git diff --exit-code src/services/auth/openapi.json src/services/profile/openapi.json src/services/groups/openapi.json src/services/matcher/openapi.json src/services/notify/openapi.json src/services/analytics/openapi.json src/packages/api-client/src/generated
       - run: pnpm --filter @serenite/infra test:rules
       - run: cp infra/compose/.env.dev.example infra/compose/.env.dev
       - run: $COMPOSE up -d --wait postgres nats mailpit

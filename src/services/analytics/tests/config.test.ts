@@ -2,7 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { parseConfig } from '../src/config.js';
 
-const base = { DATABASE_URL: 'postgres://x', NATS_URL: 'nats://x', NATS_PASSWORD: 'p' };
+const base = {
+  DATABASE_URL: 'postgres://x',
+  NATS_URL: 'nats://x',
+  NATS_PASSWORD: 'p',
+  AUTH_JWKS_URL: 'http://auth/jwks',
+};
 const key = (n: number): string => randomBytes(n).toString('base64');
 
 test('config refuses a missing or 31-byte pseudonym key', () => {

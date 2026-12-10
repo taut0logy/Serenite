@@ -273,6 +273,9 @@ importers:
       '@serenite/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
+      jose:
+        specifier: ^6.2.19
+        version: 6.2.19
       pino:
         specifier: ^10.4.0
         version: 10.4.0

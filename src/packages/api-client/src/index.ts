@@ -6,6 +6,7 @@ import type { paths as MatcherPaths } from './generated/matcher.js';
 import type { paths as NotifyPaths } from './generated/notify.js';
 import type { paths as DiaryPaths } from './generated/diary.js';
 import type { paths as AssistantPaths } from './generated/assistant.js';
+import type { paths as AnalyticsPaths } from './generated/analytics.js';
 
 export type {
   AuthPaths,
@@ -15,6 +16,7 @@ export type {
   NotifyPaths,
   DiaryPaths,
   AssistantPaths,
+  AnalyticsPaths,
   AuthPaths as paths,
 };
 
@@ -32,6 +34,7 @@ export function createApiClient(opts: ApiClientOptions): {
   notify: Client<NotifyPaths>;
   diary: Client<DiaryPaths>;
   assistant: Client<AssistantPaths>;
+  analytics: Client<AnalyticsPaths>;
 } {
   const { token } = opts;
   const make = <P extends object>(): Client<P> => {
@@ -58,5 +61,6 @@ export function createApiClient(opts: ApiClientOptions): {
     notify: make<NotifyPaths>(),
     diary: make<DiaryPaths>(),
     assistant: make<AssistantPaths>(),
+    analytics: make<AnalyticsPaths>(),
   };
 }

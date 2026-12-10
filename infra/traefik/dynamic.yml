@@ -29,6 +29,10 @@ http:
       rule: Path(`/v1/crisis-resources`)
       entryPoints: [web]
       service: notify
+    analytics:
+      rule: Path(`/v1/analytics`) || PathPrefix(`/v1/analytics/`)
+      entryPoints: [web]
+      service: analytics
     diary:
       rule: Path(`/v1/diary`) || PathPrefix(`/v1/diary/`)
       entryPoints: [web]
@@ -70,6 +74,10 @@ http:
       loadBalancer:
         servers:
           - url: http://host.containers.internal:4020
+    analytics:
+      loadBalancer:
+        servers:
+          - url: http://host.containers.internal:4090
     diary:
       loadBalancer:
         servers:

@@ -270,3 +270,15 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
     ],
   },
 };
+
+// analytics may republish only subjects some service consumes, so a retry cannot forge other events
+export const RETRYABLE_SUBJECTS: ReadonlySet<string> = new Set(
+  Object.values(SERVICE_POLICY).flatMap((p) => p.consume.map((c) => c.filter)),
+);
+
+SERVICE_POLICY.analytics.publish.push(
+  '$JS.API.STREAM.INFO.DLQ',
+  '$JS.API.STREAM.MSG.GET.DLQ',
+  '$JS.API.STREAM.MSG.DELETE.DLQ',
+  ...RETRYABLE_SUBJECTS,
+);

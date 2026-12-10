@@ -1,6 +1,6 @@
 # Deploy routes: services are reached by compose service name on the internal network.
 # Internal ports (auth 4011, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, realtime 4071,
-# scheduler 4081, diary 4101, assistant 4111) are never routed; scheduler has no public port.
+# scheduler 4081, analytics 4091, diary 4101, assistant 4111) are never routed; scheduler has no public port.
 http:
   middlewares:
     # CI signs up many users from one IP; compose passes the production values by default
@@ -31,6 +31,8 @@ http:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     rl-crisis:
       rateLimit: { average: 600, period: 1m, burst: 300 }
+    rl-analytics:
+      rateLimit: { average: 60, period: 1m, burst: 30 }
     rl-diary:
       rateLimit: { average: 120, period: 1m, burst: 60 }
     diary-body:
@@ -135,6 +137,12 @@ http:
       entryPoints: [web]
       middlewares: [rl-crisis]
       service: notify
+    analytics:
+      rule: PathRegexp(`(?i)^/v1/analytics(/.*)?$`)
+      priority: 100
+      entryPoints: [web]
+      middlewares: [rl-analytics]
+      service: analytics
     diary:
       rule: PathRegexp(`(?i)^/v1/diary(/.*)?$`)
       priority: 100
@@ -189,6 +197,10 @@ http:
       loadBalancer:
         servers:
           - url: http://notify:4020
+    analytics:
+      loadBalancer:
+        servers:
+          - url: http://analytics:4090
     diary:
       loadBalancer:
         servers:

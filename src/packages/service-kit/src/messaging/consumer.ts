@@ -50,6 +50,7 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
     h.set('Serenite-Dlq-Reason', reason);
     h.set('Serenite-Dlq-Detail', detail.replace(/\s+/g, ' ').slice(0, 500));
     h.set('Serenite-Dlq-Subject', msg.subject);
+    h.set('Serenite-Dlq-Attempts', String(msg.info.deliveryCount));
     const msgID = `${durable}-${msg.info.streamSequence}`;
     // A dead letter must never be lost: retry until stored, keeping the message alive.
     for (let delay = 100; !stopped; delay = Math.min(delay * 2, 5000)) {

@@ -1,16 +1,25 @@
 import { jetstream } from '@nats-io/jetstream';
+import { createRemoteJWKSet } from 'jose';
 import {
   connectNats,
   createLogger,
   createService,
+  createUserTokenVerifier,
   dbReady,
   ensureKitSchema,
   natsReady,
+  SessionDenylist,
   startOutboxRelay,
+  subscribeRevocations,
+  userAuth,
 } from '@serenite/service-kit';
 import { parseConfig } from './config.js';
+import { registerHttp } from './http/app.js';
 import { startConsumers } from './infrastructure/consumers.js';
+import { createDlqReader } from './infrastructure/dlq-reader.js';
 import { createHmacPseudonymizer } from './infrastructure/hmac-pseudonymizer.js';
+import { createAuditor } from './infrastructure/prisma-auditor.js';
+import { createOverviewReader } from './infrastructure/prisma-overview-reader.js';
 import { createPrisma } from './infrastructure/prisma.js';
 import { createRollupStore } from './infrastructure/prisma-rollup-store.js';
 import { ensureReaderGrants } from './infrastructure/reader-grants.js';
@@ -26,8 +35,10 @@ const nats = connectNats({
   pass: config.natsPassword,
   service: 'analytics',
 });
+const denylist = new SessionDenylist();
 let consumerReady = (): Promise<boolean> => Promise.resolve(false);
 
+await ensureKitSchema(db);
 const app = await createService({
   name: 'analytics',
   publicPort: 4090,
@@ -35,11 +46,19 @@ const app = await createService({
   logger: log,
   readiness: [dbReady(db), natsReady(nats), () => consumerReady()],
 });
+userAuth(
+  app.public,
+  createUserTokenVerifier({ keys: createRemoteJWKSet(new URL(config.jwksUrl)), denylist }),
+);
+const nc = await nats;
+registerHttp(app.public, {
+  dlq: await createDlqReader(nc),
+  audit: createAuditor(db),
+  overview: createOverviewReader(db),
+});
 await app.start();
-await ensureKitSchema(db);
 await ensureReaderGrants(db, log);
 
-const nc = await nats;
 const relay = startOutboxRelay({ db, js: jetstream(nc), log, pollMs: 200 });
 const pseudo = createHmacPseudonymizer(config.pseudonymKey);
 const consumers = await startConsumers({ js: jetstream(nc), db, pseudo, log });
@@ -62,7 +81,10 @@ const rollup = startRollupLoop(
   config.rollupMs,
 );
 
+const revocations = subscribeRevocations(nc, denylist, log);
+
 const shutdown = async (): Promise<void> => {
+  revocations.unsubscribe();
   await rollup.stop();
   await consumers.stop();
   await relay.stop();

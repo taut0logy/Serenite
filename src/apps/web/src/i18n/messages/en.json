@@ -35,7 +35,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Match device"
-    }
+    },
+    "credits": "Photo credits"
   },
   "notifications": {
     "title": "Notifications",
@@ -2393,7 +2394,7 @@
     },
     "hero": {
       "title": "Peer support groups for students",
-      "lead": "Answer a short check-in in Bangla or English. Serenite places you in a small group that meets on video with a facilitator.",
+      "lead": "Answer a short check-in in Bangla or English. Serenite suggests small groups that meet on video with a facilitator.",
       "collage": "The Serenite check-in, a group match, a video session, the diary and the companion, beside students in Bangladesh",
       "question": {
         "label": "Check-in",
@@ -2563,7 +2564,7 @@
   },
   "credits": {
     "title": "Photo credits",
-    "intro": "The photographs on the Serenite home page come from Wikimedia Commons and are used under their Creative Commons licences.",
+    "intro": "The photographs on Serenite come from Wikimedia Commons and are used under their Creative Commons licences.",
     "photo": "Photograph by {by}"
   }
 }

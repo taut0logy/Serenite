@@ -6,6 +6,8 @@ import { VAULT_PATH, chooseMode, expectMode } from './support/vault';
 
 const PUBLIC_PATHS = [
   '/',
+  '/help',
+  '/credits',
   '/sign-in',
   '/sign-up',
   '/forgot-password',

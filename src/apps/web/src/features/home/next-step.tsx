@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-const PHOTO = '/assets/img/photo-f195751909';
+const PHOTO = '/assets/img/photo-f158622593';
 
 export function NextStep({
   step,

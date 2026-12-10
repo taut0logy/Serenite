@@ -19,8 +19,8 @@ export function ResumeCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle asChild>
-          <h2 className="section-title">{t('title')}</h2>
+        <CardTitle asChild className="section-title">
+          <h2>{t('title')}</h2>
         </CardTitle>
         <CardDescription>{t('body')}</CardDescription>
       </CardHeader>

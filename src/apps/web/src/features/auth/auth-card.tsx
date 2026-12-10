@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { PageContainer } from '@/components/shell/page-container';
 import {
   Card,
@@ -10,8 +11,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Link } from '@/i18n/navigation';
 
-const PHOTO = '/assets/img/photo-f64807339';
+const PHOTO = '/assets/img/photo-f195751909';
 
 export function AuthCard({
   title,
@@ -26,6 +28,7 @@ export function AuthCard({
   focusTitle?: boolean;
   children?: ReactNode;
 }) {
+  const credits = useTranslations('shell');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusTitle) heading.current?.focus();
@@ -35,28 +38,36 @@ export function AuthCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`${PHOTO}-960.jpg`}
-        srcSet={`${PHOTO}-500.jpg 500w, ${PHOTO}-960.jpg 960w, ${PHOTO}.jpg 1280w`}
+        srcSet={`${PHOTO}-500.jpg 500w, ${PHOTO}-960.jpg 960w, ${PHOTO}-1280.jpg 1280w`}
         sizes="(max-width: 1023px) 0px, 50vw"
         alt=""
         className="hidden h-full max-h-[44rem] min-h-[30rem] w-full rounded-3xl object-cover lg:block"
       />
-      <Card className="w-full max-w-md justify-self-center lg:max-w-none">
-        <CardHeader>
-          <CardTitle
-            asChild
-            className="font-display text-3xl leading-tight font-medium outline-none"
-          >
-            <h1 ref={heading} tabIndex={-1}>
-              {title}
-            </h1>
-          </CardTitle>
-          {description && <CardDescription className="text-base">{description}</CardDescription>}
-        </CardHeader>
-        {children && <CardContent className="grid gap-4">{children}</CardContent>}
-        {footer && (
-          <CardFooter className="flex-wrap justify-center gap-x-2 text-sm">{footer}</CardFooter>
-        )}
-      </Card>
+      <div className="grid w-full max-w-md justify-self-center gap-3 lg:max-w-none">
+        <Card>
+          <CardHeader>
+            <CardTitle
+              asChild
+              className="font-display text-3xl leading-tight font-medium outline-none"
+            >
+              <h1 ref={heading} tabIndex={-1}>
+                {title}
+              </h1>
+            </CardTitle>
+            {description && <CardDescription className="text-base">{description}</CardDescription>}
+          </CardHeader>
+          {children && <CardContent className="grid gap-4">{children}</CardContent>}
+          {footer && (
+            <CardFooter className="flex-wrap justify-center gap-x-2 text-sm">{footer}</CardFooter>
+          )}
+        </Card>
+        <Link
+          href="/credits"
+          className="hidden min-h-touch items-center justify-self-center text-sm text-muted-foreground underline-offset-4 hover:underline lg:inline-flex"
+        >
+          {credits('credits')}
+        </Link>
+      </div>
     </PageContainer>
   );
 }

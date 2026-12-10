@@ -28,7 +28,7 @@ export function OptionList({
           variant="outline"
           size="lg"
           disabled={!ready}
-          className="h-auto w-full justify-start py-3 text-left whitespace-normal disabled:opacity-100"
+          className="h-auto min-h-14 w-full justify-start rounded-xl py-3 text-left text-base whitespace-normal hover:border-primary hover:bg-secondary/60 disabled:opacity-100"
           onClick={() => onPick(o.value)}
         >
           {o.label}

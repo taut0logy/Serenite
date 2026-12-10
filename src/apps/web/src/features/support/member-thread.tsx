@@ -26,7 +26,7 @@ export function MemberThread({ settingUp }: { settingUp: boolean }) {
   return (
     <>
       <section className="grid gap-3" aria-labelledby="support-resources">
-        <h2 id="support-resources" className="text-lg font-semibold">
+        <h2 id="support-resources" className="section-title">
           {t('resources')}
         </h2>
         <CrisisResources />
@@ -41,7 +41,7 @@ export function MemberThread({ settingUp }: { settingUp: boolean }) {
       )}
       {state.status === 'ready' && !thread && (
         <section className="grid justify-items-start gap-3" aria-labelledby="support-empty">
-          <h2 id="support-empty" className="text-lg font-semibold">
+          <h2 id="support-empty" className="section-title">
             {settingUp ? t('settingUp.title') : t('empty.title')}
           </h2>
           <p role={settingUp ? 'status' : undefined}>

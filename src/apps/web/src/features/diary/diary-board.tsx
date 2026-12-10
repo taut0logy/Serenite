@@ -84,7 +84,7 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
           {t('next')}
         </Button>
       </div>
-      <h2 className="text-lg font-semibold break-words">{heading}</h2>
+      <h2 className="section-title">{heading}</h2>
       {concern && <CrisisNote onDismiss={() => setConcern(false)} />}
       <DayView
         userId={userId}

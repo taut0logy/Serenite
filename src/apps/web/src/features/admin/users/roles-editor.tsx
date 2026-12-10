@@ -47,7 +47,7 @@ export function RolesEditor({ user, onChanged }: { user: UserDetail; onChanged: 
 
   return (
     <section className="grid gap-3" aria-labelledby="roles-title">
-      <h2 id="roles-title" className="text-lg font-semibold">
+      <h2 id="roles-title" className="section-title">
         {t('person.roles')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('person.rolesHint')}</p>

@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,21 +12,28 @@ export function GroupCard({ group, reasons }: { group: GroupView; reasons?: stri
   const labels = reasons ? domainLabelKeys(reasons) : [];
   return (
     <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle asChild>
-          <h3 className="text-lg [overflow-wrap:anywhere]">{group.name}</h3>
+      <CardHeader className="gap-2">
+        {group.isMember && (
+          <p className="inline-flex min-h-7 w-fit items-center rounded-full bg-secondary px-3 text-sm font-medium text-primary">
+            {t('member')}
+          </p>
+        )}
+        <CardTitle asChild className="font-display text-2xl font-normal [overflow-wrap:anywhere]">
+          <h3>{group.name}</h3>
         </CardTitle>
-        {group.isMember && <p className="text-sm font-medium">{t('member')}</p>}
       </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardContent className="grid flex-1 content-start gap-4">
         {labels.length > 0 && (
-          <p className="text-sm">
+          <p className="rounded-xl bg-secondary/70 px-4 py-3 text-sm">
             {t('reasons', { list: labels.map((key) => t(key)).join(', ') })}
           </p>
         )}
         <GroupFacts group={group} />
-        <Button asChild variant="outline" className="justify-self-start">
-          <Link href={`/groups/${group.id}`}>{t('view')}</Link>
+        <Button asChild variant="outline" className="mt-auto justify-self-start">
+          <Link href={`/groups/${group.id}`}>
+            {t('view')}
+            <ArrowRightIcon aria-hidden />
+          </Link>
         </Button>
       </CardContent>
     </Card>

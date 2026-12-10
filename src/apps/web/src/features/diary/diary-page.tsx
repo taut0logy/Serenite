@@ -17,7 +17,7 @@ export function DiaryPage() {
   const { data, isPending, refetch } = authClient.useSession();
   return (
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="page-title">{t('title')}</h1>
       <p className="text-muted-foreground">{t('intro')}</p>
       <Button asChild variant="outline" className="justify-self-start">
         <Link href="/diary/map">{t('mapLink')}</Link>
@@ -31,7 +31,7 @@ export function DiaryPage() {
       ) : (
         <LoadFailed message={problems('generic')} onRetry={() => void refetch()} />
       )}
-      <details className="rounded-md border p-3">
+      <details className="rounded-xl border bg-card p-3">
         <summary className="min-h-touch cursor-pointer py-2 font-medium">
           {t('crisis.always')}
         </summary>

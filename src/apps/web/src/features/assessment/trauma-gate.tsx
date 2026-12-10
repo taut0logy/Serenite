@@ -20,7 +20,7 @@ export function TraumaGate({
   const id = useId();
   return (
     <section className="grid gap-4" aria-labelledby={id}>
-      <h2 id={id} className="text-xl font-semibold">
+      <h2 id={id} className="section-title">
         {TRAUMA_EXPOSURE_GATE}
       </h2>
       {locale !== 'en' && <p className="text-sm text-muted-foreground">{t('itemsEnglish')}</p>}

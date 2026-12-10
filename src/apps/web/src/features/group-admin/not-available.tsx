@@ -6,7 +6,7 @@ export function NotAvailable() {
   const t = useTranslations('groupAdmin.notAvailable');
   return (
     <section className="grid gap-3" aria-labelledby="not-available-title">
-      <h2 id="not-available-title" className="text-lg font-semibold">
+      <h2 id="not-available-title" className="section-title">
         {t('title')}
       </h2>
       <p>{t('body')}</p>

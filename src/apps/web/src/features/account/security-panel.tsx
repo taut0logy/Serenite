@@ -24,7 +24,7 @@ export function SecurityPanel() {
         <VaultSettings userId={data.user.id} />
       </AccountSection>
       <div className="grid gap-1 pt-2">
-        <h2 className="text-xl font-semibold tracking-tight">{t('privacy.title')}</h2>
+        <h2 className="section-title">{t('privacy.title')}</h2>
         <p className="text-muted-foreground">{t('privacy.description')}</p>
       </div>
       <DeleteEverythingSection />

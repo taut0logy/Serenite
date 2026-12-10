@@ -57,7 +57,7 @@ export function PersonaSetup({
         void submit();
       }}
     >
-      <h2 className="text-xl font-semibold">{t('title')}</h2>
+      <h2 className="section-title">{t('title')}</h2>
       <p className="text-muted-foreground">{t('intro')}</p>
       <CompanionChoice value={persona.voice} onChange={(v) => set('voice', v)} />
       <NameFields

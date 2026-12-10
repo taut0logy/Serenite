@@ -55,9 +55,9 @@ export function DraftEditor({
   };
 
   return (
-    <section className="grid gap-4 rounded-lg border p-4" aria-labelledby="draft-title">
+    <section className="grid gap-4 rounded-xl border bg-card p-4" aria-labelledby="draft-title">
       <div className="grid gap-1">
-        <h2 id="draft-title" className="text-lg font-semibold">
+        <h2 id="draft-title" className="section-title">
           {t('table.title')} ({t('version', { version: from })})
         </h2>
         <p className="text-sm text-muted-foreground">{t('table.hint')}</p>
@@ -66,7 +66,7 @@ export function DraftEditor({
         {rows.map((r, i) => (
           <li
             key={r.id}
-            className="grid gap-2 rounded-md border p-3 md:grid-cols-[1fr_12rem_8rem_auto] md:items-end"
+            className="grid gap-2 rounded-xl border bg-card p-3 md:grid-cols-[1fr_12rem_8rem_auto] md:items-end"
           >
             <label className="grid gap-1 text-sm">
               {t('table.phrase')}

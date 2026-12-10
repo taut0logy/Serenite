@@ -43,7 +43,7 @@ export function ContactList({
         {contacts.map((c) => (
           <li
             key={c.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
           >
             <div className="grid min-w-0 gap-1">
               <span className="break-words font-medium">{c.name}</span>

@@ -28,7 +28,7 @@ export function RosterSection({ groupId }: { groupId: string }) {
           {data.map((m) => (
             <li
               key={m.userId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
             >
               <span className="min-w-0 break-words font-medium">{m.name}</span>
               <Button asChild variant="outline">

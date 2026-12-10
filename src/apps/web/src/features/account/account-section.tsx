@@ -16,7 +16,7 @@ export function AccountSection({
     <Card className={tone === 'danger' ? 'border-destructive/50' : undefined}>
       <CardHeader>
         <CardTitle asChild>
-          <h2 className="text-lg">{title}</h2>
+          <h2 className="section-title">{title}</h2>
         </CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>

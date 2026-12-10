@@ -14,8 +14,8 @@ export function GroupList() {
   const browse = useBrowse();
   const failure = browse.error != null ? t(groupProblemKey(problemCode(browse.error))) : '';
   return (
-    <section className="grid gap-4" aria-labelledby="browse-title">
-      <h2 id="browse-title" className="text-lg font-semibold">
+    <section className="grid gap-5 border-t pt-10" aria-labelledby="browse-title">
+      <h2 id="browse-title" className="section-title">
         {t('browse.title')}
       </h2>
       {browse.status === 'loading' && <LoadingStatus />}

@@ -41,7 +41,7 @@ export function SessionButton({ group }: { group: GroupView }) {
         <Link href={`/groups/${group.id}/sessions/${next.id}`}>{t('join')}</Link>
       </Button>
       {next.session === 'live' && (
-        <span className="inline-flex min-h-6 items-center rounded-full border px-2 text-sm font-medium">
+        <span className="inline-flex min-h-7 items-center gap-2 rounded-full bg-destructive/10 px-3 text-sm font-medium text-destructive before:size-2 before:rounded-full before:bg-destructive">
           {t('live')}
         </span>
       )}

@@ -44,7 +44,7 @@ export function DraftEditor({
 
   return (
     <section className="grid gap-4" aria-labelledby="draft-title">
-      <h2 id="draft-title" className="text-lg font-semibold">
+      <h2 id="draft-title" className="section-title">
         {t('draft.title')}
       </h2>
       <p className="text-muted-foreground">{t('draft.hint')}</p>

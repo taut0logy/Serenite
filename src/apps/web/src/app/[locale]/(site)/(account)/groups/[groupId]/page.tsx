@@ -11,7 +11,7 @@ export default async function Page({ params }: { params: Promise<{ groupId: stri
   const { groupId } = await params;
   await requireSession();
   return (
-    <PageContainer className="grid max-w-3xl gap-6 py-8 sm:py-12">
+    <PageContainer className="grid max-w-5xl gap-6 py-8 sm:py-12">
       <GroupDetail id={groupId} />
     </PageContainer>
   );

@@ -14,7 +14,7 @@ export function SettingsPage() {
   const t = useTranslations('companionSettings');
   return (
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="page-title">{t('title')}</h1>
       <CompanionSection />
       <DiaryLinkSection />
       <TranscriptsSection />

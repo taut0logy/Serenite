@@ -52,7 +52,7 @@ export function CrisisBoard() {
         </Button>
       )}
       <section className="grid gap-3" aria-labelledby="crisis-live">
-        <h2 id="crisis-live" className="text-lg font-semibold">
+        <h2 id="crisis-live" className="section-title">
           {t('live')}
         </h2>
         {data.active ? (
@@ -62,7 +62,7 @@ export function CrisisBoard() {
         )}
       </section>
       <section className="grid gap-3" aria-labelledby="crisis-open">
-        <h2 id="crisis-open" className="text-lg font-semibold">
+        <h2 id="crisis-open" className="section-title">
           {t('open')}
         </h2>
         {data.drafts.length === 0 && <p className="text-muted-foreground">{t('noneOpen')}</p>}

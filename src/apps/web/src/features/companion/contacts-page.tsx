@@ -20,7 +20,7 @@ export function ContactsPage() {
   return (
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
       <div className="grid gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted-foreground">{t('description')}</p>
         <p className="text-muted-foreground">{t('storage')}</p>
       </div>
@@ -29,7 +29,7 @@ export function ContactsPage() {
       ) : contacts ? (
         <>
           <section className="grid gap-3" aria-labelledby="contacts-list">
-            <h2 id="contacts-list" className="text-lg font-semibold">
+            <h2 id="contacts-list" className="section-title">
               {t('listTitle')}
             </h2>
             <ContactList contacts={contacts} onChanged={() => void load()} />
@@ -42,7 +42,7 @@ export function ContactsPage() {
       <Button asChild variant="outline" className="justify-self-start">
         <Link href="/companion">{t('back')}</Link>
       </Button>
-      <details className="rounded-md border p-3">
+      <details className="rounded-xl border bg-card p-3">
         <summary className="min-h-touch cursor-pointer py-2 font-medium">
           {c('safety.always')}
         </summary>

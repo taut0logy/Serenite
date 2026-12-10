@@ -26,24 +26,27 @@ export function MembershipRow({
   return (
     <Card className="min-w-0">
       <CardHeader>
-        <CardTitle asChild>
-          <h3 className="text-lg [overflow-wrap:anywhere]">{group.name}</h3>
+        <CardTitle asChild className="font-display text-2xl font-normal [overflow-wrap:anywhere]">
+          <h3>{group.name}</h3>
         </CardTitle>
         {facilitating && (
-          <p className="inline-flex min-h-8 w-fit items-center rounded-full border px-3 text-sm font-medium">
+          <p className="inline-flex min-h-7 w-fit items-center rounded-full bg-secondary px-3 text-sm font-medium text-primary">
             {t('facilitator')}
           </p>
         )}
       </CardHeader>
-      <CardContent className="grid gap-3">
+      <CardContent className="grid flex-1 content-start gap-4">
         <GroupFacts group={group} />
         {conflictNames.length > 0 && (
-          <p role="note" className="rounded-md border p-3 text-sm [overflow-wrap:anywhere]">
+          <p
+            role="note"
+            className="rounded-xl bg-secondary/70 px-4 py-3 text-sm [overflow-wrap:anywhere]"
+          >
             {t('overlap', { names: conflictNames.join(', ') })}
           </p>
         )}
         <SessionButton group={group} />
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <Link href={`/groups/${group.id}`}>{t('open')}</Link>
           </Button>

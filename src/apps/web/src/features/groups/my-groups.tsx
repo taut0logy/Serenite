@@ -47,9 +47,9 @@ export function MyGroups() {
       {(open === 'open' || open === 'claimed') && <PausedNotice />}
       {current && <SuggestionCard suggestion={current} onChanged={refresh} />}
       {memberships.length === 0 && facilitating.length === 0 ? (
-        <section className="grid justify-items-start gap-3">
-          <h2 className="text-lg font-semibold">{t('mine.empty.title')}</h2>
-          <p>{t('mine.empty.body')}</p>
+        <section className="grid justify-items-start gap-3 rounded-2xl border border-dashed p-6 sm:p-10">
+          <h2 className="section-title">{t('mine.empty.title')}</h2>
+          <p className="max-w-xl text-muted-foreground">{t('mine.empty.body')}</p>
           <Button asChild size="lg">
             <Link href="/groups">{t('actions.recommendations')}</Link>
           </Button>

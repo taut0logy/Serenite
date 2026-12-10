@@ -48,7 +48,7 @@ export function AnnouncementBoard() {
   return (
     <div className="grid gap-8">
       <section className="grid gap-3" aria-labelledby="ann-compose">
-        <h2 id="ann-compose" className="text-lg font-semibold">
+        <h2 id="ann-compose" className="section-title">
           {t('compose')}
         </h2>
         {previewError && (
@@ -64,7 +64,7 @@ export function AnnouncementBoard() {
         />
       </section>
       <section className="grid gap-3" aria-labelledby="ann-list">
-        <h2 id="ann-list" className="text-lg font-semibold">
+        <h2 id="ann-list" className="section-title">
           {t('list.title')}
         </h2>
         {error ? (

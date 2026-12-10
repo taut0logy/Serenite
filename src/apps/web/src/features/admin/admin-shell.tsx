@@ -24,13 +24,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <ManageGate adminOnly>
       <div className="grid gap-6">
         <nav aria-label={t('label')}>
-          <div className="hidden gap-1 border-b lg:flex">
+          <div className="hidden flex-wrap gap-x-1 border-b lg:flex">
             {ADMIN_TABS.map(({ href, label }) => (
               <Button
                 key={href}
                 asChild
                 variant="ghost"
-                className={cn('rounded-b-none', isActiveTab(href, pathname) && 'bg-accent')}
+                className={cn(
+                  '-mb-px rounded-b-none border-b-2 border-transparent text-muted-foreground hover:bg-transparent hover:text-foreground',
+                  isActiveTab(href, pathname) && 'border-primary text-foreground',
+                )}
               >
                 <Link href={href} aria-current={isActiveTab(href, pathname) ? 'page' : undefined}>
                   {t(label)}

@@ -57,7 +57,7 @@ export function ContactForm({ onAdded }: { onAdded: () => void }) {
         void submit();
       }}
     >
-      <h2 className="text-lg font-semibold">{t('form.title')}</h2>
+      <h2 className="section-title">{t('form.title')}</h2>
       <div className="grid gap-2">
         <Label htmlFor="contact-name">{t('form.name')}</Label>
         <Input

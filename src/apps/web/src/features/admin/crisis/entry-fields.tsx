@@ -25,7 +25,7 @@ export function EntryFields({
 }) {
   const t = useTranslations('admin.crisis');
   return (
-    <fieldset className="grid min-w-0 gap-3 rounded-lg border p-3">
+    <fieldset className="grid min-w-0 gap-3 rounded-xl border bg-card p-3">
       <legend className="px-1 text-sm font-medium">{t('form.entry', { index: index + 1 })}</legend>
       <div className="grid gap-1.5">
         <Label htmlFor={`kind-${index}`}>{t('form.kind')}</Label>

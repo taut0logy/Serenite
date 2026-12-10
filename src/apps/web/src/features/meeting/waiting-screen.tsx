@@ -30,9 +30,7 @@ export function WaitingScreen({
   const full = state.error === 'meet.room_full';
   return (
     <section className="grid min-w-0 gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {hosted ? t('hosted') : t('unhosted')}
-      </h1>
+      <h1 className="page-title">{hosted ? t('hosted') : t('unhosted')}</h1>
       {full ? (
         <JoinRefusal code="meet.room_full" groupId={groupId} onRetry={onRetry} />
       ) : (

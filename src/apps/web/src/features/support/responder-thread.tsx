@@ -50,9 +50,7 @@ export function ResponderThread({ threadId }: { threadId: string }) {
   return (
     <>
       {back}
-      <h2 className="text-lg font-semibold break-words">
-        {t('with', { name: thread.memberName })}
-      </h2>
+      <h2 className="section-title">{t('with', { name: thread.memberName })}</h2>
       <ThreadStatus thread={thread} viewer="responder" />
       <StaleNote stale={stale} />
       <MessageList thread={thread} />

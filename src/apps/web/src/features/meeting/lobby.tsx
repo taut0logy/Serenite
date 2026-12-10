@@ -82,9 +82,7 @@ export function Lobby({
   return (
     <section className="grid min-w-0 gap-5">
       <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-          {group.name}
-        </h1>
+        <h1 className="page-title">{group.name}</h1>
         <p className="text-sm text-muted-foreground">{t('lobby.title')}</p>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {slot?.session === 'live' && (

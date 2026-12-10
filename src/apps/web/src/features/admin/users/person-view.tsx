@@ -48,7 +48,7 @@ export function PersonView({ id }: { id: string }) {
         <Link href="/admin/users">{t('person.back')}</Link>
       </Button>
       <header className="grid gap-1">
-        <h1 className="break-words text-2xl font-semibold tracking-tight">{user.name}</h1>
+        <h1 className="page-title">{user.name}</h1>
         <p className="break-all text-muted-foreground">{user.email}</p>
         <p className="text-sm">
           {t(`statuses.${user.status}`)} · {t('person.joined', { when: when(user.createdAt) })} ·{' '}
@@ -64,7 +64,7 @@ export function PersonView({ id }: { id: string }) {
         onRemoved={() => router.push('/admin/users')}
       />
       <section className="grid gap-3" aria-labelledby="sessions-title">
-        <h2 id="sessions-title" className="text-lg font-semibold">
+        <h2 id="sessions-title" className="section-title">
           {t('person.sessions')}
         </h2>
         {user.sessions.length === 0 && (
@@ -72,7 +72,7 @@ export function PersonView({ id }: { id: string }) {
         )}
         <ul className="grid gap-2">
           {user.sessions.map((s) => (
-            <li key={s.id} className="rounded-lg border p-3 text-sm">
+            <li key={s.id} className="rounded-xl border bg-card p-3 text-sm">
               <p className="break-words">{s.device ?? t('person.unknownDevice')}</p>
               <p className="text-muted-foreground">
                 {t('person.lastSeen', { when: when(s.lastSeenAt) })}
@@ -82,7 +82,7 @@ export function PersonView({ id }: { id: string }) {
         </ul>
       </section>
       <section className="grid gap-3" aria-labelledby="history-title">
-        <h2 id="history-title" className="text-lg font-semibold">
+        <h2 id="history-title" className="section-title">
           {t('person.history')}
         </h2>
         {history.failed && (

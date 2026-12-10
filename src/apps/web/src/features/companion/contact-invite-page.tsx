@@ -52,7 +52,7 @@ export function ContactInvitePage({ token }: { token: string }) {
 
   return (
     <PageContainer className="grid max-w-xl gap-6 py-10 sm:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="page-title">{t('title')}</h1>
       {state.kind === 'loading' && <LoadingStatus />}
       {state.kind === 'gone' && <p>{t('unavailable')}</p>}
       {state.kind === 'failed' && (

@@ -77,7 +77,7 @@ export function PersonActions({
 
   return (
     <section className="grid gap-3" aria-labelledby="actions-title">
-      <h2 id="actions-title" className="text-lg font-semibold">
+      <h2 id="actions-title" className="section-title">
         {t('title')}
       </h2>
       <div className="flex flex-wrap gap-3">

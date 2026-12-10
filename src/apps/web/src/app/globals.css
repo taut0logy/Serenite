@@ -77,6 +77,14 @@
   @apply ring-3 ring-ring/50;
 }
 
+@utility page-title {
+  @apply text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl;
+}
+
+@utility section-title {
+  @apply text-xl leading-snug [overflow-wrap:anywhere];
+}
+
 :root {
   --radius: 0.75rem;
   --touch-target: 2.75rem;

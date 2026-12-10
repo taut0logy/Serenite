@@ -60,7 +60,7 @@ export function MoodMap({ userId, vaultKey }: { userId: string; vaultKey: Bytes 
           <Button variant="outline" size="lg" onClick={() => setMonth(addMonths(month, -1))}>
             {t('earlier')}
           </Button>
-          <h2 className="text-lg font-semibold break-words">{heading}</h2>
+          <h2 className="section-title">{heading}</h2>
           <Button
             variant="outline"
             size="lg"

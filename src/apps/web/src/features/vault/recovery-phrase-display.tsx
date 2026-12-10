@@ -11,7 +11,7 @@ export function RecoveryPhraseDisplay({ words }: { words: string[] }) {
       <p className="text-sm">{t('phraseHint')}</p>
       <ol className="grid grid-cols-2 gap-2 font-mono text-sm min-[400px]:grid-cols-3">
         {words.map((word, i) => (
-          <li key={i} className="rounded-md border px-3 py-2">
+          <li key={i} className="rounded-xl border bg-card px-3 py-2">
             <span className="text-muted-foreground">{i + 1}. </span>
             {word}
           </li>

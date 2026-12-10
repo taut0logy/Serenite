@@ -42,7 +42,7 @@ export function TerminalScreen({
         <PausedNotice />
       ) : (
         <>
-          <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
+          <h1 ref={heading} tabIndex={-1} className="page-title">
             {t(`${key}.title`)}
           </h1>
           <p role="status">{t(`${key}.body`)}</p>

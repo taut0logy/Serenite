@@ -10,7 +10,7 @@ export function ThreadStatus({
 }) {
   const t = useTranslations(`support.status.${viewer}`);
   return (
-    <p className="rounded-md border bg-muted p-3 text-sm" role="status">
+    <p className="rounded-xl border bg-muted p-3 text-sm" role="status">
       {thread.status === 'closed'
         ? t('closed')
         : thread.status === 'claimed'

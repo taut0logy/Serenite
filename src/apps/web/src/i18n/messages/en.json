@@ -1170,7 +1170,8 @@
     "detail": {
       "title": "Group",
       "loadFailed": "We could not load this group.",
-      "isMember": "You are a member of this group."
+      "isMember": "You are a member of this group.",
+      "back": "All groups"
     },
     "mine": {
       "title": "My groups",
@@ -1182,7 +1183,8 @@
       "empty": {
         "title": "You are not in a group yet",
         "body": "Groups are a place to talk with people who understand. We can suggest some that fit you."
-      }
+      },
+      "intro": "Your groups and their next sessions. The join button appears ten minutes before a session starts."
     },
     "suggestion": {
       "title": "A group that may fit you better",
@@ -1211,7 +1213,8 @@
       "notFound": "We could not find this member in your groups.",
       "unavailable": "We cannot confirm your group right now. Please try again in a moment.",
       "loadFailed": "We could not load the check-ins."
-    }
+    },
+    "intro": "Groups that fit your last check-in come first. Every group meets on video with a facilitator."
   },
   "meeting": {
     "title": "Session",
@@ -2352,6 +2355,13 @@
         "title": "Support",
         "body": "Message a responder from the Serenite team when you want a person."
       }
+    },
+    "checkin": {
+      "title": "Your check-in",
+      "last": "Last taken on {date}.",
+      "due": "It has been a while. A new check-in keeps your group suggestions current.",
+      "results": "See your results",
+      "retake": "Take a new check-in"
     }
   },
   "help": {

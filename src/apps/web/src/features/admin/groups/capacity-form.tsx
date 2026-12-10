@@ -30,7 +30,7 @@ export function CapacityForm({ group, onChanged }: { group: Group; onChanged: ()
 
   return (
     <section className="grid gap-3" aria-labelledby="capacity-title">
-      <h2 id="capacity-title" className="text-lg font-semibold">
+      <h2 id="capacity-title" className="section-title">
         {t('title')}
       </h2>
       <div className="grid max-w-xs gap-1.5">

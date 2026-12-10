@@ -20,7 +20,7 @@ export function OverviewBoard() {
   return (
     <div className="grid gap-4">
       <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted-foreground">{t('description')}</p>
       </div>
       {GRAFANA && (

@@ -26,9 +26,9 @@ export function SafetyPanel({ safety, onNotNow }: { safety: Safety; onNotNow: ()
     <section
       role="alert"
       aria-labelledby="companion-safety-title"
-      className="grid gap-3 rounded-lg border-2 p-4"
+      className="grid gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6"
     >
-      <h2 id="companion-safety-title" className="text-lg font-semibold">
+      <h2 id="companion-safety-title" className="section-title">
         {t('title')}
       </h2>
       <p>{t('body')}</p>

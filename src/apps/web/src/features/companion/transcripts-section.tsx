@@ -68,7 +68,7 @@ export function TranscriptsSection() {
           {rows.map((r) => (
             <li
               key={r.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
             >
               <span>{t('item', { date: day(r.startedAt) })}</span>
               <Button

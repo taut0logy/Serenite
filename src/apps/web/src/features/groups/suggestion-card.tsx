@@ -48,8 +48,11 @@ export function SuggestionCard({
 
   if (hidden) return null;
   return (
-    <section className="grid gap-4 rounded-lg border p-4" aria-labelledby="suggestion-title">
-      <h2 id="suggestion-title" className="text-lg font-semibold">
+    <section
+      className="grid gap-4 rounded-2xl border border-primary/30 bg-secondary/50 p-5 sm:p-6"
+      aria-labelledby="suggestion-title"
+    >
+      <h2 id="suggestion-title" className="section-title">
         {t('title')}
       </h2>
       <p>{t(`trigger.${suggestion.trigger}`, { name: suggestion.currentGroup.name })}</p>
@@ -65,8 +68,11 @@ export function SuggestionCard({
             <li key={group.id} className="grid min-w-0">
               <Card>
                 <CardHeader>
-                  <CardTitle asChild>
-                    <h3 className="text-base [overflow-wrap:anywhere]">{group.name}</h3>
+                  <CardTitle
+                    asChild
+                    className="font-display text-xl font-normal [overflow-wrap:anywhere]"
+                  >
+                    <h3>{group.name}</h3>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-2">

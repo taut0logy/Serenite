@@ -39,7 +39,7 @@ export function MembersBoard({ groupId }: { groupId: string }) {
   return (
     <div className="grid gap-8">
       <div className="grid gap-1">
-        <h1 className="break-words text-2xl font-semibold tracking-tight">{group.name}</h1>
+        <h1 className="page-title">{group.name}</h1>
         <p className="text-muted-foreground">
           {t('summary', { count: group.memberCount, capacity: group.capacity })}
         </p>
@@ -50,7 +50,7 @@ export function MembersBoard({ groupId }: { groupId: string }) {
       <CapacityForm key={group.version} group={group} onChanged={refresh} />
       <FacilitatorPicker group={group} onChanged={refresh} />
       <section className="grid gap-3" aria-labelledby="members-title">
-        <h2 id="members-title" className="text-lg font-semibold">
+        <h2 id="members-title" className="section-title">
           {t('title')}
         </h2>
         {members.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
@@ -58,7 +58,7 @@ export function MembersBoard({ groupId }: { groupId: string }) {
           {members.map((m) => (
             <li
               key={m.userId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
             >
               <div className="grid min-w-0 gap-0.5">
                 <p className="break-words font-medium">{m.name}</p>

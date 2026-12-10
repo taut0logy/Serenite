@@ -48,7 +48,7 @@ export function ComposeForm({
       }}
     >
       {(['En', 'Bn'] as const).map((lang) => (
-        <fieldset key={lang} className="grid min-w-0 gap-3 rounded-lg border p-3">
+        <fieldset key={lang} className="grid min-w-0 gap-3 rounded-xl border bg-card p-3">
           <legend className="px-1 text-sm font-medium">{t(`lang.${lang}`)}</legend>
           <div className="grid gap-1.5">
             <Label htmlFor={`ann-title-${lang}`}>{t('title')}</Label>

@@ -18,7 +18,7 @@ export function ComparisonList({
   const d = useTranslations('results.domains');
   return (
     <section className="grid gap-3" aria-labelledby="comparison-title">
-      <h2 id="comparison-title" className="text-lg font-semibold">
+      <h2 id="comparison-title" className="section-title">
         {t('title')}
       </h2>
       {failed ? (

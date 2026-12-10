@@ -36,7 +36,7 @@ export function VersionCard({
       : act('cancel', (key) => crisisApi.cancel(version.id, key, reason), onChanged);
 
   return (
-    <article className="grid gap-3 rounded-lg border p-4">
+    <article className="grid gap-3 rounded-xl border bg-card p-4">
       <div className="grid gap-1">
         <h3 className="font-medium">{t(`status.${status}`)}</h3>
         <p className="break-all text-sm text-muted-foreground">

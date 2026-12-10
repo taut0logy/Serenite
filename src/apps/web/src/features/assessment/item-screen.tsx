@@ -31,11 +31,11 @@ export function ItemScreen({
   const elapsed = () => Math.round(performance.now() - shownAt.current);
   const options = SCALES[item.scaleId]?.options ?? [];
   return (
-    <section className="grid gap-4" aria-labelledby={id}>
+    <section className="grid gap-5 rounded-3xl border bg-card p-5 sm:p-8" aria-labelledby={id}>
       <p role="status" className="text-sm text-muted-foreground">
         {t('progress', { n: number })}
       </p>
-      <h2 id={id} className="text-xl font-semibold">
+      <h2 id={id} className="text-2xl leading-snug [overflow-wrap:anywhere] sm:text-3xl">
         {item.text}
       </h2>
       {locale !== 'en' && <p className="text-sm text-muted-foreground">{t('itemsEnglish')}</p>}

@@ -21,7 +21,7 @@ export function QueueHealth({
   const rows = queueRows(health);
   return (
     <section className="grid gap-3" aria-labelledby="queue-title">
-      <h2 id="queue-title" className="text-lg font-semibold">
+      <h2 id="queue-title" className="section-title">
         {t('title')}
       </h2>
       <p className="text-muted-foreground">{t('unassigned', { count: health.unassigned })}</p>
@@ -30,7 +30,7 @@ export function QueueHealth({
         {rows.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 text-sm"
           >
             <div className="grid min-w-0 gap-1">
               <p className="font-medium">

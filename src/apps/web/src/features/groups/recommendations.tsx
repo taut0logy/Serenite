@@ -28,8 +28,8 @@ export function Recommendations() {
   if (status === 'paused') return <PausedNotice />;
   if (status === 'no_assessment') return <AssessmentNeeded />;
   return (
-    <section className="grid gap-4" aria-labelledby="recommended-title">
-      <h2 id="recommended-title" className="text-lg font-semibold">
+    <section className="grid gap-5" aria-labelledby="recommended-title">
+      <h2 id="recommended-title" className="section-title">
         {t('title')}
       </h2>
       {status === 'limit_reached' && (
@@ -43,7 +43,7 @@ export function Recommendations() {
       {status === 'ok' && items.length === 0 && <p>{t('empty')}</p>}
       {status === 'ok' && items.length > 0 && (
         <>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
+          <p className="-mt-2 text-muted-foreground">{t('intro')}</p>
           <ul className="grid gap-4 md:grid-cols-2">
             {items.map(({ group, reasons }) => (
               <li key={group.id} className="grid min-w-0">

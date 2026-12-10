@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
@@ -34,7 +35,7 @@ export function GroupDetail({ id }: { id: string }) {
       (group.failure as { status?: unknown }).status === 400;
     return missing ? (
       <section className="grid justify-items-start gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('notFound.title')}</h1>
+        <h1 className="page-title">{t('notFound.title')}</h1>
         <p>{t('notFound.body')}</p>
         <Button asChild size="lg">
           <Link href="/groups">{t('actions.browse')}</Link>
@@ -56,35 +57,48 @@ export function GroupDetail({ id }: { id: string }) {
   };
 
   return (
-    <article className="grid gap-5">
+    <article className="grid gap-8">
+      <Link
+        href="/groups"
+        className="inline-flex min-h-touch w-fit items-center gap-2 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        <ArrowLeftIcon aria-hidden className="size-4" />
+        {t('detail.back')}
+      </Link>
       {refusal != null && <ProblemNotice error={refusal} onRetry={() => setJoining(true)} />}
-      <h1 className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">
-        {data.name}
-      </h1>
-      <p className="[overflow-wrap:anywhere]">{data.description}</p>
-      <GroupFacts group={data} />
-      <SessionButton group={data} />
-      {data.isMember ? (
-        <div className="grid gap-3">
-          <p role="status" className="font-medium">
-            {t('detail.isMember')}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="grid gap-5">
+          <h1 className="page-title">{data.name}</h1>
+          <p className="text-lg text-muted-foreground [overflow-wrap:anywhere]">
+            {data.description}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="lg">
-              <Link href="/groups/mine">{t('actions.mine')}</Link>
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => setLeaving(true)}>
-              {t('leave.button')}
-            </Button>
-          </div>
+          {data.isMember ? (
+            <div className="grid gap-3">
+              <p role="status" className="font-medium text-primary">
+                {t('detail.isMember')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="lg">
+                  <Link href="/groups/mine">{t('actions.mine')}</Link>
+                </Button>
+                <Button variant="outline" size="lg" onClick={() => setLeaving(true)}>
+                  {t('leave.button')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            !held && (
+              <Button size="lg" className="justify-self-start" onClick={() => setJoining(true)}>
+                {t('join.button')}
+              </Button>
+            )
+          )}
         </div>
-      ) : (
-        !held && (
-          <Button size="lg" className="justify-self-start" onClick={() => setJoining(true)}>
-            {t('join.button')}
-          </Button>
-        )
-      )}
+        <aside className="grid gap-5 rounded-2xl border bg-card p-6">
+          <GroupFacts group={data} />
+          <SessionButton group={data} />
+        </aside>
+      </div>
       <JoinDialog
         group={data}
         open={joining}

@@ -17,7 +17,7 @@ export default function GlobalError({ retry }: { retry: () => void }) {
         <title>{en.metadata.title}</title>
         {copy.map(({ lang, title, description }) => (
           <section key={lang} lang={lang} className="grid max-w-prose gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="page-title">{title}</h1>
             <p className="text-muted-foreground">{description}</p>
           </section>
         ))}

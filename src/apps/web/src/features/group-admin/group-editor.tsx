@@ -81,7 +81,7 @@ export function GroupEditor({ groupId }: { groupId: string }) {
   return (
     <div className="grid gap-6">
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold break-words">{group.name}</h2>
+        <h2 className="section-title">{group.name}</h2>
         <p className="text-sm text-muted-foreground">
           {t('summary', { count: group.memberCount, capacity: group.capacity })}
         </p>

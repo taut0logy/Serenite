@@ -12,7 +12,7 @@ export function StatusMessage({
 }) {
   return (
     <PageContainer className="grid justify-items-start gap-4 py-10 sm:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       <p className="max-w-prose text-muted-foreground">{description}</p>
       {action}
     </PageContainer>

@@ -16,7 +16,7 @@ export function GroupCard({ group }: { group: Group }) {
     <Card>
       <CardHeader>
         <CardTitle asChild>
-          <h2 className="text-lg break-words">{group.name}</h2>
+          <h2 className="section-title">{group.name}</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">

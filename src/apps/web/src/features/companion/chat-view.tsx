@@ -66,7 +66,7 @@ export function ChatView({
         role="log"
         aria-live="polite"
         aria-label={t('log')}
-        className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-md border p-3"
+        className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-xl border bg-card p-3"
       >
         {messages.length === 0 && <p className="text-muted-foreground">{t('empty', { name })}</p>}
         {messages.map((m) => (
@@ -144,7 +144,7 @@ function Ended({
 }) {
   const t = useTranslations('companion.ended');
   return (
-    <div role="status" className="grid gap-3 rounded-md border p-4">
+    <div role="status" className="grid gap-3 rounded-xl border bg-card p-4">
       <p className="font-medium">{t('title')}</p>
       <p>{t(memory === 'running' || memory === 'idle' ? 'saving' : memory)}</p>
       <div className="flex flex-wrap gap-3">

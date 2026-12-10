@@ -35,7 +35,7 @@ export function FinishScreen({
   if (done)
     return (
       <section className="grid gap-4" aria-labelledby="done-title">
-        <h2 id="done-title" className="text-xl font-semibold">
+        <h2 id="done-title" className="section-title">
           {t('doneTitle')}
         </h2>
         <p>{t('doneBody')}</p>
@@ -53,7 +53,7 @@ export function FinishScreen({
     );
   return (
     <section className="grid gap-4" aria-labelledby="finish-title">
-      <h2 id="finish-title" className="text-xl font-semibold">
+      <h2 id="finish-title" className="section-title">
         {t('title')}
       </h2>
       <p>{t('body')}</p>

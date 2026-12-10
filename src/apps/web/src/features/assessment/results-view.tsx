@@ -32,7 +32,7 @@ export function ResultsView() {
       )}
       {results.status === 'ready' && !latest && (
         <section className="grid gap-3" aria-labelledby="empty-title">
-          <h2 id="empty-title" className="text-lg font-semibold">
+          <h2 id="empty-title" className="section-title">
             {t('empty.title')}
           </h2>
           <p>{t('empty.body')}</p>
@@ -45,7 +45,7 @@ export function ResultsView() {
         <>
           {escalated && <RiskSupportNotice />}
           <section className="grid gap-4" aria-labelledby="latest-title">
-            <h2 id="latest-title" className="text-lg font-semibold">
+            <h2 id="latest-title" className="section-title">
               {t('latest', {
                 date: format.dateTime(new Date(latest.completedAt), { dateStyle: 'long' }),
               })}
@@ -77,7 +77,7 @@ export function ResultsView() {
         </>
       )}
       {!escalated && (
-        <details className="rounded-md border p-3">
+        <details className="rounded-xl border bg-card p-3">
           <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('support')}</summary>
           <div className="pt-2">
             <CrisisResources />

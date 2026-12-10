@@ -20,7 +20,7 @@ export function ResumeCard({
     <Card>
       <CardHeader>
         <CardTitle asChild>
-          <h2 className="text-lg">{t('title')}</h2>
+          <h2 className="section-title">{t('title')}</h2>
         </CardTitle>
         <CardDescription>{t('body')}</CardDescription>
       </CardHeader>

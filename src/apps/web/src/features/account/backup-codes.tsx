@@ -18,7 +18,7 @@ export function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => 
       <p className="text-sm">{t('codesHint')}</p>
       <ul className="grid grid-cols-1 gap-2 font-mono text-sm min-[400px]:grid-cols-2">
         {codes.map((code) => (
-          <li key={code} className="break-all rounded-md border px-3 py-2">
+          <li key={code} className="break-all rounded-xl border bg-card px-3 py-2">
             {code}
           </li>
         ))}

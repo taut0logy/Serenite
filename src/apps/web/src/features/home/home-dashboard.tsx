@@ -13,6 +13,7 @@ import { useLoad } from '@/features/groups/use-load';
 import { SessionButton } from '@/features/meeting/session-button';
 import { useNotificationEvent } from '@/features/notifications/use-notification-event';
 import { Link } from '@/i18n/navigation';
+import { CheckinCard } from './checkin-card';
 import { NextStep } from './next-step';
 import { QuickLinks } from './quick-links';
 
@@ -49,11 +50,11 @@ export function HomeDashboard() {
             {groups.slice(0, 2).map((group) => (
               <li
                 key={group.id}
-                className="grid min-w-0 gap-4 rounded-2xl bg-background p-5 text-foreground"
+                className="grid min-w-0 content-start gap-4 rounded-2xl bg-card p-5 text-card-foreground"
               >
                 <Link
                   href={`/groups/${group.id}`}
-                  className="text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+                  className="font-display text-2xl [overflow-wrap:anywhere] underline-offset-4 hover:underline"
                 >
                   {group.name}
                 </Link>
@@ -74,6 +75,9 @@ export function HomeDashboard() {
         <NextStep step="matches" href="/groups" />
       ) : (
         <NextStep step="checkIn" href="/assessment" />
+      )}
+      {check.data?.hasAssessment && (
+        <CheckinCard lastAt={check.data.lastCompletedAt} due={check.data.due} />
       )}
       <QuickLinks />
     </div>

@@ -77,7 +77,7 @@ export function UserList() {
             <li key={u.id}>
               <Link
                 href={`/admin/users/${encodeURIComponent(u.id)}`}
-                className="grid gap-1 rounded-lg border p-3 hover:bg-accent focus-visible:focus-ring"
+                className="grid gap-1 rounded-xl border p-3 hover:bg-accent focus-visible:focus-ring"
               >
                 <span className="break-words font-medium">{u.name}</span>
                 <span className="break-all text-sm text-muted-foreground">{u.email}</span>

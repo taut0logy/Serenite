@@ -99,9 +99,11 @@ test('companion, contacts, settings and risk phrases: no horizontal scroll at 32
 
   const admin = await newAdmin(browser, baseURL, '/admin/risk-rules');
   await admin.page.goto('/bn/admin/risk-rules');
-  await expect(admin.page.locator('main button').first()).toBeVisible();
+  // on a phone the shell menu button comes first; open a rule set's own action
+  const edit = admin.page.locator('main [data-slot="card"] button').first();
+  await expect(edit).toBeVisible();
   expect(await overflows(admin.page), '/bn/admin/risk-rules').toBe(false);
-  await admin.page.locator('main button').first().click();
+  await edit.click();
   await expect(admin.page.locator('#draft-title')).toBeVisible();
   expect(await overflows(admin.page), '/bn/admin/risk-rules editor').toBe(false);
   await admin.page.context().close();

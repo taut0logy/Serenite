@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 # docker build -f infra/docker/web.Dockerfile .
+# Build arg NEXT_PUBLIC_GRAFANA_URL is inlined at build time (empty hides the admin Grafana link).
 # Runtime env: AUTH_URL is the internal base URL of the auth service for the server-side session check.
 FROM node:22-trixie-slim AS base
 ENV PNPM_HOME=/pnpm
@@ -11,6 +12,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,target=/pnpm/store pnpm install --offline --frozen-lockfile --filter "@serenite/web..."
+ARG NEXT_PUBLIC_GRAFANA_URL=
+ENV NEXT_PUBLIC_GRAFANA_URL=$NEXT_PUBLIC_GRAFANA_URL
 RUN pnpm --filter "@serenite/web..." build
 
 FROM node:22-trixie-slim

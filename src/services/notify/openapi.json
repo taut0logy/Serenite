@@ -1925,6 +1925,103 @@
         }
       }
     },
+    "/v1/crisis-resources": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "bn": {
+                                "type": "string",
+                                "maxLength": 120
+                              }
+                            },
+                            "required": [
+                              "en",
+                              "bn"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "emergency",
+                              "crisis",
+                              "health"
+                            ]
+                          },
+                          "hours": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "object",
+                            "properties": {
+                              "en": {
+                                "type": "string",
+                                "maxLength": 400
+                              },
+                              "bn": {
+                                "type": "string",
+                                "maxLength": 400
+                              }
+                            },
+                            "required": [
+                              "en",
+                              "bn"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "number",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "verifiedOn": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "entries",
+                    "verifiedOn"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/notifications/admin/crisis": {
       "get": {
         "security": [

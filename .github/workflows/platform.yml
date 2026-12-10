@@ -130,6 +130,7 @@ jobs:
           build-args: |
             SERVICE=${{ matrix.name }}
             INTERNAL_PORT=${{ matrix.port }}
+            NEXT_PUBLIC_GRAFANA_URL=${{ vars.NEXT_PUBLIC_GRAFANA_URL }}
           tags: ghcr.io/taut0logy/serenite-${{ matrix.name }}:ci
           outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.name }}.tar
           cache-from: type=gha,scope=${{ matrix.name }}
@@ -186,6 +187,9 @@ jobs:
           [ "$code" = 401 ] || { echo "analytics overview without a token answered $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/rt)
           case $code in 4??) ;; *) echo "rt without upgrade answered $code"; exit 1 ;; esac
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/v1/auth/admin/list-users)
+          [ "$code" = 404 ] || { echo "raw admin plugin path answered $code"; exit 1; }
+          curl -sf http://127.0.0.1:8081/v1/crisis-resources | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));process.exit(d.entries?.length>0?0:1)" || { echo "crisis resources empty or unreachable"; exit 1; }
       - name: diary is ready and its route needs a token
         if: matrix.part == 'smoke'
         run: |
@@ -309,6 +313,7 @@ jobs:
           build-args: |
             SERVICE=${{ matrix.name }}
             INTERNAL_PORT=${{ matrix.port }}
+            NEXT_PUBLIC_GRAFANA_URL=${{ vars.NEXT_PUBLIC_GRAFANA_URL }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           push: true

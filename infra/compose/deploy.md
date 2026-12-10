@@ -12,7 +12,7 @@ mkdir -p infra/.data/deploy/postgres infra/.data/deploy/nats infra/.data/deploy/
 TAG=<image tag> docker compose -f infra/compose/deploy.yml up -d --wait
 ```
 
-Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|diary|assistant|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/python.Dockerfile` for diary and assistant (`SERVICE=diary INTERNAL_PORT=4101`, `SERVICE=assistant INTERNAL_PORT=4111`), and `infra/docker/web.Dockerfile`, tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
+Images are `ghcr.io/taut0logy/serenite-<auth|notify|profile|groups|matcher|meet|scheduler|analytics|diary|assistant|realtime|web>:<TAG>` (`sha-<short>`, `latest`, `X.Y.Z`). Build them locally with `infra/docker/service.Dockerfile` (`--build-arg SERVICE=auth INTERNAL_PORT=4011`, notify 4021, profile 4031, groups 4041, matcher 4051, meet 4061, scheduler 4081, analytics 4091, realtime 4071) and `infra/docker/python.Dockerfile` for diary and assistant (`SERVICE=diary INTERNAL_PORT=4101`, `SERVICE=assistant INTERNAL_PORT=4111`), and `infra/docker/web.Dockerfile` (optional `--build-arg NEXT_PUBLIC_GRAFANA_URL=<url>` shows the Grafana link on the admin overview; it is inlined at build time, empty hides it), tagged with the same names. With Podman add `--format docker` so the image keeps its HEALTHCHECK.
 
 Order: Postgres and NATS up, `provision` creates streams and consumers, each `migrate-*` runs `prisma migrate deploy` (the service image started with `MIGRATE_ONLY=1`), then services start, then Traefik. Services wait for `service_completed_successfully` of their jobs and report ready on `/readyz`.
 
@@ -209,7 +209,9 @@ revoke all on database assistant from public;
 
 ## Analytics
 
-The analytics service builds pseudonymous research facts and daily aggregates from events. It has no public route; `GET http://analytics:4091/readyz` on the compose network is its health.
+The analytics service builds pseudonymous research facts and daily aggregates from events. Its only public routes are the admin overview, `GET /v1/analytics/admin/overview` (Traefik sends `/v1/analytics*` to port 4090; 401 without an admin token, 403 without a 2FA session); `GET http://analytics:4091/readyz` on the compose network is its health.
+
+Notify serves the public crisis numbers at `GET /v1/crisis-resources` (Traefik routes it to port 4020). The CI smoke checks that it returns entries and that the raw Better Auth `/v1/auth/admin/*` plugin paths answer 404 from the edge.
 
 On a new host Postgres creates the `analytics_reader` role from `PG_ANALYTICS_READER_PASSWORD` (`postgres/init/02-readers.sh`). On an existing volume the init scripts do not run again, so as the Postgres superuser:
 

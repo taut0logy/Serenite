@@ -87,6 +87,11 @@ export function GroupEditor({ groupId }: { groupId: string }) {
         <Button asChild variant="link" className="justify-self-start px-0">
           <Link href="/groups/manage">{t('back')}</Link>
         </Button>
+        {isAdmin && (
+          <Button asChild variant="link" className="justify-self-start px-0">
+            <Link href={`/admin/groups/${group.id}/members`}>{t('members')}</Link>
+          </Button>
+        )}
       </div>
       {isAdmin && (
         <>

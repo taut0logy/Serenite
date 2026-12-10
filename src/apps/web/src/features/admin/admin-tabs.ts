@@ -2,6 +2,8 @@ export const ADMIN_TABS = [
   { href: '/admin', label: 'overview' },
   { href: '/admin/users', label: 'users' },
   { href: '/admin/audit', label: 'audit' },
+  { href: '/admin/safety', label: 'safety' },
+  { href: '/admin/crisis', label: 'crisis' },
   { href: '/admin/risk-rules', label: 'riskRules' },
 ] as const;
 

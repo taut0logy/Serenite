@@ -557,7 +557,24 @@
       "body": "Your answer suggests you may be in distress. Please consider reaching out now. These services are free to call.",
       "call": "Call {number}",
       "acknowledge": "I have seen this, continue",
-      "always": "Need support right now?"
+      "always": "Need support right now?",
+      "fallback": {
+        "shastho-batayon": {
+          "name": "Shastho Batayon",
+          "purpose": "Government health line. General medical advice, not a crisis line.",
+          "hours": "24 hours, every day"
+        },
+        "emergency-999": {
+          "name": "National Emergency Service",
+          "purpose": "Police, fire and ambulance. Use this if someone is in immediate danger.",
+          "hours": "24 hours, every day"
+        },
+        "kaan-pete-roi": {
+          "name": "Kaan Pete Roi",
+          "purpose": "Emotional support and suicide prevention, answered by trained volunteers.",
+          "hours": "Every day, 3:00 PM to 3:00 AM"
+        }
+      }
     },
     "conflict": {
       "title": "Continued somewhere else",
@@ -963,7 +980,8 @@
       "summary": "{count} of {capacity} members",
       "back": "All groups",
       "details": "Details",
-      "archiveTitle": "Archive"
+      "archiveTitle": "Archive",
+      "members": "Manage members"
     }
   },
   "groups": {
@@ -1796,7 +1814,9 @@
       "overview": "Overview",
       "users": "People",
       "audit": "Audit trail",
-      "riskRules": "Risk phrases"
+      "riskRules": "Risk phrases",
+      "safety": "Safety",
+      "crisis": "Crisis numbers"
     },
     "overview": {
       "title": "Admin",
@@ -1804,7 +1824,9 @@
       "cards": {
         "users": "Find people, change roles, suspend or restore accounts.",
         "audit": "See who did what, and when.",
-        "riskRules": "Review and sign off the phrases the companion watches for."
+        "riskRules": "Review and sign off the phrases the companion watches for.",
+        "safety": "Check the support queue and make sure responders can be reached.",
+        "crisis": "Draft, sign and publish the crisis phone numbers everyone sees."
       }
     },
     "stepUp": {
@@ -1836,7 +1858,30 @@
       "auth_user_not_found": "We could not find this person.",
       "auth_forbidden": "You do not have access to this.",
       "auth_invalid_cursor": "The list changed. Please reload it.",
-      "idempotency_key_required": "Something went wrong on our side. Please try again."
+      "idempotency_key_required": "Something went wrong on our side. Please try again.",
+      "request_invalid": "Please check the values and try again.",
+      "group_not_found": "This group no longer exists or has been archived.",
+      "group_not_member": "This person is no longer in the group. We refreshed the list.",
+      "group_full": "The other group is full and does not have a waitlist.",
+      "group_already_member": "This person is already in that group.",
+      "group_limit_reached": "This person is already in as many groups as allowed.",
+      "group_leads_group": "This person leads a group, so they cannot be moved into another.",
+      "group_capacity_below_members": "The group already has more members than this. Choose a larger capacity.",
+      "group_version_conflict": "Someone else changed this group. Please reload it.",
+      "group_facilitator_required": "Groups for this level need a facilitator.",
+      "group_facilitator_is_member": "That person is a member of this group. A member cannot also lead it.",
+      "group_not_a_facilitator": "That person does not have the facilitator role.",
+      "eligibility_risk_escalated": "This person cannot be placed in a group right now.",
+      "eligibility_band_out_of_range": "The other group does not fit this person.",
+      "eligibility_assessment_required": "This person has not finished the assessment yet.",
+      "eligibility_unavailable": "We could not check this right now. Please try again.",
+      "support_not_found": "That support request no longer exists.",
+      "support_not_a_responder": "That person is not a responder.",
+      "support_closed": "That support request is already closed.",
+      "notify_validation": "Please check the numbers. Every entry needs both languages, and at least one must be an emergency or crisis line.",
+      "notify_not_found": "We could not find this version.",
+      "crisis_second_admin_required": "You drafted this version, so a different admin must sign it.",
+      "crisis_invalid_state": "This version has already been signed or closed. Reload the page."
     },
     "users": {
       "title": "People",
@@ -1935,6 +1980,154 @@
         "reason": "Reason: {reason}"
       },
       "rangeInvalid": "The start date must not be after the end date."
+    },
+    "done": "Done.",
+    "safety": {
+      "title": "Safety",
+      "description": "How the support queue is doing and who can be reached. No messages or health details are shown here.",
+      "loadFailed": "We could not load this page.",
+      "assign": {
+        "title": "Assign to a responder",
+        "body": "The responder you choose takes over this request.",
+        "label": "Responder",
+        "placeholder": "Choose a responder",
+        "choose": "Choose a responder first.",
+        "confirm": "Assign"
+      },
+      "queue": {
+        "title": "Support queue",
+        "unassigned": "{count, plural, =0 {No one is waiting for a responder.} one {# request is waiting for a responder.} other {# requests are waiting for a responder.}}",
+        "empty": "The queue is empty.",
+        "assigned": "With a responder",
+        "waiting": "Waiting",
+        "assign": "Assign",
+        "reassign": "Reassign",
+        "reason": {
+          "assessment": "From the assessment",
+          "companion": "From the companion"
+        },
+        "level": {
+          "concerned": "Concerned",
+          "urgent": "Urgent",
+          "emergency": "Emergency"
+        },
+        "age": {
+          "under_hour": "Opened within the last hour",
+          "hours": "Open for some hours",
+          "day_plus": "Open for more than a day"
+        }
+      },
+      "responders": {
+        "title": "Responders",
+        "fewer": "Fewer than two responders can be reached. Ask people to turn on push or email alerts, or add responders.",
+        "empty": "No responders yet.",
+        "push": "Push: {state, select, yes {on} other {off}}",
+        "email": "Email: {state, select, yes {on} other {off}}",
+        "lastActive": "Last active {when}",
+        "neverActive": "Not active yet"
+      }
+    },
+    "crisis": {
+      "title": "Crisis numbers",
+      "description": "The phone numbers shown to people who may be in distress. A second admin signs each change.",
+      "loadFailed": "We could not load the crisis numbers.",
+      "live": "Live now",
+      "builtIn": "No signed version yet, so the built-in list is shown to everyone.",
+      "open": "Drafts and waiting changes",
+      "noneOpen": "Nothing is waiting.",
+      "kinds": {
+        "emergency": "Emergency",
+        "crisis": "Crisis line",
+        "health": "Health line"
+      },
+      "form": {
+        "entry": "Number {index}",
+        "kind": "Type",
+        "nameEn": "Name (English)",
+        "nameBn": "Name (Bangla)",
+        "number": "Phone number",
+        "hours": "Opening hours (optional)",
+        "noteEn": "Note (English, optional)",
+        "noteBn": "Note (Bangla, optional)",
+        "remove": "Remove this number"
+      },
+      "issues": {
+        "nameEn": "Add the English name, up to 120 characters.",
+        "nameBn": "Add the Bangla name, up to 120 characters.",
+        "number": "Use a phone number with digits, spaces, brackets or dashes.",
+        "hours": "Please shorten the hours.",
+        "noteEn": "A note needs the English text too, up to 400 characters.",
+        "noteBn": "A note needs the Bangla text too, up to 400 characters."
+      },
+      "listIssues": {
+        "empty": "Add at least one number.",
+        "tooMany": "There are too many numbers. Remove some.",
+        "needsCrisisLine": "Include at least one emergency or crisis line."
+      },
+      "draft": {
+        "start": "Start a new draft",
+        "title": "New draft",
+        "hint": "It starts from the numbers people see now. Nothing changes until it is signed.",
+        "add": "Add a number",
+        "save": "Save draft",
+        "discard": "Discard"
+      },
+      "version": {
+        "status": {
+          "draft": "Draft",
+          "pending": "Waiting to go live",
+          "active": "Live",
+          "retired": "Replaced",
+          "cancelled": "Cancelled"
+        },
+        "draftedBy": "Drafted by {id}",
+        "liveAt": "Goes live {relative} ({when}) unless someone cancels it.",
+        "verifiedOn": "Numbers checked on {date}",
+        "verifiedOnRequired": "Choose the date you checked the numbers.",
+        "sign": {
+          "label": "Sign",
+          "title": "Sign this version",
+          "body": "A different admin from the drafter makes it live straight away. If you are the only admin, it goes live after a day, and you can cancel before then.",
+          "verifiedOn": "Date you checked the numbers"
+        },
+        "cancel": {
+          "label": "Cancel",
+          "title": "Cancel this version",
+          "body": "It will not go live. The numbers people see stay as they are."
+        }
+      }
+    },
+    "members": {
+      "metaTitle": "Group members",
+      "loadFailed": "We could not load this group.",
+      "summary": "{count} of {capacity} members",
+      "back": "Back to the group",
+      "title": "Members",
+      "empty": "No one is in this group.",
+      "joined": "Joined {when}",
+      "move": {
+        "label": "Move",
+        "title": "Move {name}",
+        "body": "They leave this group and join the one you choose. A full group takes them only if its waitlist is on.",
+        "field": "Move to",
+        "placeholder": "Choose a group",
+        "choose": "Choose a group first.",
+        "loadFailed": "We could not load the groups.",
+        "confirm": "Move"
+      },
+      "remove": {
+        "label": "Remove",
+        "title": "Remove {name}",
+        "body": "They leave this group and are told so.",
+        "confirm": "Remove"
+      },
+      "capacity": {
+        "title": "Capacity",
+        "label": "Most members",
+        "invalid": "Choose a whole number from {min} to {max}.",
+        "waitlist": "Let admins move people in even when the group is full",
+        "save": "Save capacity"
+      }
     }
   }
 }

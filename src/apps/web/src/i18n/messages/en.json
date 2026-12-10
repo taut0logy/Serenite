@@ -359,7 +359,11 @@
       "copyFailed": "Could not copy. Select the codes and copy them by hand.",
       "done": "I have saved them",
       "enabledToast": "Two-factor authentication is on",
-      "disabledToast": "Two-factor authentication is off"
+      "disabledToast": "Two-factor authentication is off",
+      "regenerate": "Get new backup codes",
+      "regeneratePrompt": "Enter your password to get new backup codes. The old ones stop working.",
+      "regenerateConfirm": "Get new backup codes? The old ones stop working.",
+      "regeneratedToast": "New backup codes ready"
     },
     "sessions": {
       "title": "Active sessions",
@@ -1022,6 +1026,13 @@
       "details": "Details",
       "archiveTitle": "Archive",
       "members": "Manage members"
+    },
+    "roster": {
+      "title": "Members",
+      "description": "People in this group. You can see their check-in results as words.",
+      "empty": "No one has joined this group yet.",
+      "loadFailed": "We could not load the members.",
+      "view": "View check-ins"
     }
   },
   "groups": {

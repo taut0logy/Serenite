@@ -36,9 +36,9 @@ export function MemberAssessments({ groupId, userId }: { groupId: string; userId
       {data && data.length === 0 && <p>{t('empty')}</p>}
       {data && data.length > 0 && (
         <ul className="grid gap-2">
-          {data.map((entry) => (
+          {data.map((entry, index) => (
             <li
-              key={entry.completedAt}
+              key={`${entry.completedAt}-${index}`}
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
             >
               <time dateTime={entry.completedAt}>

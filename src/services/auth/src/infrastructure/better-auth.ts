@@ -158,8 +158,13 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
             await lapsed.after(user, ctx);
             if (ctx?.path === '/update-user') await userUpdated(events, user);
             const change = ctx?.path === '/verify-email' ? changeTarget(ctx.query?.token) : null;
-            if (change && change.updateTo === user.email) {
+            if (ctx && change && change.updateTo === user.email) {
               await userUpdated(events, user, user.email);
+              const { internalAdapter, authCookies, secret } = ctx.context;
+              const keep = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
+              for (const s of await internalAdapter.listSessions(user.id)) {
+                if (s.token !== keep) await internalAdapter.deleteSession(s.token);
+              }
               await emailRequested(events, user.id, {
                 template: 'email-changed-notice',
                 to: change.email,

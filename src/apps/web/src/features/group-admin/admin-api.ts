@@ -23,6 +23,14 @@ export async function attempt<T>(run: () => Promise<T>): Promise<{ data: T } | {
   }
 }
 
+export async function loadRoster(id: string) {
+  const { data, error, response } = await groups.GET('/v1/groups/{id}/roster', {
+    params: { path: { id } },
+  });
+  if (!data) throw apiProblem(error, response);
+  return data;
+}
+
 export async function loadAllGroups() {
   const items = [];
   let cursor: string | undefined;

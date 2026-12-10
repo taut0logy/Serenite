@@ -13,6 +13,7 @@ import { FacilitatorPicker } from './facilitator-picker';
 import { GroupForm } from './group-form';
 import { NotAvailable } from './not-available';
 import { OccurrenceList } from './occurrence-list';
+import { RosterSection } from './roster-section';
 import { ScheduleForm } from './schedule-form';
 import { problemCode, useGroupProblem } from './use-group-problem';
 import { useStaffRoles } from './use-staff-roles';
@@ -106,6 +107,7 @@ export function GroupEditor({ groupId }: { groupId: string }) {
           <FacilitatorPicker group={group} onChanged={() => void load()} />
         </>
       )}
+      <RosterSection groupId={group.id} />
       <div ref={schedule} tabIndex={-1} className="scroll-mt-20 outline-none">
         <ScheduleForm
           key={group.id}

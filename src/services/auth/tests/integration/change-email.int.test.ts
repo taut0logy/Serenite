@@ -44,6 +44,22 @@ test('the new address is verified first, then the old one gets a notice', async 
   });
 });
 
+test('verifying keeps the verifying session and signs out the others', async () => {
+  const s = await h.verifiedSession('multi@example.com');
+  const other = h.cookieOf(await h.signIn('multi@example.com'));
+  const doomed = (await h.db.session.findMany({ where: { userId: s.userId } })).map((x) => x.id);
+  await change(s.cookie, 'multi2@example.com');
+  const token = (await h.lastUrl('multi2@example.com', 'change-email-verify')).searchParams.get(
+    'token',
+  );
+  await h.call(`/verify-email?token=${token}`, { cookie: s.cookie });
+  expect(await h.db.session.count({ where: { userId: s.userId } })).toBe(1);
+  expect(await (await h.call('/get-session', { cookie: s.cookie })).json()).not.toBeNull();
+  expect(await (await h.call('/get-session', { cookie: other })).json()).toBeNull();
+  const revoked = (await h.events('auth.session.revoked.v1')).map((e) => e.subject);
+  expect(doomed.filter((id) => revoked.includes(id))).toHaveLength(1);
+});
+
 test('an address already in use looks the same and sends nothing', async () => {
   await h.verifiedSession('taken@example.com');
   const s = await h.verifiedSession('mine@example.com');

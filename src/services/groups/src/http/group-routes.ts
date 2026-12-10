@@ -1,6 +1,7 @@
 import { AppError, problemResponses, requireUser, type ZodApp } from '@serenite/service-kit';
 import { z } from 'zod';
 import { getGroup } from '../application/get-group.js';
+import { groupRoster } from '../application/group-roster.js';
 import { listGroups } from '../application/list-groups.js';
 import type { GroupDeps, PageCursor } from '../application/ports.js';
 import { asProblem } from './problems.js';
@@ -51,6 +52,20 @@ export function registerGroupRoutes(app: ZodApp, deps: GroupDeps): void {
         },
       },
       (req) => getGroup(deps, req.params.id, req.user!.userId).catch(asProblem),
+    );
+    r.get(
+      '/v1/groups/:id/roster',
+      {
+        schema: {
+          security: [{ bearer: [] }],
+          params: idParams,
+          response: {
+            200: z.array(z.object({ userId: z.string(), name: z.string() })),
+            ...problemResponses(400, 401, 404),
+          },
+        },
+      },
+      (req) => groupRoster(deps, req.user!, req.params.id).catch(asProblem),
     );
     done();
   });

@@ -3,6 +3,7 @@ import { routing } from '../../i18n/routing';
 import { safeRedirect } from '../../lib/safe-redirect';
 
 const PROTECTED = [
+  '/home',
   '/account',
   '/assessment',
   '/support',

@@ -41,7 +41,7 @@ for (const locale of ['', '/bn']) {
       expect(await overflows(page), `${locale}${path}`).toBe(false);
     }
     await signIn(page, email);
-    await expect(page).toHaveURL(/account\/profile$/);
+    await expect(page).toHaveURL(/\/home$/);
     for (const path of SIGNED_IN_PATHS) {
       await page.goto(locale + path);
       await expect(page.locator('main')).toBeVisible();

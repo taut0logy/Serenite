@@ -1,28 +1,27 @@
-import { useTranslations } from 'next-intl';
+import { ThemeSwitcher } from '@/components/theme/theme-switcher';
 import { AccountMenu } from '@/features/auth/account-menu';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { BrandLink } from './brand-link';
+import { HelpLink } from './help-link';
 import { LocaleSwitcher } from './locale-switcher';
 import { MobileNav } from './mobile-nav';
-import { NavLinks } from './nav-links';
-import { PageContainer } from './page-container';
 
 export function SiteHeader() {
-  const t = useTranslations('shell.nav');
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
-      <PageContainer className="flex min-h-header items-center gap-2">
+      <div className="flex min-h-header items-center gap-1 px-4 sm:px-6">
         <MobileNav />
         <BrandLink />
-        <nav aria-label={t('label')} className="ml-4 hidden lg:block">
-          <NavLinks />
-        </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <LocaleSwitcher />
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          <HelpLink className="hidden md:inline-flex" />
+          <div className="hidden items-center gap-1 sm:flex">
+            <LocaleSwitcher />
+            <ThemeSwitcher />
+          </div>
           <NotificationBell />
           <AccountMenu />
         </div>
-      </PageContainer>
+      </div>
     </header>
   );
 }

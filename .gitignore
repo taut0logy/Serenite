@@ -41,3 +41,4 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .voice-check/
+.taste-skill/

@@ -7,6 +7,11 @@ const SAME_AS_ENGLISH = new Set([
   'shell.brand',
   'locale.names.en',
   'locale.names.bn',
+  'landing.closing.product',
+  'landing.closing.english',
+  'landing.closing.bangla',
+  'landing.hero.companion.q',
+  'landing.hero.companion.a',
 ]);
 
 function leaves(node: unknown, path = ''): [string, string][] {

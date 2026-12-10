@@ -1,0 +1,65 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f195751909.jpg",
+   "files": [
+    "photo-f195751909-500.jpg",
+    "photo-f195751909-960.jpg",
+    "photo-f195751909-1280.jpg",
+    "photo-f195751909.jpg"
+   ],
+   "id": "f195751909",
+   "alt": "Participants at Wikipedia Workshop at the Begum Rokeya University - DSC02277",
+   "by": "ROCKY",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Participants_at_Wikipedia_Workshop_at_the_Begum_Rokeya_University_-_DSC02277.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f158622593.jpg",
+   "files": [
+    "photo-f158622593-500.jpg",
+    "photo-f158622593-960.jpg",
+    "photo-f158622593.jpg"
+   ],
+   "id": "f158622593",
+   "alt": "Bangla Wikipedia Celebrations Meetup (Dhaka) 2025",
+   "by": "Sufe",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Bangla_Wikipedia_Celebrations_Meetup_(Dhaka)_2025.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f64807339.jpg",
+   "files": [
+    "photo-f64807339-500.jpg",
+    "photo-f64807339-960.jpg",
+    "photo-f64807339.jpg"
+   ],
+   "id": "f64807339",
+   "alt": "Attendees at the Wikipedia Workshop with Christel Steigenberger, EDU (07)",
+   "by": "Moheen Reeyad",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Attendees_at_the_Wikipedia_Workshop_with_Christel_Steigenberger,_EDU_(07).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f164546539-960.jpg",
+   "files": [
+    "photo-f164546539-500.jpg",
+    "photo-f164546539-960.jpg"
+   ],
+   "id": "f164546539",
+   "alt": "Curzon Hall 2025",
+   "by": "Alhim Hossain",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Curzon_Hall_2025.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

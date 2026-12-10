@@ -100,7 +100,7 @@ test('A4 sign-in with 2FA returns to next through the two-factor step', async ({
   await page.getByRole('button', { name: 'Use a backup code instead' }).click();
   await page.locator('input[name=code]').fill(codes[0] ?? '');
   await page.getByRole('button', { name: 'Verify' }).click();
-  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test('A5 A7 sign-up, verify, sign-in; duplicate sign-up shows the same confirmation', async ({

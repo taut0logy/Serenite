@@ -18,3 +18,14 @@ export const requireSession = cache(async () => {
     return redirect({ href: { pathname: '/sign-in', query: { next } }, locale: await getLocale() });
   }
 });
+
+export const hasSession = cache(async () => {
+  const cookie = (await cookies()).toString();
+  if (!cookie.includes('session_token')) return false;
+  const res = await fetch(`${AUTH_URL}/v1/auth/get-session`, {
+    headers: { cookie },
+    cache: 'no-store',
+  });
+  if (!res.ok) return false;
+  return Boolean(((await res.json()) as { session?: unknown } | null)?.session);
+});

@@ -17,14 +17,25 @@
       "admin": "Admin",
       "groups": "Groups",
       "diary": "Diary",
-      "companion": "Companion"
+      "companion": "Companion",
+      "staff": "Staff",
+      "account": "Settings"
     },
     "menu": {
       "open": "Open menu",
       "title": "Menu",
       "close": "Close menu"
     },
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "help": "Get help now",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "theme": {
+      "label": "Theme: {current}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Match device"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -2302,5 +2313,247 @@
         "body": "It is removed from the list and will not be processed."
       }
     }
+  },
+  "dashboard": {
+    "title": "Home",
+    "greeting": "Welcome back, {name}",
+    "greetingPlain": "Welcome back",
+    "intro": "Your groups, your check-in and your private places to write or talk.",
+    "next": {
+      "label": "Next step",
+      "checkIn": {
+        "title": "Start with a short check-in",
+        "body": "Answer a few questions in Bangla or English. Serenite uses your answers to suggest small peer groups that fit you.",
+        "action": "Start the check-in"
+      },
+      "matches": {
+        "title": "Your group matches are ready",
+        "body": "These groups were suggested from your check-in. Each one meets on video with a facilitator.",
+        "action": "See your matches"
+      },
+      "session": {
+        "title": "Your groups",
+        "body": "A session's join button appears here ten minutes before it starts.",
+        "action": "Open your groups",
+        "all": "See all your groups"
+      }
+    },
+    "links": {
+      "title": "Other ways to get support",
+      "diary": {
+        "title": "Diary",
+        "body": "Write about your day and track your mood. Entries are encrypted in your browser."
+      },
+      "companion": {
+        "title": "Companion",
+        "body": "Talk or type with your companion in Bangla or English, whenever you need to."
+      },
+      "support": {
+        "title": "Support",
+        "body": "Message a responder from the Serenite team when you want a person."
+      }
+    }
+  },
+  "help": {
+    "title": "Get help now",
+    "intro": "If you are in danger or thinking about harming yourself, contact one of these services now.",
+    "emergency": "If a life is at risk, call the national emergency number straight away."
+  },
+  "landing": {
+    "meta": {
+      "title": "Serenite: peer support groups for students in Bangladesh",
+      "description": "A short check-in in Bangla or English places you in a small peer group that meets on video with a facilitator, with a private diary and companion beside it."
+    },
+    "nav": {
+      "label": "Main",
+      "matching": "Matching",
+      "sessions": "Sessions",
+      "private": "Privacy",
+      "safety": "Safety",
+      "faq": "Questions",
+      "signIn": "Sign in",
+      "help": "Get help now",
+      "cta": "Start your check-in",
+      "menu": "Menu",
+      "skip": "Skip to content",
+      "language": "বাংলা",
+      "languageLabel": "Read this page in Bangla",
+      "toDark": "Switch to the dark theme",
+      "toLight": "Switch to the light theme"
+    },
+    "hero": {
+      "title": "Peer support groups for students",
+      "lead": "Answer a short check-in in Bangla or English. Serenite places you in a small group that meets on video with a facilitator.",
+      "collage": "The Serenite check-in, a group match, a video session, the diary and the companion, beside students in Bangladesh",
+      "question": {
+        "label": "Check-in",
+        "text": "In the past two weeks, how often have you had trouble sleeping?",
+        "a": "Not at all",
+        "b": "Several days",
+        "c": "More than half the days",
+        "d": "Nearly every day"
+      },
+      "match": {
+        "label": "Suggested for you",
+        "name": "Exam stress circle",
+        "when": "Thursdays, 8 pm · on video",
+        "why": "Fits your check-in",
+        "t1": "Sleep",
+        "t2": "Study pressure"
+      },
+      "room": {
+        "label": "Waiting room",
+        "host": "The facilitator will let you in",
+        "you": "You",
+        "join": "Join session",
+        "opens": "Opens 10 minutes before the start"
+      },
+      "diary": {
+        "label": "Diary · today",
+        "mood": "How was today?",
+        "low": "Low",
+        "good": "Good",
+        "entry": "Slept badly before the viva. Talked to my roommate after class and felt lighter."
+      },
+      "companion": {
+        "label": "Companion",
+        "q": "আজ কেমন কাটল? চাইলে বাংলায় বলুন।",
+        "a": "ভালো না, পরীক্ষার চাপে আছি।"
+      }
+    },
+    "matching": {
+      "title": "Groups matched to your check-in",
+      "body": "Your answers are scored with published screening tools, then compared with the focus of each group. You see the groups that fit, why they fit and when they meet.",
+      "link": "Read how your answers stay private",
+      "window": "The Serenite groups page: a list of suggested groups beside the open group, Exam stress circle, with its schedule, why it fits and a button to join",
+      "app": "Groups",
+      "list": "Suggested for you",
+      "fits": "Fits you",
+      "open": "Open",
+      "full": "Full",
+      "with": "With a facilitator",
+      "places": "6 of 8 places taken",
+      "whyTitle": "Why it fits",
+      "about": "For students before exams who want to talk about pressure, sleep and worry with people in the same place.",
+      "join": "Join this group",
+      "later": "Not now",
+      "when": "Thursdays, 8 to 9 pm",
+      "where": "On video, in your browser",
+      "groups": {
+        "g1": "Exam stress circle",
+        "g2": "Sleep and routine",
+        "g3": "First year away from home",
+        "g4": "Speaking up in class",
+        "g5": "Women in engineering",
+        "g6": "Job search pressure",
+        "g7": "Family expectations",
+        "g8": "Night owls",
+        "g9": "Thesis writers",
+        "g10": "After a loss"
+      },
+      "times": {
+        "g1": "Thu, 8 pm",
+        "g2": "Sun, 9:30 pm",
+        "g3": "Tue, 7 pm",
+        "g4": "Mon, 9 pm",
+        "g5": "Sat, 6 pm",
+        "g6": "Fri, 8 pm",
+        "g7": "Sun, 7:30 pm",
+        "g8": "Thu, 11 pm",
+        "g9": "Wed, 6:30 pm",
+        "g10": "Wed, 8:30 pm"
+      },
+      "t3": "Worry"
+    },
+    "sessions": {
+      "title": "Group sessions on video, in your browser",
+      "body": "Groups meet on Serenite's own video service, so there is nothing to install and no outside company carries the call.",
+      "f1": "A waiting room until the facilitator lets you in",
+      "f2": "A join link that works once, for you only",
+      "f3": "A facilitator who can mute or remove someone",
+      "link": "See the safety rules",
+      "photo": "Young people sitting in a circle in a bright room, talking"
+    },
+    "private": {
+      "title": "Private places to write and talk.",
+      "muted": "For the days between group sessions.",
+      "diary": {
+        "title": "Privacy first: a diary only you can read",
+        "body": "Entries are encrypted in your browser with your own key before they are saved, so the server holds text it cannot read.",
+        "app": "Diary",
+        "locked": "Encrypted on this device",
+        "entry": "Long day. The group helped more than I expected."
+      },
+      "companion": {
+        "title": "Support in Bangla or English",
+        "body": "The companion answers by text or voice. Crisis checks run before any reply is written.",
+        "app": "Companion"
+      },
+      "mood": {
+        "title": "A look back at your weeks before each group",
+        "body": "Pick a mood each day and see the map of the month, beside the themes you wrote about.",
+        "app": "Mood map",
+        "themes": "Sleep · Exams · Family"
+      },
+      "support": {
+        "title": "Support from a person when you ask",
+        "body": "Message a responder from the Serenite team when you want a person. Your groups pause while they help.",
+        "app": "Support",
+        "me": "Can I talk to someone tonight?",
+        "them": "I am here. Tell me what is going on, take your time.",
+        "status": "A responder is with you"
+      }
+    },
+    "promise": {
+      "label": "What Serenite is not",
+      "before": "Serenite is not an emergency service and it does not diagnose anyone. Words about severity come only from published screening tools, and when an answer suggests risk you see",
+      "strong": "people to call",
+      "after": "before anything else."
+    },
+    "safety": {
+      "title": "Crisis help, shown when it matters",
+      "body": "A safety question in the check-in, a phrase to the companion or an open support request each bring up crisis services in Bangladesh, with a button to call.",
+      "f1": "Checked before any AI model is asked",
+      "f2": "Numbers kept up to date by the Serenite team",
+      "f3": "Groups pause while a responder helps",
+      "link": "Get help now",
+      "panel": "The Serenite crisis panel listing three services in Bangladesh, each with a call button",
+      "heading": "You are not alone",
+      "note": "These services are free to call."
+    },
+    "faq": {
+      "title": "Questions",
+      "body": "Something else on your mind? Ask a responder once you have an account.",
+      "link": "Message a responder",
+      "q1": "Who are the groups for?",
+      "a1": "Students and people in their twenties and thirties in Bangladesh who want to talk with others going through something similar.",
+      "q3": "How is my privacy protected?",
+      "a3": "Your diary and companion notes are encrypted in your browser with your own key. Nobody at Serenite can read them.",
+      "q4": "Who runs the groups?",
+      "a4": "Each group has a facilitator from the Serenite team. They open the session, let people in from the waiting room and look after the conversation.",
+      "q5": "What if I need help right now?",
+      "a5": "Call one of the crisis services on the help page. Serenite is not an emergency service.",
+      "q6": "Can I leave a group?",
+      "a6": "Yes. Leave from the group's page at any time and pick another one from your matches."
+    },
+    "closing": {
+      "title": "Find your group in one short check-in",
+      "note": "In Bangla or English, on a phone or a laptop.",
+      "lede": "Peer support groups for students in Bangladesh.",
+      "product": "Serenite",
+      "account": "Account",
+      "help": "Help",
+      "language": "Language",
+      "signUp": "Create account",
+      "english": "English",
+      "bangla": "বাংলা",
+      "year": "© 2026 Serenite",
+      "credits": "Photographs via Wikimedia Commons"
+    }
+  },
+  "credits": {
+    "title": "Photo credits",
+    "intro": "The photographs on the Serenite home page come from Wikimedia Commons and are used under their Creative Commons licences.",
+    "photo": "Photograph by {by}"
   }
 }

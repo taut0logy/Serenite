@@ -157,7 +157,10 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           after: async (user, ctx) => {
             await lapsed.after(user, ctx);
             if (ctx?.path === '/update-user') await userUpdated(events, user);
-            const change = ctx?.path === '/verify-email' ? changeTarget(ctx.query?.token) : null;
+            const change =
+              ctx?.path === '/verify-email'
+                ? changeTarget((ctx.query as { token?: unknown } | undefined)?.token)
+                : null;
             if (ctx && change && change.updateTo === user.email) {
               await userUpdated(events, user, user.email);
               const { internalAdapter, authCookies, secret } = ctx.context;

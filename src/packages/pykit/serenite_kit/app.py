@@ -25,6 +25,7 @@ def install_access_log(app: FastAPI) -> None:
         started = time.perf_counter()
         given = request.headers.get('x-request-id', '')
         request_id = given if _REQUEST_ID.fullmatch(given) else str(uuid.uuid4())
+        request.state.request_id = request_id
         status = 500
         try:
             response = await call_next(request)

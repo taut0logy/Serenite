@@ -22,7 +22,7 @@ from assistant.infrastructure.pg_rules import PgRules
 from assistant.infrastructure.pg_store import PgStore
 from assistant.infrastructure.pg_usage import PgUsage
 from assistant.migrate import run as run_migrations
-from serenite_kit.app import require_user
+from serenite_kit.app import install_access_log, require_user
 from serenite_kit.db import create_pool
 from serenite_kit.jwt_verify import UserTokenVerifier
 from serenite_kit.problems import install_problems
@@ -44,14 +44,16 @@ class Keys:
         return KEY.public_key()
 
 
-def token(user: str, role: str = 'user') -> dict[str, str]:
+def token(
+    user: str, role: str = 'user', amr: tuple[str, ...] = ('pwd',), age: int = 0
+) -> dict[str, str]:
     now = int(time.time())
     claims = {
         'sub': user,
         'sid': f's-{user}',
         'roles': [role],
-        'auth_time': now,
-        'amr': ['pwd'],
+        'auth_time': now - age,
+        'amr': list(amr),
         'iss': 'auth',
         'aud': 'serenite-api',
         'iat': now,
@@ -103,6 +105,7 @@ async def client(
         usage=PgUsage(pool),
     )
     install_problems(app)
+    install_access_log(app)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url='http://assistant'
     ) as c:

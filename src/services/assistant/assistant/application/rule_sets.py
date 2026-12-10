@@ -24,8 +24,8 @@ class RuleSetRow:
 class RuleStore(Protocol):
     async def active_rules(self) -> list[Rule]: ...
     async def list_sets(self) -> list[RuleSetRow]: ...
-    async def create_draft(self, entries: Sequence[Rule], user_id: str) -> int: ...
-    async def sign_off(self, version: int, user_id: str) -> str | None: ...
+    async def create_draft(self, entries: Sequence[Rule], user_id: str, request_id: str) -> int: ...
+    async def sign_off(self, version: int, user_id: str, request_id: str) -> str | None: ...
 
 
 class RuleProvider(Protocol):
@@ -53,8 +53,10 @@ class RuleCache:
         self._loaded = float('-inf')
 
 
-async def sign_off(store: RuleStore, cache: RuleCache, version: int, user_id: str) -> None:
-    outcome = await store.sign_off(version, user_id)
+async def sign_off(
+    store: RuleStore, cache: RuleCache, version: int, user_id: str, request_id: str
+) -> None:
+    outcome = await store.sign_off(version, user_id, request_id)
     if outcome == 'missing':
         raise not_found()
     if outcome == 'not_draft':

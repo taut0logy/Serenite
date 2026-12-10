@@ -5,9 +5,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from assistant.application.ports import AssistantError
 from assistant.application.rule_sets import RuleCache, RuleSetRow, RuleStore, sign_off
 from assistant.domain.levels import Rule
+from serenite_kit.app import require_admin, require_fresh
 from serenite_kit.jwt_verify import UserPrincipal
 
 Pattern = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -63,12 +63,9 @@ def _out(row: RuleSetRow) -> RuleSetOut:
 def admin_router(
     store: RuleStore, cache: RuleCache, user_dep: Callable[[Request], Awaitable[UserPrincipal]]
 ) -> APIRouter:
-    async def admin(user: Annotated[UserPrincipal, Depends(user_dep)]) -> UserPrincipal:
-        if 'admin' not in user.roles:
-            raise AssistantError('assistant.forbidden', 403)
-        return user
-
-    Admin = Annotated[UserPrincipal, Depends(admin)]  # noqa: N806
+    admin_dep = require_admin(user_dep)
+    Admin = Annotated[UserPrincipal, Depends(admin_dep)]  # noqa: N806
+    Fresh = Annotated[UserPrincipal, Depends(require_fresh(admin_dep))]  # noqa: N806
     router = APIRouter(prefix='/v1/assistant/admin/rule-sets')
 
     @router.get('')
@@ -76,13 +73,16 @@ def admin_router(
         return RuleSets(ruleSets=[_out(r) for r in await store.list_sets()])
 
     @router.post('', status_code=201)
-    async def create_rule_set(body: DraftBody, user: Admin) -> Version:
+    async def create_rule_set(body: DraftBody, user: Admin, request: Request) -> Version:
         entries = [Rule(e.id, e.level, e.lang, e.pattern, False) for e in body.entries]
-        return Version(version=await store.create_draft(entries, user.user_id))
+        version = await store.create_draft(entries, user.user_id, request.state.request_id)
+        return Version(version=version)
 
     @router.post('/{version}/sign-off', status_code=204)
-    async def sign_off_rule_set(version: Annotated[int, Path(ge=1)], user: Admin) -> Response:
-        await sign_off(store, cache, version, user.user_id)
+    async def sign_off_rule_set(
+        version: Annotated[int, Path(ge=1)], user: Fresh, request: Request
+    ) -> Response:
+        await sign_off(store, cache, version, user.user_id, request.state.request_id)
         return Response(status_code=204)
 
     return router

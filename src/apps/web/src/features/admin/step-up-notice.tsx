@@ -32,7 +32,7 @@ export function StepUpNotice() {
         <p className="font-medium">{t('twoFactor.title')}</p>
         <p>{t('twoFactor.body')}</p>
         <Button asChild className="justify-self-start">
-          <Link href="/account">{t('twoFactor.action')}</Link>
+          <Link href="/account/security">{t('twoFactor.action')}</Link>
         </Button>
       </AlertDescription>
     </Alert>

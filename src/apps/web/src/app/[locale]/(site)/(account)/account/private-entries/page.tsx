@@ -1,12 +1,10 @@
-import { getTranslations } from 'next-intl/server';
-import { requireSession } from '@/features/account/require-session';
-import { PrivateEntries } from '@/features/vault/private-entries';
+import { ACCOUNT_REDIRECTS } from '@/features/account/account-paths';
+import { legacyRedirect } from '@/features/account/legacy-redirect';
 
-export async function generateMetadata() {
-  return { title: (await getTranslations('vault'))('title') };
-}
-
-export default async function Page() {
-  await requireSession();
-  return <PrivateEntries />;
+export default function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return legacyRedirect(ACCOUNT_REDIRECTS.privateEntries, searchParams);
 }

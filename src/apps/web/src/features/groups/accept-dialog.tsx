@@ -62,6 +62,7 @@ export function AcceptDialog({
           {t('alsoLeave', { name: currentName })}
         </label>
       </div>
+      <p className="text-sm">{t('facilitatorSees')}</p>
       {join.lost && (
         <p role="alert" className="text-sm text-destructive">
           {t('lost')}

@@ -25,7 +25,12 @@ export const UserCreated = userEvent(
 
 export const UserUpdated = userEvent(
   'updated',
-  z.object({ userId: z.string().min(1), name: z.string(), image: z.string().nullable() }),
+  z.object({
+    userId: z.string().min(1),
+    name: z.string(),
+    image: z.string().nullable(),
+    email: z.email().optional(),
+  }),
 );
 
 export const UserRolesChanged = userEvent(
@@ -63,6 +68,18 @@ export const EmailRequested = defineEvent({
       name: z.string(),
       signInUrl: z.url(),
       resetUrl: z.url(),
+    }),
+    z.object({
+      template: z.literal('change-email-verify'),
+      to: z.email(),
+      name: z.string(),
+      url: z.url(),
+    }),
+    z.object({
+      template: z.literal('email-changed-notice'),
+      to: z.email(),
+      name: z.string(),
+      newEmail: z.email(),
     }),
     z.object({ template: z.literal('two-factor-reset'), to: z.email(), name: z.string() }),
     z.object({ template: z.literal('account-suspended'), to: z.email(), name: z.string() }),

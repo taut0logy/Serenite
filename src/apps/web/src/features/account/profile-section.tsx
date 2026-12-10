@@ -17,7 +17,7 @@ import { latestBirth, profileSchema, type ProfileValues } from './schemas';
 export function ProfileSection({
   user,
 }: {
-  user: { name: string; email: string; dateOfBirth?: Date | string | null };
+  user: { name: string; dateOfBirth?: Date | string | null };
 }) {
   const t = useTranslations('account.profile');
   const common = useTranslations('auth.common');
@@ -45,10 +45,6 @@ export function ProfileSection({
 
   return (
     <AccountSection title={t('title')} description={t('description')}>
-      <p className="text-sm">
-        <span className="text-muted-foreground">{t('email')}: </span>
-        <span className="break-all">{user.email}</span>
-      </p>
       <Form {...form}>
         <form
           method="post"

@@ -90,6 +90,8 @@ test('EmailRequested accepts each template and rejects mismatched fields', () =>
     { template: 'verify-email', ...base, url },
     { template: 'reset-password', ...base, url },
     { template: 'account-exists', ...base, signInUrl: url, resetUrl: url },
+    { template: 'change-email-verify', ...base, url },
+    { template: 'email-changed-notice', ...base, newEmail: 'n@b.co' },
     { template: 'two-factor-reset', ...base },
     { template: 'account-suspended', ...base },
   ])

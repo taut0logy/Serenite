@@ -57,8 +57,6 @@
     "settings": {
       "title": "Notification settings",
       "description": "Choose what Serenite tells you about, and how.",
-      "hubDescription": "Choose which reminders and updates you get, by email or on this device.",
-      "open": "Notification settings",
       "loadFailed": "We could not load your notification settings.",
       "categoriesTitle": "What to send",
       "categoriesDescription": "Pick email, push on this device, or both for each kind of update.",
@@ -165,7 +163,8 @@
       "dob_young": "You must be at least 13 years old.",
       "passphrase_mismatch": "The passphrases do not match.",
       "confirm_required": "Tick the box to continue.",
-      "recovery_required": "Enter all 12 words."
+      "recovery_required": "Enter all 12 words.",
+      "email_same": "That is already your email address."
     },
     "strength": {
       "tooShort": "Too short",
@@ -330,7 +329,6 @@
     "profile": {
       "title": "Profile",
       "description": "Your name and date of birth.",
-      "email": "Email",
       "name": "Name",
       "dateOfBirth": "Date of birth",
       "dobHint": "Optional. You must be at least 13.",
@@ -378,11 +376,6 @@
       "loadFailed": "Could not load your sessions.",
       "loading": "Loading sessions"
     },
-    "privateEntries": {
-      "title": "Private entries",
-      "description": "Choose how the key to your private entries is kept.",
-      "open": "Manage private entries"
-    },
     "delete": {
       "title": "Delete account",
       "description": "This removes your account. It cannot be undone.",
@@ -412,6 +405,60 @@
       "expired": "Your session ended. Your words are still here. Sign in again in a new tab, then come back and try again.",
       "signIn": "Sign in again",
       "notesLeft": "Notes from your diary may remain in the companion notebook. You can remove them there."
+    },
+    "nav": {
+      "label": "Account sections",
+      "profile": "Profile",
+      "security": "Security",
+      "preferences": "Preferences"
+    },
+    "emailChange": {
+      "title": "Email address",
+      "description": "We confirm a new address by email before switching to it. Your current address stays in use until then.",
+      "current": "Current email",
+      "newEmail": "New email",
+      "submit": "Send confirmation link",
+      "sent": "If that address can be used, we sent a confirmation link to it. Your current email stays the same until you open the link.",
+      "done": "Your email address was changed."
+    },
+    "methods": {
+      "title": "Sign-in methods",
+      "description": "How you sign in to Serenite.",
+      "credential": "Email and password",
+      "google": "Google",
+      "github": "GitHub",
+      "other": "Another sign-in method",
+      "loadFailed": "Could not load your sign-in methods.",
+      "linking": "Sign-in methods cannot be linked or changed here."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Change the password you use to sign in. Other devices are signed out.",
+      "current": "Current password",
+      "new": "New password",
+      "submit": "Change password",
+      "saved": "Password changed",
+      "none": "You sign in without a password. You can set one by email.",
+      "set": "Set a password by email"
+    },
+    "security": {
+      "encryption": {
+        "title": "Encryption key",
+        "description": "Choose how the key to your private entries is kept."
+      },
+      "privacy": {
+        "title": "Privacy and data",
+        "description": "Delete your diary or your whole account."
+      }
+    },
+    "language": {
+      "title": "Language",
+      "description": "Choose the language of Serenite."
+    },
+    "companion": {
+      "title": "Companion",
+      "description": "Your companion's name and voice.",
+      "open": "Companion settings"
     }
   },
   "vault": {
@@ -629,13 +676,6 @@
       "worsened": "A bit harder",
       "loadFailed": "We could not load the comparison.",
       "retry": "Try again"
-    },
-    "history": {
-      "title": "Past check-ins",
-      "more": "Show earlier check-ins",
-      "loading": "Loading",
-      "retry": "Try again",
-      "moreFailed": "We could not load more. Your earlier list is still shown."
     },
     "risk": {
       "title": "Support is available right now",
@@ -1064,7 +1104,8 @@
       "confirm": "Join group",
       "joining": "Joining",
       "leaveAnyTime": "You can leave any time.",
-      "lost": "We could not tell if that worked. Try again. You will not be added twice."
+      "lost": "We could not tell if that worked. Try again. You will not be added twice.",
+      "facilitatorSees": "The facilitator of this group can see your check-in results as words, never as numbers."
     },
     "leave": {
       "button": "Leave group",
@@ -1080,7 +1121,8 @@
       "confirm": "Join this group",
       "joining": "Joining",
       "alsoLeave": "Also leave {name}",
-      "lost": "We could not tell if that worked. Try again. You will not be added twice."
+      "lost": "We could not tell if that worked. Try again. You will not be added twice.",
+      "facilitatorSees": "The facilitator of this group can see your check-in results as words, never as numbers."
     },
     "browse": {
       "title": "All groups",
@@ -1136,6 +1178,15 @@
       "title": "Support groups",
       "description": "Your groups and their next sessions.",
       "open": "My groups"
+    },
+    "memberAssessments": {
+      "title": "Member check-ins",
+      "description": "Completed check-ins for a member of your group, shown as words only.",
+      "back": "Back to the group",
+      "empty": "This member has no completed check-ins yet.",
+      "notFound": "We could not find this member in your groups.",
+      "unavailable": "We cannot confirm your group right now. Please try again in a moment.",
+      "loadFailed": "We could not load the check-ins."
     }
   },
   "meeting": {

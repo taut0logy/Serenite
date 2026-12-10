@@ -41,6 +41,7 @@ export function JoinDialog({
       onConfirm={() => void join.submit()}
     >
       <GroupFacts group={group} />
+      <p className="text-sm">{t('facilitatorSees')}</p>
       <p className="text-sm">{t('leaveAnyTime')}</p>
       {join.lost && (
         <p role="alert" className="text-sm text-destructive">

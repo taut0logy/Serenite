@@ -10,7 +10,6 @@ import { BandBadge } from './band-badge';
 import { ComparisonList } from './comparison-list';
 import { CrisisResources } from './crisis-resources';
 import { DomainBars } from './domain-bars';
-import { HistoryList } from './history-list';
 import { RiskSupportNotice } from './risk-support-notice';
 import { useResults } from './use-results';
 
@@ -71,13 +70,6 @@ export function ResultsView() {
             domains={results.comparison}
             failed={results.comparisonFailed}
             onRetry={() => void results.load()}
-          />
-          <HistoryList
-            items={results.items}
-            hasMore={results.hasMore}
-            loadingMore={results.loadingMore}
-            moreError={results.moreError}
-            onMore={() => void results.loadMore()}
           />
           <Button asChild variant="outline" size="lg" className="justify-self-start">
             <Link href="/assessment">{t('again')}</Link>

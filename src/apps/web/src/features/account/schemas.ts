@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_PASSWORD, MIN_PASSWORD } from '../auth/password-strength';
 import type { Translate } from '../auth/schemas';
 
 const MIN_AGE = 13;
@@ -17,6 +18,21 @@ export const profileSchema = (m: Translate, now = new Date()) =>
       .string()
       .refine((v) => v === '' || (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= EARLIEST), m('dob_invalid'))
       .refine((v) => v === '' || v <= latestBirth(now), m('dob_young')),
+  });
+
+export const changeEmailSchema = (m: Translate, current: string) =>
+  z.object({
+    email: z
+      .string()
+      .trim()
+      .pipe(z.email(m('email_invalid')))
+      .refine((v) => v.toLowerCase() !== current.toLowerCase(), m('email_same')),
+  });
+
+export const changePasswordSchema = (m: Translate) =>
+  z.object({
+    current: z.string().min(1, m('password_required')),
+    next: z.string().min(MIN_PASSWORD, m('password_short')).max(MAX_PASSWORD, m('password_long')),
   });
 
 export const passwordConfirmSchema = (m: Translate, needsPassword = true) =>

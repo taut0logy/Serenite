@@ -3,7 +3,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Clock, ReauthState } from '../application/ports.js';
-import { reauthenticated } from '../domain/account.js';
+import { EMAIL_CHANGE_FRESH_MS, isFreshSession, reauthenticated } from '../domain/account.js';
 import { relay, type Forward } from './auth-routes.js';
 
 const TWO_FACTOR_SETTINGS = ['enable', 'disable', 'get-totp-uri', 'generate-backup-codes'];
@@ -22,6 +22,19 @@ export function registerReauthGuards(
     }
     if (!state.hasPassword) req.body = { ...req.body, password: undefined };
   };
+
+  app.post(
+    '/v1/auth/change-email',
+    { schema: { body: z.looseObject({ newEmail: z.string().min(1) }) } },
+    async (req, reply) => {
+      const state = await reauthState(fromNodeHeaders(req.headers));
+      if (!state) throw new AppError('auth.unauthorized', 401);
+      if (!isFreshSession(state.sessionCreatedAt, clock(), EMAIL_CHANGE_FRESH_MS)) {
+        throw new AppError('auth.reauthentication_required', 403);
+      }
+      return relay(await forward(req, reply), reply);
+    },
+  );
 
   for (const path of ['delete-user', ...TWO_FACTOR_SETTINGS.map((a) => `two-factor/${a}`)]) {
     app.post(

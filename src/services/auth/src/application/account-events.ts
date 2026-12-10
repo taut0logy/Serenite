@@ -38,10 +38,16 @@ export const userCreated = (
 export const userUpdated = (
   events: EventPublisher,
   user: { id: string; name: string; image?: string | null | undefined; updatedAt: Date },
+  email?: string,
 ): Promise<void> =>
   events.publish(UserUpdated, {
     subject: user.id,
-    data: { userId: user.id, name: user.name, image: user.image ?? null },
+    data: {
+      userId: user.id,
+      name: user.name,
+      image: user.image ?? null,
+      ...(email !== undefined && { email }),
+    },
     aggregateVersion: user.updatedAt.getTime(),
   });
 

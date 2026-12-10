@@ -2,6 +2,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MIN_AGE_YEARS = 13;
 const EARLIEST_BIRTH = '1900-01-01';
 const FRESH_SESSION_MS = 5 * 60 * 1000;
+export const EMAIL_CHANGE_FRESH_MS = 10 * 60 * 1000;
 
 const isDateOfBirth = (value: unknown, now: Date): boolean => {
   if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
@@ -29,8 +30,8 @@ export interface Reauth {
   sessionCreatedAt: Date;
 }
 
-export const isFreshSession = (createdAt: Date, now: Date): boolean =>
-  now.getTime() - createdAt.getTime() < FRESH_SESSION_MS;
+export const isFreshSession = (createdAt: Date, now: Date, maxMs = FRESH_SESSION_MS): boolean =>
+  now.getTime() - createdAt.getTime() < maxMs;
 
 export const reauthenticated = (r: Reauth, password: string | undefined, now: Date): boolean =>
   r.hasPassword ? password !== undefined : isFreshSession(r.sessionCreatedAt, now);

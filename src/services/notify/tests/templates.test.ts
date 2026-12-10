@@ -41,6 +41,8 @@ test('every template renders subject, html and text', () => {
   const more: EmailRequest[] = [
     { template: 'two-factor-reset', ...plain },
     { template: 'account-suspended', ...plain },
+    { template: 'change-email-verify', ...plain, url: 'https://serenite.app/v?t=1' },
+    { template: 'email-changed-notice', ...plain, newEmail: 'new@example.com' },
   ];
   for (const req of [verify(), reset, exists, ...more]) {
     const out = renderEmail(req, 'en');

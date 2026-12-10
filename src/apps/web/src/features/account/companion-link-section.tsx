@@ -3,12 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { AccountSection } from './account-section';
 
-export function PrivateEntriesSection() {
-  const t = useTranslations('account.privateEntries');
+export function CompanionLinkSection() {
+  const t = useTranslations('account.companion');
   return (
     <AccountSection title={t('title')} description={t('description')}>
       <Button asChild variant="outline" className="justify-self-start">
-        <Link href="/account/private-entries">{t('open')}</Link>
+        <Link href="/companion/settings">{t('open')}</Link>
       </Button>
     </AccountSection>
   );

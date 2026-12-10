@@ -57,6 +57,23 @@ function body(req: EmailRequest, link: (raw: string) => string): Body {
         ],
         outro: 'If this was not you, no action is needed.',
       };
+    case 'change-email-verify':
+      return {
+        subject: 'Confirm your new email / নতুন ইমেইল নিশ্চিত করুন',
+        intro:
+          'Confirm this address to use it for your Serenite account. এই ঠিকানা আপনার সেরেনাইট অ্যাকাউন্টে ব্যবহার করতে নিশ্চিত করুন।',
+        links: [{ label: 'Confirm email / নিশ্চিত করুন', url: link(req.url) }],
+        outro:
+          'The link expires in 24 hours. If you did not ask for this, ignore this email. লিংকটি ২৪ ঘণ্টা পর্যন্ত কার্যকর। আপনি না চেয়ে থাকলে উপেক্ষা করুন।',
+      };
+    case 'email-changed-notice':
+      return {
+        subject: 'Your Serenite email was changed / আপনার ইমেইল পরিবর্তন হয়েছে',
+        intro: `The email on your Serenite account was changed to ${req.newEmail}. আপনার সেরেনাইট অ্যাকাউন্টের ইমেইল পরিবর্তন করে ${req.newEmail} করা হয়েছে।`,
+        links: [],
+        outro:
+          'If this was not you, contact support right away. আপনি না করে থাকলে এখনই সাপোর্টে জানান।',
+      };
     case 'two-factor-reset':
       return {
         subject: 'Your two-step sign-in was reset / টু-স্টেপ সাইন-ইন রিসেট হয়েছে',

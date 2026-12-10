@@ -18,6 +18,7 @@ import { isValidProfile } from '../domain/account.js';
 import { isSuspended } from '../domain/admin-users.js';
 import { isRoleList, parseRoles } from '../domain/roles.js';
 import { adminTwoFactor } from './admin-two-factor.js';
+import { changeTarget } from './change-email-token.js';
 import { lapsedBan } from './lapsed-ban.js';
 import { activeAdminCount } from './prisma-admin-users.js';
 import { transactionalOutbox } from './outbox-publisher.js';
@@ -90,6 +91,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
     user: {
       additionalFields: { dateOfBirth: { type: 'date', required: false } },
       deleteUser: { enabled: true },
+      changeEmail: { enabled: true },
     },
     socialProviders: config.socialProviders,
     account: { accountLinking: { enabled: false } },
@@ -117,9 +119,9 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
     emailVerification: {
       sendOnSignUp: true,
       expiresIn: 24 * 60 * 60,
-      sendVerificationEmail: ({ user, url }) =>
+      sendVerificationEmail: ({ user, url, token }) =>
         emailRequested(events, user.id, {
-          template: 'verify-email',
+          template: changeTarget(token) ? 'change-email-verify' : 'verify-email',
           to: user.email,
           name: user.name,
           url,
@@ -131,6 +133,7 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
       customRules: {
         '/sign-in/email': { window: 60, max: 5 },
         '/sign-up/email': { window: 60 * 60, max: 3 },
+        '/change-email': { window: 60 * 60, max: 5 },
       },
     },
     // "after" hooks run once the transaction has committed; "before" runs inside it.
@@ -154,6 +157,16 @@ export function createAuth(deps: { db: Db; clock: Clock; config: AuthConfig }) {
           after: async (user, ctx) => {
             await lapsed.after(user, ctx);
             if (ctx?.path === '/update-user') await userUpdated(events, user);
+            const change = ctx?.path === '/verify-email' ? changeTarget(ctx.query?.token) : null;
+            if (change && change.updateTo === user.email) {
+              await userUpdated(events, user, user.email);
+              await emailRequested(events, user.id, {
+                template: 'email-changed-notice',
+                to: change.email,
+                name: user.name,
+                newEmail: user.email,
+              });
+            }
             // Turning 2FA on locks out other sessions; turning it off forgets trusted devices.
             if (ctx?.path === '/two-factor/verify-totp' && user.twoFactorEnabled) {
               const { internalAdapter, session } = ctx.context;

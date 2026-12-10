@@ -12,7 +12,9 @@ export function startAnnouncementLoop(
   const loop = (async () => {
     while (!ac.signal.aborted) {
       try {
-        await sendDue(store, clock());
+        await sendDue(store, clock(), (err) =>
+          opts.log.error({ err: (err as Error).name }, 'announcement send failed'),
+        );
       } catch (err) {
         opts.log.error({ err: (err as Error).name }, 'announcement send failed');
       }

@@ -44,6 +44,9 @@ export const retry = (task: { attempts: number }, now: Date, code: string): Task
       };
 };
 
+const quiesced = (task: DueTask, target: { suspended: boolean }): boolean =>
+  target.suspended && !KIND_SPEC[task.kind].staff;
+
 async function sendEmail(
   deps: DispatchDeps,
   task: DueTask,
@@ -52,6 +55,7 @@ async function sendEmail(
 ): Promise<TaskUpdate> {
   const target = await tx.target(task.userId);
   const to = target?.email.toLowerCase();
+  if (target && quiesced(task, target)) return { status: 'failed', errorCode: 'suspended' };
   if (!target || !to) return { status: 'failed', errorCode: 'no_email' };
   const base = { eventId: task.id, template: task.kind, to };
   const log: DeliveryLog = tx.deliveries;
@@ -104,6 +108,7 @@ async function sendPush(
   if (!device || !deps.push)
     return { status: 'failed', errorCode: device ? 'push_disabled' : 'no_device' };
   const target = await tx.target(task.userId);
+  if (target && quiesced(task, target)) return { status: 'failed', errorCode: 'suspended' };
   const spec = KIND_SPEC[task.kind];
   const payload = JSON.stringify(
     renderPush(task.kind, target?.locale ?? 'en', notificationPath(task.kind, task.ref)),
@@ -127,7 +132,14 @@ async function sendPush(
   }
 }
 
-const SKIPPED = new Set(['no_email', 'suppressed', 'throttled', 'push_disabled', 'no_device']);
+const SKIPPED = new Set([
+  'suspended',
+  'no_email',
+  'suppressed',
+  'throttled',
+  'push_disabled',
+  'no_device',
+]);
 
 const resultOf = (u: TaskUpdate): DeliveryResult => {
   if (u.status === 'pending') return 'retry';

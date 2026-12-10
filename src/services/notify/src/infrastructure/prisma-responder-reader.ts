@@ -14,7 +14,7 @@ export const createResponderReader = (
 ): ResponderReader => ({
   async list() {
     const people = await db.recipient.findMany({
-      where: { roles: { has: 'responder' } },
+      where: { roles: { has: 'responder' }, suspended: false },
       select: { userId: true, name: true, email: true },
       orderBy: { name: 'asc' },
     });

@@ -24,7 +24,10 @@ const task = (over: Partial<DueTask> = {}): DueTask => ({
   ...over,
 });
 
-function harness(t: DueTask, over: { mail?: () => Promise<unknown>; push?: PushResult } = {}) {
+function harness(
+  t: DueTask,
+  over: { mail?: () => Promise<unknown>; push?: PushResult; suspended?: boolean } = {},
+) {
   const sent: string[] = [];
   const removed: string[] = [];
   let update: TaskUpdate | undefined;
@@ -38,7 +41,13 @@ function harness(t: DueTask, over: { mail?: () => Promise<unknown>; push?: PushR
     async claimDue(_now, work) {
       update = await work(t, {
         deliveries,
-        target: () => Promise.resolve({ email: 'a@x.test', name: 'Ana', locale: 'en' }),
+        target: () =>
+          Promise.resolve({
+            email: 'a@x.test',
+            name: 'Ana',
+            locale: 'en',
+            suspended: over.suspended ?? false,
+          }),
         announcement: () => Promise.resolve(null),
         device: () => Promise.resolve({ id: 'd1', endpoint: 'https://e', p256dh: 'p', auth: 'a' }),
         removeDevice: (id) => Promise.resolve(void removed.push(id)),
@@ -89,4 +98,14 @@ test('dispatch: another 4xx from the push service fails the task', async () => {
   const h = harness(task({ channel: 'push', deviceId: 'd1' }), { push: 'failed' });
   await dispatch(h.deps, NOW);
   expect(h.update()).toEqual({ status: 'failed', errorCode: 'push_failed' });
+});
+
+test('dispatch: a task queued before a suspension is not sent, except staff alerts', async () => {
+  const quiet = harness(task(), { suspended: true });
+  await dispatch(quiet.deps, NOW);
+  expect(quiet.update()).toEqual({ status: 'failed', errorCode: 'suspended' });
+  expect(quiet.sent).toEqual([]);
+  const staff = harness(task({ kind: 'support_request' }), { suspended: true });
+  await dispatch(staff.deps, NOW);
+  expect(staff.update()).toEqual({ status: 'sent' });
 });

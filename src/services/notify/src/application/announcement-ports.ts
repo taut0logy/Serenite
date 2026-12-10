@@ -23,11 +23,9 @@ export type NewAnnouncement = Pick<
 export interface AnnouncementTx {
   createdSince(since: Date): Promise<number>;
   insert(a: NewAnnouncement): Promise<Announcement>;
-  // skipLocked: a row another instance is sending reads as missing.
-  lock(id: string, skipLocked: boolean): Promise<Announcement | null>;
+  lock(id: string): Promise<Announcement | null>;
   cancel(id: string, at: Date): Promise<void>;
   markSent(id: string, at: Date): Promise<void>;
-  audience(audience: Audience): Promise<string[]>;
   inbox: InboxStore;
   targets: TargetDirectory;
   emit(events: PendingEvent[]): Promise<void>;
@@ -37,5 +35,8 @@ export interface AnnouncementStore {
   list(limit: number): Promise<Announcement[]>;
   audienceCount(audience: Audience): Promise<number>;
   dueIds(now: Date): Promise<string[]>;
+  // Lease: one instance sends a row; a crashed sender is retried after the lease runs out.
+  claim(id: string, now: Date): Promise<Announcement | null>;
+  audience(audience: Audience): Promise<string[]>;
   tx<T>(work: (tx: AnnouncementTx) => Promise<T>): Promise<T>;
 }

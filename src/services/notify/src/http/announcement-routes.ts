@@ -83,6 +83,7 @@ export function registerAnnouncementRoutes(
         ctx(req),
         { ...rest, ...(sendAt && { sendAt: new Date(sendAt) }) },
         now(),
+        (err) => req.log.error({ err: (err as Error).name }, 'announcement send failed'),
       ).catch(asProblem);
       return reply.status(201).send(view(made));
     },

@@ -1,7 +1,7 @@
-import { enqueue } from '@serenite/service-kit';
 import type { CrisisStore, CrisisTx, CrisisVersion } from '../application/crisis-ports.js';
 import type { CrisisEntry } from '../domain/crisis-version.js';
 import type { CrisisVersion as Row } from '../generated/prisma/client.js';
+import { emitEvents } from './emit-events.js';
 import type { Db, Tx } from './prisma.js';
 
 const day = (d: Date | null): string | null => d?.toISOString().slice(0, 10) ?? null;
@@ -63,12 +63,7 @@ const makeTx = (tx: Tx): CrisisTx => ({
       0
     );
   },
-  async emit(events) {
-    for (const { def, data } of events) {
-      const { targetId } = data as { targetId: string };
-      await enqueue(tx, def, { subject: targetId, aggregateVersion: Date.now(), data });
-    }
-  },
+  emit: (events) => emitEvents(tx, events),
 });
 
 export const createCrisisStore = (db: Db): CrisisStore => ({

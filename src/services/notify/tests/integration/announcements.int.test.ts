@@ -10,7 +10,7 @@ import {
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import pino from 'pino';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { sendDue } from '../../src/application/announcements.js';
+import { CHUNK, sendDue } from '../../src/application/announcements.js';
 import { registerHttp } from '../../src/http/app.js';
 import { createAnnouncementStore } from '../../src/infrastructure/prisma-announcement-store.js';
 import { createCrisisStore } from '../../src/infrastructure/prisma-crisis-store.js';
@@ -211,33 +211,104 @@ test('a suspended admin does not count for the second-admin rule', async () => {
   expect(await store.tx((tx) => tx.isAdmin(bob))).toBe(false);
 });
 
-test('staff removal and move produce one inbox notice each; a normal leave produces none', async () => {
-  const [u, other] = [await person(), await person()];
+test('a staff move gives one moved notice, a staff removal one removed notice, an add or normal leave none', async () => {
+  const [mover, removed, added, other] = [
+    await person(),
+    await person(),
+    await person(),
+    await person(),
+  ];
   const g = randomUUID();
   const at = new Date().toISOString();
-  const left = (userId: string, byAdmin: boolean, version: number) =>
-    h.publish(MembershipLeft, userId, version, {
+  const left = (userId: string, reason: 'left' | 'rematched', byAdmin: boolean) =>
+    h.publish(MembershipLeft, userId, 2, {
       groupId: g,
       userId,
       leftAt: at,
-      reason: 'left',
+      reason,
       ...(byAdmin && { byAdmin: true as const }),
     });
-  const events = [
-    await left(other, false, 2),
-    await left(u, true, 2),
-    await h.publish(MembershipJoined, u, 3, {
+  const joined = (userId: string) =>
+    h.publish(MembershipJoined, userId, 3, {
       groupId: randomUUID(),
-      userId: u,
+      userId,
       joinedAt: at,
       assessmentId: 'a',
       assessmentCompletedAt: at,
       byAdmin: true,
-    }),
+    });
+  const events = [
+    await left(other, 'left', false),
+    await left(removed, 'left', true),
+    await left(mover, 'rematched', true),
+    await joined(mover),
+    await joined(added),
   ];
   for (const e of events) await waitFor(() => h.processed(e.id));
   const kinds = (await h.db.notification.findMany({ select: { userId: true, kind: true } }))
-    .map((n) => `${n.userId === u ? 'u' : 'other'}:${n.kind}`)
+    .map((n) => `${n.userId === mover ? 'mover' : 'removed'}:${n.kind}`)
     .sort();
-  expect(kinds).toEqual(['u:moved_by_staff', 'u:removed_by_staff']);
+  expect(kinds).toEqual(['mover:moved_by_staff', 'removed:removed_by_staff']);
+});
+
+test('one failing announcement does not block later ones and is not retried inside its lease', async () => {
+  const u = await person(['responder']);
+  const row = (audience: string, sendAt: Date) =>
+    h.db.announcement.create({
+      data: { title: text, body: text, audience, channels: ['in_app'], sendAt, createdBy: 'adm' },
+    });
+  await row('everyone', new Date(Date.now() - 2000));
+  const good = await row('responders', new Date(Date.now() - 1000));
+  const real = createAnnouncementStore(h.db);
+  const store = {
+    ...real,
+    audience: (a: Parameters<typeof real.audience>[0]) =>
+      a === 'everyone' ? Promise.reject(new Error('boom')) : real.audience(a),
+  };
+  const errors: unknown[] = [];
+  expect(await sendDue(store, new Date(), (e) => errors.push(e))).toBe(1);
+  expect(errors).toHaveLength(1);
+  expect(await mine(u)).toHaveLength(1);
+  expect(await auditActions(good.id)).toEqual(['announcement.sent']);
+  await sendDue(store, new Date(), (e) => errors.push(e));
+  expect(errors).toHaveLength(1);
+});
+
+test('delivery runs in chunks and a retry after a partial send does not double-deliver', async () => {
+  const ids = Array.from({ length: CHUNK * 2 + 50 }, () => randomUUID());
+  await h.db.recipient.createMany({
+    data: ids.map((userId) => ({ userId, roles: ['responder'], email: `${userId}@x.test` })),
+  });
+  const row = await h.db.announcement.create({
+    data: {
+      title: text,
+      body: text,
+      audience: 'responders',
+      channels: ['in_app'],
+      sendAt: new Date(Date.now() - 1000),
+      createdBy: 'adm',
+    },
+  });
+  const real = createAnnouncementStore(h.db);
+  let calls = 0;
+  const flaky = {
+    ...real,
+    tx: ((work: never) =>
+      ++calls === 2 ? Promise.reject(new Error('boom')) : real.tx(work)) as typeof real.tx,
+  };
+  expect(await sendDue(flaky, new Date())).toBe(0);
+  expect(await h.db.notification.count({ where: { kind: 'announcement' } })).toBe(CHUNK);
+  expect(await h.db.announcement.findUnique({ where: { id: row.id } })).toMatchObject({
+    sentAt: null,
+  });
+  expect(await sendDue(real, new Date(Date.now() + 10 * 60_000))).toBe(1);
+  expect(await h.db.notification.count({ where: { kind: 'announcement' } })).toBe(ids.length);
+  expect(await auditActions(row.id)).toEqual(['announcement.sent']);
+});
+
+test('suspended responders are not reachable in the responders view', async () => {
+  const [a, b] = [await person(['responder']), await person(['responder'])];
+  await h.db.recipient.update({ where: { userId: b }, data: { suspended: true } });
+  const list = await createResponderReader(h.db).list();
+  expect(list.map((r) => r.userId)).toEqual([a]);
 });

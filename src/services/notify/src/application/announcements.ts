@@ -8,7 +8,7 @@ import {
   type AnnouncementChannel,
   type Audience,
 } from '../domain/announcement.js';
-import type { Announcement, AnnouncementStore, AnnouncementTx } from './announcement-ports.js';
+import type { Announcement, AnnouncementStore } from './announcement-ports.js';
 import { createNotifications } from './create-notifications.js';
 import type { AdminCtx } from './crisis-ports.js';
 import { NotifyError, pending, type PendingEvent } from './ports.js';
@@ -60,6 +60,7 @@ export async function createAnnouncement(
   ctx: AdminCtx,
   input: AnnouncementInput,
   now: Date,
+  onError: (err: unknown) => void = () => undefined,
 ): Promise<Announcement> {
   const { title, body } = input;
   const at = sendTime(input.sendAt, now);
@@ -82,8 +83,8 @@ export async function createAnnouncement(
     await tx.emit([audit(ctx, now, 'announcement.created', made.id, input.reason)]);
     return made;
   });
-  if (at <= now) await sendAnnouncement(store, ctx, row.id, now).catch(() => false);
-  return (await store.tx((tx) => tx.lock(row.id, false))) ?? row;
+  if (at <= now) await sendAnnouncement(store, ctx, row.id, now).catch(onError);
+  return (await store.tx((tx) => tx.lock(row.id))) ?? row;
 }
 
 export const cancelAnnouncement = (
@@ -93,47 +94,62 @@ export const cancelAnnouncement = (
   now: Date,
 ): Promise<void> =>
   store.tx(async (tx) => {
-    const row = await tx.lock(id, false);
+    const row = await tx.lock(id);
     if (!row) throw new NotifyError('notify.not_found');
     if (row.sentAt || row.cancelledAt) throw new NotifyError('notify.announcement_state');
     await tx.cancel(id, now);
     await tx.emit([audit(ctx, now, 'announcement.cancelled', id)]);
   });
 
-const deliver = async (tx: AnnouncementTx, a: Announcement, now: Date): Promise<void> => {
-  const email = a.channels.includes('email');
-  await createNotifications(
-    { inbox: tx.inbox, targets: tx.targets },
-    {
-      kind: 'announcement',
-      userIds: await tx.audience(a.audience),
-      ref: { announcementId: a.id },
-      dedupeKey: () => `announcement:${a.id}`,
-      channels: (planned) => ({ email: email && (a.service || planned.email), push: false }),
-    },
-    now,
-  );
-};
+export const CHUNK = 300;
 
-export const sendAnnouncement = (
+export async function sendAnnouncement(
   store: AnnouncementStore,
   ctx: AdminCtx & { actorRole?: string },
   id: string,
   now: Date,
-): Promise<boolean> =>
-  store.tx(async (tx) => {
-    const a = await tx.lock(id, true);
-    if (!a || a.sentAt || a.cancelledAt || a.sendAt > now) return false;
-    await deliver(tx, a, now);
+): Promise<boolean> {
+  const a = await store.claim(id, now);
+  if (!a) return false;
+  const email = a.channels.includes('email');
+  const ids = await store.audience(a.audience);
+  // Dedupe keys make a retry after a partial send skip people already delivered to.
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    await store.tx((tx) =>
+      createNotifications(
+        { inbox: tx.inbox, targets: tx.targets },
+        {
+          kind: 'announcement',
+          userIds: ids.slice(i, i + CHUNK),
+          ref: { announcementId: a.id },
+          dedupeKey: () => `announcement:${a.id}`,
+          channels: (planned) => ({ email: email && (a.service || planned.email), push: false }),
+        },
+        now,
+      ),
+    );
+  }
+  return store.tx(async (tx) => {
+    const row = await tx.lock(id);
+    if (!row || row.sentAt || row.cancelledAt) return false;
     await tx.markSent(id, now);
     await tx.emit([audit(ctx, now, 'announcement.sent', id)]);
     return true;
   });
+}
 
-export async function sendDue(store: AnnouncementStore, now: Date): Promise<number> {
+export async function sendDue(
+  store: AnnouncementStore,
+  now: Date,
+  onError: (err: unknown) => void = () => undefined,
+): Promise<number> {
   let n = 0;
   for (const id of await store.dueIds(now)) {
-    if (await sendAnnouncement(store, SYSTEM, id, now)) n += 1;
+    try {
+      if (await sendAnnouncement(store, SYSTEM, id, now)) n += 1;
+    } catch (err) {
+      onError(err);
+    }
   }
   return n;
 }

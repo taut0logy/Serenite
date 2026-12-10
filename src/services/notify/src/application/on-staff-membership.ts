@@ -1,13 +1,14 @@
 import { createNotifications, type NotifyDeps } from './create-notifications.js';
 
+// A staff move ends the old membership as "rematched"; a plain removal as "left".
 export async function onStaffMembershipChange(
   deps: NotifyDeps,
-  kind: 'removed_by_staff' | 'moved_by_staff',
-  e: { userId: string; groupId: string; byAdmin?: true | undefined },
+  e: { userId: string; groupId: string; reason: string; byAdmin?: true | undefined },
   version: number,
   now: Date,
 ): Promise<void> {
   if (!e.byAdmin) return;
+  const kind = e.reason === 'rematched' ? 'moved_by_staff' : 'removed_by_staff';
   await createNotifications(
     deps,
     {

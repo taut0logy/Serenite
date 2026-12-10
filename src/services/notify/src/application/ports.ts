@@ -167,7 +167,9 @@ export type TaskUpdate =
 
 export interface TaskTx {
   deliveries: DeliveryLog;
-  target(userId: string): Promise<{ email: string; name: string; locale: Locale } | null>;
+  target(
+    userId: string,
+  ): Promise<{ email: string; name: string; locale: Locale; suspended: boolean } | null>;
   announcement(id: string): Promise<AnnouncementText | null>;
   device(id: string): Promise<PushDevice | null>;
   removeDevice(id: string): Promise<void>;

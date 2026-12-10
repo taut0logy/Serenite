@@ -1,7 +1,7 @@
-import { enqueue } from '@serenite/service-kit';
 import type { Announcement, AnnouncementStore } from '../application/announcement-ports.js';
 import type { Audience } from '../domain/announcement.js';
 import type { Announcement as Row } from '../generated/prisma/client.js';
+import { emitEvents } from './emit-events.js';
 import { createInboxStore, createTargetDirectory } from './prisma-inbox-store.js';
 import type { Db, Tx } from './prisma.js';
 
@@ -19,6 +19,7 @@ const view = (r: Row): Announcement => ({
   createdAt: r.createdAt,
 });
 
+const LEASE_MS = 5 * 60_000;
 const CREATE_LOCK = 'announcement_create';
 
 const audienceIds = async (db: Pick<Tx, 'recipient' | '$queryRaw'>, a: Audience) => {
@@ -49,6 +50,16 @@ export const createAnnouncementStore = (db: Db): AnnouncementStore => ({
   async audienceCount(audience) {
     return (await audienceIds(db, audience)).length;
   },
+  async claim(id, now) {
+    const lease = new Date(now.getTime() - LEASE_MS);
+    const claimed = await db.$executeRaw`update announcement set claimed_at = ${now}
+      where id = ${id}::uuid and sent_at is null and cancelled_at is null and send_at <= ${now}
+        and (claimed_at is null or claimed_at < ${lease})`;
+    if (claimed === 0) return null;
+    const row = await db.announcement.findUnique({ where: { id } });
+    return row && view(row);
+  },
+  audience: (a) => audienceIds(db, a),
   async dueIds(now) {
     const rows = await db.announcement.findMany({
       where: { sentAt: null, cancelledAt: null, sendAt: { lte: now } },
@@ -71,11 +82,8 @@ export const createAnnouncementStore = (db: Db): AnnouncementStore => ({
             }),
           );
         },
-        async lock(id, skipLocked) {
-          const rows = skipLocked
-            ? await tx.$queryRaw`select id from announcement where id = ${id}::uuid for update skip locked`
-            : await tx.$queryRaw`select id from announcement where id = ${id}::uuid for update`;
-          if ((rows as unknown[]).length === 0) return null;
+        async lock(id) {
+          await tx.$queryRaw`select id from announcement where id = ${id}::uuid for update`;
           const row = await tx.announcement.findUnique({ where: { id } });
           return row && view(row);
         },
@@ -85,15 +93,9 @@ export const createAnnouncementStore = (db: Db): AnnouncementStore => ({
         async markSent(id, at) {
           await tx.announcement.update({ where: { id }, data: { sentAt: at } });
         },
-        audience: (a) => audienceIds(tx, a),
         inbox: createInboxStore(tx),
         targets: createTargetDirectory(tx),
-        async emit(events) {
-          for (const { def, data } of events) {
-            const { targetId } = data as { targetId: string };
-            await enqueue(tx, def, { subject: targetId, aggregateVersion: Date.now(), data });
-          }
-        },
+        emit: (events) => emitEvents(tx, events),
       }),
     ),
 });

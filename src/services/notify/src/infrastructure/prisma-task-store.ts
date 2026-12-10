@@ -65,13 +65,17 @@ export const createTaskStore = (db: Db, log?: Logger): TaskStore => ({
           deliveries: new PrismaDeliveryLog(tx),
           async target(userId) {
             const [r, p] = await Promise.all([
-              tx.recipient.findUnique({ where: { userId }, select: { email: true, name: true } }),
+              tx.recipient.findUnique({
+                where: { userId },
+                select: { email: true, name: true, suspended: true },
+              }),
               tx.preference.findUnique({ where: { userId }, select: { locale: true } }),
             ]);
             return (
               r && {
                 email: r.email,
                 name: r.name,
+                suspended: r.suspended,
                 locale: p?.locale === 'bn' ? 'bn' : 'en',
               }
             );

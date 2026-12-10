@@ -217,6 +217,7 @@ model Announcement {
   sendAt      DateTime  @map("send_at") @db.Timestamptz
   sentAt      DateTime? @map("sent_at") @db.Timestamptz
   cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz
+  claimedAt   DateTime? @map("claimed_at") @db.Timestamptz
   createdBy   String    @map("created_by")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
 

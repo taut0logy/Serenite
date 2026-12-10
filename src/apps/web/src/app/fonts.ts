@@ -1,4 +1,9 @@
-import { Libre_Franklin, Noto_Sans_Bengali, Noto_Serif_Bengali, Source_Serif_4 } from 'next/font/google';
+import {
+  Libre_Franklin,
+  Noto_Sans_Bengali,
+  Noto_Serif_Bengali,
+  Source_Serif_4,
+} from 'next/font/google';
 
 const display = Source_Serif_4({
   subsets: ['latin'],

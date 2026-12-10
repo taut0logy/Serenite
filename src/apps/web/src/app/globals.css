@@ -41,10 +41,8 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans:
-    var(--font-franklin), var(--font-bn-sans), 'Nirmala UI', system-ui, sans-serif;
-  --font-display:
-    var(--font-source-serif), var(--font-bn-serif), Georgia, 'Nirmala UI', serif;
+  --font-sans: var(--font-franklin), var(--font-bn-sans), 'Nirmala UI', system-ui, sans-serif;
+  --font-display: var(--font-source-serif), var(--font-bn-serif), Georgia, 'Nirmala UI', serif;
   --animate-breathe: breathe 5s ease-in-out infinite;
   --animate-blink: blink 5s steps(1, end) infinite;
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;

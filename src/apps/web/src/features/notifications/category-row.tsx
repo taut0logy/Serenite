@@ -18,6 +18,7 @@ export function CategoryRow({
   const t = useTranslations('notifications.settings');
   const id = useId();
   const staff = category === 'staff';
+  const emailOnly = category === 'announcements';
   const box = (channel: 'email' | 'push') => (
     <div className="flex items-center gap-2">
       <Checkbox
@@ -35,7 +36,7 @@ export function CategoryRow({
       <p className="text-sm text-muted-foreground">{t(`categories.${category}.description`)}</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {box('email')}
-        {box('push')}
+        {!emailOnly && box('push')}
       </div>
       {staff && <p className="text-sm text-muted-foreground">{t('staffEmailLocked')}</p>}
     </fieldset>

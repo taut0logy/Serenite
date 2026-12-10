@@ -43,6 +43,9 @@ test('notificationPath maps every kind; a missing id falls back to /notification
     support_claimed: '/support',
     support_reply: '/support',
     rematch_proposed: '/groups/mine',
+    announcement: '/notifications',
+    removed_by_staff: '/notifications',
+    moved_by_staff: '/groups/mine',
   } as const;
   for (const kind of NOTIFICATION_KINDS) expect(notificationPath(kind, ref)).toBe(expected[kind]);
   for (const kind of ['session_reminder_24h', 'session_live', 'support_request'] as const) {

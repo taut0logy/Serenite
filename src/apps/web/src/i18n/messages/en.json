@@ -49,7 +49,10 @@
       "support_message": "There is a new message in a support conversation.",
       "support_claimed": "A responder has picked up your conversation.",
       "support_reply": "You have a new reply in your conversation.",
-      "rematch_proposed": "We found a group that may suit you better."
+      "rematch_proposed": "We found a group that may suit you better.",
+      "announcement": "You have a new announcement from the Serenite team.",
+      "removed_by_staff": "The support team removed you from your group.",
+      "moved_by_staff": "The support team moved you to a different group."
     },
     "settings": {
       "title": "Notification settings",
@@ -79,6 +82,10 @@
         "suggestions": {
           "title": "Group suggestions",
           "description": "When we find a group that may suit you better."
+        },
+        "announcements": {
+          "title": "Announcements",
+          "description": "News from the Serenite team. Account and safety notices always reach you."
         },
         "staff": {
           "title": "Support team alerts",

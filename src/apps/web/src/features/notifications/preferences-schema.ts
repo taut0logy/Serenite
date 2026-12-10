@@ -9,6 +9,7 @@ export const preferencesSchema = z.strictObject({
     checkins: channels,
     support: channels,
     suggestions: channels,
+    announcements: channels,
     staff: z.strictObject({ push: z.boolean() }).exactOptional(),
   }),
   quietHours: z.strictObject({ start: hhmm, end: hhmm }).nullable(),

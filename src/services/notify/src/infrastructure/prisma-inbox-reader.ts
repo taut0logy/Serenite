@@ -1,5 +1,6 @@
 import type { NotificationRef } from '@serenite/contracts';
 import { NOTIFICATION_KINDS } from '@serenite/contracts';
+import type { AnnouncementText } from '../domain/copy.js';
 import type { InboxReader } from '../application/ports.js';
 import type { Db } from './prisma.js';
 
@@ -28,19 +29,28 @@ export const createInboxReader = (db: Db): InboxReader => ({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
     });
-    return rows.flatMap((r) =>
-      isKind(r.kind)
+    const ids = rows.flatMap((r) => (r.ref as NotificationRef).announcementId ?? []);
+    const texts = new Map(
+      (await db.announcement.findMany({ where: { id: { in: ids } } })).map((a) => [
+        a.id,
+        { title: a.title, body: a.body } as AnnouncementText,
+      ]),
+    );
+    return rows.flatMap((r) => {
+      const ref = r.ref as NotificationRef;
+      return isKind(r.kind)
         ? [
             {
               id: r.id,
               kind: r.kind,
-              ref: r.ref as NotificationRef,
+              ref,
               createdAt: r.createdAt,
               readAt: r.readAt,
+              announcement: (ref.announcementId && texts.get(ref.announcementId)) || null,
             },
           ]
-        : [],
-    );
+        : [];
+    });
   },
   async unread(userId, cap) {
     const rows = await db.notification.findMany({

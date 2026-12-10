@@ -20,6 +20,8 @@ import { registerInternalRoutes } from './http/internal-routes.js';
 import { parseAllowHosts } from './domain/push-endpoint.js';
 import { checkPublicOrigin } from './domain/public-origin.js';
 import { startCrisisActivation } from './infrastructure/crisis-activation-loop.js';
+import { startAnnouncementLoop } from './infrastructure/announcement-loop.js';
+import { createAnnouncementStore } from './infrastructure/prisma-announcement-store.js';
 import { createCrisisStore } from './infrastructure/prisma-crisis-store.js';
 import { createResponderReader } from './infrastructure/prisma-responder-reader.js';
 import { createDeviceStore } from './infrastructure/prisma-device-store.js';
@@ -86,7 +88,9 @@ userAuth(
   }),
 );
 const crisis = createCrisisStore(db);
+const announcements = createAnnouncementStore(db);
 registerHttp(app.public, {
+  announcements,
   crisis,
   responders: createResponderReader(db),
   inbox: createInboxReader(db),
@@ -132,6 +136,7 @@ const dispatcher = startDispatcher(
   { everyMs: Number(process.env['NOTIFY_DISPATCH_MS'] || 1000), log },
 );
 const crisisLoop = startCrisisActivation(crisis, { log });
+const announcementLoop = startAnnouncementLoop(announcements, { log });
 const relay = startOutboxRelay({ db, js, log, pollMs: 200 });
 const revocations = subscribeRevocations(nc, denylist, log);
 consumerReady = async () => (await emailConsumer.ready()) && (await consumers.ready());
@@ -141,6 +146,7 @@ const shutdown = async (): Promise<void> => {
   await consumers.stop();
   await emailConsumer.stop();
   await crisisLoop.stop();
+  await announcementLoop.stop();
   await relay.stop();
   revocations.unsubscribe();
   await app.stop();

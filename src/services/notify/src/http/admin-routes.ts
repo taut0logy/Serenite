@@ -14,6 +14,7 @@ import {
   signCrisis,
 } from '../application/crisis-numbers.js';
 import type { CrisisStore, CrisisVersion, ResponderReader } from '../application/crisis-ports.js';
+import type { AnnouncementStore } from '../application/announcement-ports.js';
 import { responderReachability } from '../application/responder-reachability.js';
 import {
   cancelBody,
@@ -24,9 +25,11 @@ import {
   signBody,
   versionView,
 } from './crisis-schemas.js';
+import { registerAnnouncementRoutes } from './announcement-routes.js';
 import { asProblem } from './problems.js';
 
 export interface AdminDeps {
+  announcements: AnnouncementStore;
   crisis: CrisisStore;
   responders: ResponderReader;
   clock?: () => Date;
@@ -136,6 +139,7 @@ export function registerAdminRoutes(app: ZodApp, deps: AdminDeps): void {
         });
       },
     );
+    registerAnnouncementRoutes(r, { announcements: deps.announcements, now, fresh, ctx });
     done();
   });
 }

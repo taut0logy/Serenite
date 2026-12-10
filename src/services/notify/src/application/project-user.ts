@@ -11,6 +11,13 @@ export const projectUser = (
     version,
   );
 
+export const projectSuspended = (
+  store: ProjectionStore,
+  userId: string,
+  suspended: boolean,
+  version: number,
+): Promise<void> => store.setSuspended(userId, suspended, version);
+
 export const projectRoles = (
   store: ProjectionStore,
   userId: string,

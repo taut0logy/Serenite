@@ -11,6 +11,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey 
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { activateDue, cancelCrisis } from '../../src/application/crisis-numbers.js';
 import { registerHttp } from '../../src/http/app.js';
+import { createAnnouncementStore } from '../../src/infrastructure/prisma-announcement-store.js';
 import { createCrisisStore } from '../../src/infrastructure/prisma-crisis-store.js';
 import { createDeviceStore } from '../../src/infrastructure/prisma-device-store.js';
 import { createInboxReader } from '../../src/infrastructure/prisma-inbox-reader.js';
@@ -81,6 +82,7 @@ beforeAll(async () => {
     devices: createDeviceStore(h.db),
     allowHosts: [],
     vapidPublicKey: null,
+    announcements: createAnnouncementStore(h.db),
     crisis: createCrisisStore(h.db),
     responders: createResponderReader(h.db),
   });

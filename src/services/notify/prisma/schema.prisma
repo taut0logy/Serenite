@@ -76,12 +76,14 @@ enum DeviceKind {
 }
 
 model Recipient {
-  userId       String   @id @map("user_id")
-  email        String   @default("")
-  name         String   @default("")
-  roles        String[] @default([])
-  version      BigInt   @default(0)
-  rolesVersion BigInt   @default(0) @map("roles_version")
+  userId           String   @id @map("user_id")
+  email            String   @default("")
+  name             String   @default("")
+  roles            String[] @default([])
+  version          BigInt   @default(0)
+  rolesVersion     BigInt   @default(0) @map("roles_version")
+  suspended        Boolean  @default(false)
+  suspendedVersion BigInt   @default(0) @map("suspended_version")
 
   @@map("recipient")
 }
@@ -203,4 +205,22 @@ model CrisisVersion {
 
   @@index([status, liveAt])
   @@map("crisis_version")
+}
+
+model Announcement {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  title       Json
+  body        Json
+  audience    String
+  channels    String[]
+  service     Boolean   @default(false)
+  sendAt      DateTime  @map("send_at") @db.Timestamptz
+  sentAt      DateTime? @map("sent_at") @db.Timestamptz
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([sendAt])
+  @@index([createdAt])
+  @@map("announcement")
 }

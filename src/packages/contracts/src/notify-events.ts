@@ -11,6 +11,9 @@ export const NOTIFICATION_KINDS = [
   'support_claimed',
   'support_reply',
   'rematch_proposed',
+  'announcement',
+  'removed_by_staff',
+  'moved_by_staff',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -22,6 +25,7 @@ export const NotificationRef = z.strictObject({
   occurrenceId: id.optional(),
   threadId: id.optional(),
   proposalId: id.optional(),
+  announcementId: id.optional(),
 });
 export type NotificationRef = z.infer<typeof NotificationRef>;
 
@@ -65,6 +69,10 @@ export function notificationPath(kind: NotificationKind, ref: NotificationRef): 
     case 'support_reply':
       return '/support';
     case 'rematch_proposed':
+    case 'moved_by_staff':
       return '/groups/mine';
+    case 'announcement':
+    case 'removed_by_staff':
+      return FALLBACK;
   }
 }

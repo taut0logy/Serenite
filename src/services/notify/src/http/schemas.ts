@@ -21,9 +21,16 @@ export const item = z.object({
     occurrenceId: z.string().optional(),
     threadId: z.string().optional(),
     proposalId: z.string().optional(),
+    announcementId: z.string().optional(),
   }),
   createdAt: z.iso.datetime(),
   readAt: z.iso.datetime().nullable(),
+  announcement: z
+    .object({
+      title: z.object({ en: z.string(), bn: z.string() }),
+      body: z.object({ en: z.string(), bn: z.string() }),
+    })
+    .nullable(),
 });
 
 export const readBody = z.union([
@@ -46,6 +53,7 @@ export const preferencesBody = z.strictObject({
     checkins: channels,
     support: channels,
     suggestions: channels,
+    announcements: channels.optional(),
     staff: z.strictObject({ push: z.boolean() }).optional(),
   }),
   ...base,
@@ -62,6 +70,7 @@ export const preferencesView = z.object({
     checkins: channels,
     support: channels,
     suggestions: channels,
+    announcements: channels.optional(),
     staff: channels.optional(),
   }),
   ...base,

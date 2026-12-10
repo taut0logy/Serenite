@@ -1,6 +1,6 @@
 import type { EventDef, NotificationKind, NotificationRef } from '@serenite/contracts';
 import type { Preferences } from '../domain/preferences.js';
-import type { Locale } from '../domain/copy.js';
+import type { AnnouncementText, Locale } from '../domain/copy.js';
 import type { Member } from '../domain/recipients.js';
 export interface OutgoingMail {
   to: string;
@@ -76,6 +76,7 @@ export interface ProjectionStore {
     version: number,
   ): Promise<void>;
   setRoles(userId: string, roles: string[], version: number): Promise<void>;
+  setSuspended(userId: string, suspended: boolean, version: number): Promise<void>;
   upsertMember(groupId: string, userId: string, version: number): Promise<void>;
   removeMember(groupId: string, userId: string, version: number): Promise<void>;
   applyGroup(
@@ -121,6 +122,7 @@ export interface InboxStore {
 }
 
 export interface DeliveryTarget {
+  suspended: boolean;
   prefs: Preferences;
   hasEmail: boolean;
   deviceIds: string[];
@@ -166,6 +168,7 @@ export type TaskUpdate =
 export interface TaskTx {
   deliveries: DeliveryLog;
   target(userId: string): Promise<{ email: string; name: string; locale: Locale } | null>;
+  announcement(id: string): Promise<AnnouncementText | null>;
   device(id: string): Promise<PushDevice | null>;
   removeDevice(id: string): Promise<void>;
   touchDevice(id: string, at: Date): Promise<void>;
@@ -183,7 +186,9 @@ export type NotifyErrorCode =
   | 'notify.push_endpoint'
   | 'notify.not_found'
   | 'crisis.second_admin_required'
-  | 'crisis.invalid_state';
+  | 'crisis.invalid_state'
+  | 'notify.announcement_limit'
+  | 'notify.announcement_state';
 
 export class NotifyError extends Error {
   constructor(readonly code: NotifyErrorCode) {
@@ -197,6 +202,7 @@ export interface InboxItem {
   ref: NotificationRef;
   createdAt: Date;
   readAt: Date | null;
+  announcement: AnnouncementText | null;
 }
 
 export interface InboxReader {

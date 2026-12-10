@@ -1,4 +1,9 @@
-import type { SupportClaimed, SupportOpened } from '@serenite/contracts';
+import type {
+  MembershipJoined,
+  MembershipLeft,
+  SupportClaimed,
+  SupportOpened,
+} from '@serenite/contracts';
 import {
   MeetingStarted,
   ReminderDue,
@@ -9,6 +14,7 @@ import {
 import type { Signals } from '../application/ports.js';
 import { onMeetingStarted } from '../application/on-meeting-started.js';
 import { onRematchProposed } from '../application/on-rematch.js';
+import { onStaffMembershipChange } from '../application/on-staff-membership.js';
 import { onReminderDue, type TriggerDeps } from '../application/on-reminder-due.js';
 import {
   onSupportClaimed,
@@ -53,7 +59,29 @@ export function notifyHandlers(opts: {
   });
   const rows = after(
     after(
-      projectionHandlers(),
+      after(
+        after(
+          projectionHandlers(),
+          'notify-member-joined',
+          (e: EventEnvelope<typeof MembershipJoined.data._output>, tx) =>
+            onStaffMembershipChange(
+              deps(tx),
+              'moved_by_staff',
+              e.data,
+              e.aggregateVersion,
+              clock(),
+            ),
+        ),
+        'notify-member-left',
+        (e: EventEnvelope<typeof MembershipLeft.data._output>, tx) =>
+          onStaffMembershipChange(
+            deps(tx),
+            'removed_by_staff',
+            e.data,
+            e.aggregateVersion,
+            clock(),
+          ),
+      ),
       'notify-support-opened',
       (e: EventEnvelope<typeof SupportOpened.data._output>, tx) =>
         onSupportOpened(

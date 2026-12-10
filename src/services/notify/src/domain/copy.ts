@@ -24,6 +24,9 @@ const COPY: Record<
       support_claimed: 'You have a new message on Serenite',
       support_reply: 'You have a new message on Serenite',
       rematch_proposed: 'You have a new suggestion on Serenite',
+      announcement: 'You have a new announcement on Serenite',
+      removed_by_staff: 'The support team removed you from your group',
+      moved_by_staff: 'The support team moved you to a different group',
     },
     link: 'Open Serenite',
     hello: (name) => `Hi ${name},`,
@@ -40,6 +43,9 @@ const COPY: Record<
       support_claimed: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
       support_reply: 'সেরেনাইটে আপনার একটি নতুন বার্তা আছে',
       rematch_proposed: 'সেরেনাইটে আপনার জন্য একটি নতুন পরামর্শ আছে',
+      announcement: 'সেরেনাইটে আপনার একটি নতুন ঘোষণা আছে',
+      removed_by_staff: 'সাপোর্ট টিম আপনাকে আপনার গ্রুপ থেকে সরিয়েছে',
+      moved_by_staff: 'সাপোর্ট টিম আপনাকে অন্য একটি গ্রুপে সরিয়েছে',
     },
     link: 'সেরেনাইট খুলুন',
     hello: (name) => `হ্যালো ${name},`,
@@ -66,6 +72,25 @@ export function renderNotificationEmail(
     c.hello(name),
     { intro: line, links: [{ label: c.link, url: link }], outro: c.outro },
     line,
+  );
+}
+
+export interface AnnouncementText {
+  title: Record<Locale, string>;
+  body: Record<Locale, string>;
+}
+
+export function renderAnnouncementEmail(
+  a: AnnouncementText,
+  locale: Locale,
+  link: string,
+  name: string,
+): RenderedEmail {
+  const c = COPY[locale];
+  return layoutEmail(
+    c.hello(name),
+    { intro: a.body[locale], links: [{ label: c.link, url: link }], outro: c.outro },
+    a.title[locale],
   );
 }
 

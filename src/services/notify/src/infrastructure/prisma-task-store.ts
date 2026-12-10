@@ -1,6 +1,7 @@
 import { NotificationRef, type NotificationKind } from '@serenite/contracts';
 import { retry } from '../application/dispatch.js';
 import type { DueTask, TaskStore, TaskUpdate } from '../application/ports.js';
+import type { AnnouncementText } from '../domain/copy.js';
 import { KIND_SPEC } from '../domain/kinds.js';
 import { PrismaDeliveryLog } from './prisma-delivery-log.js';
 import type { Db, Tx } from './prisma.js';
@@ -72,6 +73,15 @@ export const createTaskStore = (db: Db, log?: Logger): TaskStore => ({
                 email: r.email,
                 name: r.name,
                 locale: p?.locale === 'bn' ? 'bn' : 'en',
+              }
+            );
+          },
+          async announcement(id) {
+            const a = await tx.announcement.findUnique({ where: { id } });
+            return (
+              a && {
+                title: a.title as AnnouncementText['title'],
+                body: a.body as AnnouncementText['body'],
               }
             );
           },

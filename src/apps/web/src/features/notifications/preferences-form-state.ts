@@ -1,7 +1,14 @@
 import type { Preferences } from './notifications-api';
 import type { PreferencesBody } from './preferences-schema';
 
-export const CATEGORIES = ['sessions', 'checkins', 'support', 'suggestions', 'staff'] as const;
+export const CATEGORIES = [
+  'sessions',
+  'checkins',
+  'support',
+  'suggestions',
+  'announcements',
+  'staff',
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 export type Channels = { email: boolean; push: boolean };
 export interface FormState {
@@ -10,7 +17,14 @@ export interface FormState {
 }
 
 const OFF: Channels = { email: false, push: false };
-const NONE = { sessions: OFF, checkins: OFF, support: OFF, suggestions: OFF, staff: OFF };
+const NONE = {
+  sessions: OFF,
+  checkins: OFF,
+  support: OFF,
+  suggestions: OFF,
+  announcements: OFF,
+  staff: OFF,
+};
 
 export function fromServer(p: Preferences, draft: Partial<FormState> | null = null): FormState {
   const { quietHours } = p;

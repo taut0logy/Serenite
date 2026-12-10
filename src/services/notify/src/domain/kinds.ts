@@ -36,4 +36,7 @@ export const KIND_SPEC: Record<NotificationKind, KindSpec> = {
   support_claimed: spec('support', 24 * HOUR),
   support_reply: spec('support', 24 * HOUR),
   rematch_proposed: spec('suggestions', 24 * HOUR),
+  announcement: spec('announcements', 24 * HOUR, { push: false }),
+  removed_by_staff: spec('support', 24 * HOUR, { email: false, push: false }),
+  moved_by_staff: spec('support', 24 * HOUR, { email: false, push: false }),
 };

@@ -54,9 +54,14 @@ const makeTx = (tx: Tx): CrisisTx => ({
     await tx.crisisVersion.update({ where: { id }, data: { status: 'cancelled' } });
   },
   adminsExcluding: (userId) =>
-    tx.recipient.count({ where: { roles: { has: 'admin' }, userId: { not: userId } } }),
+    tx.recipient.count({
+      where: { roles: { has: 'admin' }, suspended: false, userId: { not: userId } },
+    }),
   async isAdmin(userId) {
-    return (await tx.recipient.count({ where: { userId, roles: { has: 'admin' } } })) > 0;
+    return (
+      (await tx.recipient.count({ where: { userId, suspended: false, roles: { has: 'admin' } } })) >
+      0
+    );
   },
   async emit(events) {
     for (const { def, data } of events) {

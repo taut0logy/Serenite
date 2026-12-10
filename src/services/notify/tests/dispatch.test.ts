@@ -39,6 +39,7 @@ function harness(t: DueTask, over: { mail?: () => Promise<unknown>; push?: PushR
       update = await work(t, {
         deliveries,
         target: () => Promise.resolve({ email: 'a@x.test', name: 'Ana', locale: 'en' }),
+        announcement: () => Promise.resolve(null),
         device: () => Promise.resolve({ id: 'd1', endpoint: 'https://e', p256dh: 'p', auth: 'a' }),
         removeDevice: (id) => Promise.resolve(void removed.push(id)),
         touchDevice: () => Promise.resolve(),

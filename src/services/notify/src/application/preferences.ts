@@ -8,7 +8,8 @@ import {
 import { NotifyError, type PreferenceStore } from './ports.js';
 
 type Update = Omit<Preferences, 'categories'> & {
-  categories: Partial<Record<Exclude<Category, 'staff'>, ChannelPrefs>> & {
+  categories: Partial<Record<Exclude<Category, 'staff' | 'announcements'>, ChannelPrefs>> & {
+    announcements?: ChannelPrefs | undefined;
     staff?: { push: boolean } | undefined;
   };
 };
@@ -43,6 +44,7 @@ export async function updatePreferences(
     categories: {
       ...current.categories,
       ...input.categories,
+      announcements: input.categories.announcements ?? current.categories.announcements,
       staff: { ...current.categories.staff, ...input.categories.staff },
     },
     version: current.version + 1,

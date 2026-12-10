@@ -2,7 +2,14 @@ import { type NotificationKind } from '@serenite/contracts';
 import { KIND_SPEC } from './kinds.js';
 import { inQuietHours } from './quiet-hours.js';
 
-export const CATEGORIES = ['sessions', 'checkins', 'support', 'suggestions', 'staff'] as const;
+export const CATEGORIES = [
+  'sessions',
+  'checkins',
+  'support',
+  'suggestions',
+  'announcements',
+  'staff',
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface ChannelPrefs {
@@ -23,6 +30,7 @@ export const DEFAULT_CATEGORIES: Record<Category, ChannelPrefs> = {
   checkins: { email: true, push: true },
   support: { email: false, push: true },
   suggestions: { email: false, push: false },
+  announcements: { email: true, push: false },
   staff: { email: true, push: true },
 };
 

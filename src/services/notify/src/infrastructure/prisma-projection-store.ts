@@ -31,6 +31,15 @@ export const createProjectionStore = (tx: Tx): ProjectionStore => {
         where recipient.roles_version < excluded.roles_version`;
     },
 
+    async setSuspended(userId, suspended, version) {
+      await tx.$executeRaw`insert into recipient (user_id, suspended, suspended_version)
+        select ${userId}::text, ${suspended}::boolean, ${big(version)}::bigint
+        where not exists (select 1 from purged_user where user_id = ${userId})
+        on conflict (user_id) do update
+        set suspended = excluded.suspended, suspended_version = excluded.suspended_version
+        where recipient.suspended_version < excluded.suspended_version`;
+    },
+
     async upsertMember(groupId, userId, version) {
       await setMember(groupId, userId, version, true);
     },

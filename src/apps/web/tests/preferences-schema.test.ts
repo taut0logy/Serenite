@@ -3,7 +3,13 @@ import { preferencesSchema } from '../src/features/notifications/preferences-sch
 
 const channels = { email: true, push: true };
 const body = (quietHours: { start: string; end: string } | null) => ({
-  categories: { sessions: channels, checkins: channels, support: channels, suggestions: channels },
+  categories: {
+    sessions: channels,
+    checkins: channels,
+    support: channels,
+    suggestions: channels,
+    announcements: channels,
+  },
   quietHours,
   timeZone: 'Asia/Dhaka',
   locale: 'en',

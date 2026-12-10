@@ -8,6 +8,8 @@ const status: Record<NotifyErrorCode, number> = {
   'notify.not_found': 404,
   'crisis.second_admin_required': 409,
   'crisis.invalid_state': 409,
+  'notify.announcement_limit': 429,
+  'notify.announcement_state': 409,
 };
 
 export const asProblem = (err: unknown): never => {

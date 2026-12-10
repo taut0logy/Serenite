@@ -1,5 +1,10 @@
 import { notificationPath } from '@serenite/contracts';
-import { localePath, renderNotificationEmail, renderPush } from '../domain/copy.js';
+import {
+  localePath,
+  renderAnnouncementEmail,
+  renderNotificationEmail,
+  renderPush,
+} from '../domain/copy.js';
 import { KIND_SPEC } from '../domain/kinds.js';
 import {
   MailError,
@@ -65,10 +70,19 @@ async function sendEmail(
     localePath(target.locale, notificationPath(task.kind, task.ref)),
     deps.origin,
   ).href;
+  const announcement =
+    task.kind === 'announcement' && task.ref.announcementId
+      ? await tx.announcement(task.ref.announcementId)
+      : null;
+  if (task.kind === 'announcement' && !announcement) {
+    return { status: 'failed', errorCode: 'invalid_task' };
+  }
   try {
     const { messageId } = await deps.mail.send({
       to: target.email,
-      ...renderNotificationEmail(task.kind, target.locale, link, target.name),
+      ...(announcement
+        ? renderAnnouncementEmail(announcement, target.locale, link, target.name)
+        : renderNotificationEmail(task.kind, target.locale, link, target.name)),
     });
     await log.record({ ...base, status: 'sent', messageId });
     return { status: 'sent' };

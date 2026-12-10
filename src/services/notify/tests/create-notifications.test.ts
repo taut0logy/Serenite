@@ -4,6 +4,7 @@ import type { ChannelPlan, DeliveryTarget, InboxRow } from '../src/application/p
 import { withDefaults } from '../src/domain/preferences.js';
 
 const target = (deviceIds: string[], hasEmail = true): DeliveryTarget => ({
+  suspended: false,
   prefs: withDefaults(null),
   hasEmail,
   deviceIds,

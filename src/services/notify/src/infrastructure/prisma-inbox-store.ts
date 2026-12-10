@@ -51,7 +51,7 @@ export const createTargetDirectory = (tx: Tx): TargetDirectory => ({
   async load(userIds) {
     const where = { userId: { in: userIds } };
     const [recipients, prefs, devices] = await Promise.all([
-      tx.recipient.findMany({ where, select: { userId: true, email: true } }),
+      tx.recipient.findMany({ where, select: { userId: true, email: true, suspended: true } }),
       tx.preference.findMany({ where }),
       tx.pushDevice.findMany({ where, select: { id: true, userId: true } }),
     ]);
@@ -61,6 +61,7 @@ export const createTargetDirectory = (tx: Tx): TargetDirectory => ({
         return [
           r.userId,
           {
+            suspended: r.suspended,
             hasEmail: r.email !== '',
             deviceIds: devices.filter((d) => d.userId === r.userId).map((d) => d.id),
             prefs: withDefaults(

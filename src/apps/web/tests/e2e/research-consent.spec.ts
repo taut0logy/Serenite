@@ -14,13 +14,18 @@ const failPut = (page: Page, status: number) =>
       : route.continue(),
   );
 
+const put = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.url().endsWith('/v1/profile/research-consent') && r.request().method() === 'PUT',
+  );
+
 async function turnOn(page: Page) {
   await page.getByRole('button', { name: 'Read and allow research use' }).click();
   const dialog = page.getByRole('dialog', { name: 'Before you allow research use' });
   const confirm = dialog.getByRole('button', { name: 'Allow research use' });
   await expect(confirm).toBeDisabled();
   await dialog.getByRole('checkbox').check();
-  await confirm.click();
+  await Promise.all([put(page), confirm.click()]);
 }
 
 test('R11 turn on through the dialog, reload shows on; turn off in one tap', async ({ page }) => {
@@ -37,7 +42,10 @@ test('R11 turn on through the dialog, reload shows on; turn off in one tap', asy
   await expect(page.getByText('Research use is on.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Research use is on.')).toBeVisible();
-  await page.getByRole('button', { name: 'Turn off research use' }).click();
+  await Promise.all([
+    put(page),
+    page.getByRole('button', { name: 'Turn off research use' }).click(),
+  ]);
   await expect(page.getByText('Research use is off.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Research use is off.')).toBeVisible();

@@ -135,6 +135,6 @@ test('R9 R10 expiry detour and Bangla render without horizontal scroll at 360', 
   await page.setViewportSize({ width: 360, height: 740 });
   await noHorizontalScroll(page);
   revokeSessions(email);
-  await page.reload();
+  await page.reload({ waitUntil: 'commit' });
   await expect(page).toHaveURL(/sign-in\?next=/);
 });

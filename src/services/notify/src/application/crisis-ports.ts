@@ -23,6 +23,7 @@ export interface CrisisTx {
   activate(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
   adminsExcluding(userId: string): Promise<number>;
+  isAdmin(userId: string): Promise<boolean>;
   emit(events: PendingEvent[]): Promise<void>;
 }
 

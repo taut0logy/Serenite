@@ -30,7 +30,7 @@ export function registerInternalRoutes(app: ZodApp, deps: InternalDeps): void {
       },
     },
     async (req, reply) => {
-      await deliverMessage(req.body, deps).catch(asProblem);
+      await deliverMessage(req.body, { ...deps, warn: (m) => req.log.warn(m) }).catch(asProblem);
       return reply.code(202).send(null);
     },
   );

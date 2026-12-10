@@ -6,9 +6,15 @@ import { NotifyError, type MailSender, type SmsSender } from './ports.js';
 
 export async function deliverMessage(
   msg: DeliverMessage,
-  deps: { mail: MailSender; sms: SmsSender; crisis?: CrisisStore; devOrigin?: string },
+  deps: {
+    mail: MailSender;
+    sms: SmsSender;
+    crisis?: CrisisStore;
+    warn?: (m: string) => void;
+    devOrigin?: string;
+  },
 ): Promise<void> {
-  const entries = deps.crisis ? (await publicCrisis(deps.crisis)).entries : undefined;
+  const entries = deps.crisis ? (await publicCrisis(deps.crisis, deps.warn)).entries : undefined;
   let rendered;
   try {
     rendered = renderContactMessage(msg, deps.devOrigin, entries);

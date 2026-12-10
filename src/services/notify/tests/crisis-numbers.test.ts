@@ -8,6 +8,7 @@ import {
   signCrisis,
 } from '../src/application/crisis-numbers.js';
 import type { CrisisStore, CrisisVersion } from '../src/application/crisis-ports.js';
+import { deliverMessage } from '../src/application/deliver-message.js';
 import { responderReachability } from '../src/application/responder-reachability.js';
 import { NotifyError, type PendingEvent } from '../src/application/ports.js';
 
@@ -22,6 +23,7 @@ const entry = {
 };
 
 function fake(otherAdmins: number) {
+  const state = { signerIsAdmin: true };
   const rows = new Map<string, CrisisVersion>();
   const events: PendingEvent[] = [];
   let n = 0;
@@ -67,13 +69,14 @@ function fake(otherAdmins: number) {
           return Promise.resolve();
         },
         adminsExcluding: () => Promise.resolve(otherAdmins),
+        isAdmin: () => Promise.resolve(state.signerIsAdmin),
         emit(e) {
           events.push(...e);
           return Promise.resolve();
         },
       }),
   };
-  return { store, rows, events };
+  return { store, rows, events, state };
 }
 
 const ann = { actorId: 'ann', requestId: 'r' };
@@ -152,4 +155,76 @@ test('fewer than two reachable responders is flagged', async () => {
     (await responderReachability(read([row('a', true, false), row('b', false, true)])))
       .fewerThanTwo,
   ).toBe(false);
+});
+
+test('a draft with only health lines is refused', async () => {
+  const { store } = fake(0);
+  const health = [{ ...entry, kind: 'health' as const }];
+  await expect(draftCrisis(store, ann, health, t0)).rejects.toBeInstanceOf(NotifyError);
+});
+
+test('verifiedOn must be between two years ago and today', async () => {
+  const { store } = fake(0);
+  const d = await draftCrisis(store, ann, [entry], t0);
+  for (const verifiedOn of ['2026-12-12', '2024-12-01']) {
+    await expect(signCrisis(store, ann, d.id, { ...body, verifiedOn }, t0)).rejects.toBeInstanceOf(
+      NotifyError,
+    );
+  }
+  await signCrisis(store, ann, d.id, { ...body, verifiedOn: '2026-12-10' }, t0);
+});
+
+test('a pending version is cancelled by the loop when its signer is no longer admin', async () => {
+  const { store, rows, events, state } = fake(0);
+  const d = await draftCrisis(store, ann, [entry], t0);
+  await signCrisis(store, ann, d.id, body, t0);
+  state.signerIsAdmin = false;
+  expect(await activateDue(store, at(24))).toBe(0);
+  expect(rows.get(d.id)!.status).toBe('cancelled');
+  const last = events.at(-1)!.data as { actorId: string; reason: string; action: string };
+  expect([last.action, last.actorId, last.reason]).toEqual([
+    'crisis.cancelled',
+    'system',
+    'signer no longer admin',
+  ]);
+});
+
+test('a malformed active entry gives the package list and a failed flag', async () => {
+  const { store, rows } = fake(0);
+  const d = await draftCrisis(store, ann, [entry], t0);
+  await signCrisis(store, bob, d.id, body, t0);
+  rows.get(d.id)!.entries = [{ id: 'x', number: '1', kind: 'crisis' }] as never;
+  const warned: string[] = [];
+  const res = await publicCrisis(store, (m) => warned.push(m));
+  expect(res.failed).toBe(true);
+  expect(res.entries).toHaveLength(CRISIS_RESOURCES.length);
+  expect(warned).toHaveLength(1);
+});
+
+test('contact alerts still send when the store fails or an entry is malformed', async () => {
+  const msg = {
+    channel: 'email' as const,
+    to: 'f@example.com',
+    template: 'contact_alert' as const,
+    locale: 'bn' as const,
+    params: { senderName: 'Sam' },
+  };
+  const sent: string[] = [];
+  const deps = {
+    mail: {
+      send: (m: { text: string }) => (sent.push(m.text), Promise.resolve({ messageId: '1' })),
+    },
+    sms: { send: () => Promise.resolve() },
+  };
+  const { store, rows } = fake(0);
+  await deliverMessage(msg, {
+    ...deps,
+    crisis: { ...store, active: () => Promise.reject(new Error('db')) },
+  });
+  const d = await draftCrisis(store, ann, [entry], t0);
+  await signCrisis(store, bob, d.id, body, t0);
+  rows.get(d.id)!.entries = [{ id: 'x' }] as never;
+  await deliverMessage(msg, { ...deps, crisis: store });
+  expect(sent).toHaveLength(2);
+  for (const text of sent) expect(text).toContain('999');
 });

@@ -1,6 +1,6 @@
 import type { DeliverMessage } from '@serenite/contracts';
 import { dialable } from '@serenite/crisis';
-import { packageEntries, type CrisisEntry, type Locale } from './crisis-version.js';
+import { packageEntries, validEntries, type CrisisEntry, type Locale } from './crisis-version.js';
 import { layoutEmail, safeLink, type RenderedEmail } from './templates.js';
 
 const COPY = {
@@ -39,10 +39,11 @@ export function renderContactMessage(
   devOrigin?: string,
   entries: CrisisEntry[] = packageEntries(),
 ): RenderedEmail {
+  const list = validEntries(entries) ?? packageEntries();
   const c = COPY[msg.locale];
   const who = msg.params.senderName;
   if (msg.template === 'contact_alert') {
-    const outro = `${c.numbers} ${numbers(entries, msg.locale)}`;
+    const outro = `${c.numbers} ${numbers(list, msg.locale)}`;
     return layoutEmail(c.hello, { intro: c.alert(who), links: [], outro }, c.alertSubject);
   }
   if (!msg.params.link) throw new Error('invite needs a link');

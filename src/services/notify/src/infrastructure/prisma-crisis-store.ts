@@ -55,6 +55,9 @@ const makeTx = (tx: Tx): CrisisTx => ({
   },
   adminsExcluding: (userId) =>
     tx.recipient.count({ where: { roles: { has: 'admin' }, userId: { not: userId } } }),
+  async isAdmin(userId) {
+    return (await tx.recipient.count({ where: { userId, roles: { has: 'admin' } } })) > 0;
+  },
   async emit(events) {
     for (const { def, data } of events) {
       const { targetId } = data as { targetId: string };

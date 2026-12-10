@@ -9,7 +9,7 @@ import {
 } from '@serenite/service-kit';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { activateDue } from '../../src/application/crisis-numbers.js';
+import { activateDue, cancelCrisis } from '../../src/application/crisis-numbers.js';
 import { registerHttp } from '../../src/http/app.js';
 import { createCrisisStore } from '../../src/infrastructure/prisma-crisis-store.js';
 import { createDeviceStore } from '../../src/infrastructure/prisma-device-store.js';
@@ -95,7 +95,7 @@ afterAll(() => stop());
 
 test('the public route serves the package list until a version is active', async () => {
   const res = await call(null, 'GET', '/v1/crisis-resources');
-  expect(res.headers.get('cache-control')).toBe('public, max-age=300');
+  expect(res.headers.get('cache-control')).toBe('public, max-age=60');
   const { entries } = await json<{ entries: Array<{ number: string }> }>(res);
   expect(entries.map((e) => e.number)).toEqual(CRISIS_RESOURCES.map((r) => r.number));
 });
@@ -170,14 +170,59 @@ test('two activations racing leave exactly one active row', async () => {
   expect(await h.db.crisisVersion.count({ where: { id: { in: ids }, status: 'pending' } })).toBe(0);
 });
 
-test('responders list shows reachability and flags fewer than two', async () => {
+test('a malformed stored entry still gives a 200 with the package list', async () => {
+  const active = (await h.db.crisisVersion.findFirst({ where: { status: 'active' } }))!;
+  await h.db.crisisVersion.update({ where: { id: active.id }, data: { entries: [{ id: 'x' }] } });
+  const res = await call(null, 'GET', '/v1/crisis-resources');
+  await h.db.crisisVersion.update({ where: { id: active.id }, data: { entries: active.entries! } });
+  expect(res.status).toBe(200);
+  expect(res.headers.get('cache-control')).toBe('public, max-age=15');
+  const { entries } = await json<{ entries: Array<{ number: string }> }>(res);
+  expect(entries.map((e) => e.number)).toEqual(CRISIS_RESOURCES.map((r) => r.number));
+});
+
+test('a draft with no emergency or crisis line is 422', async () => {
+  const health = { ...entry, kind: 'health' };
+  expect((await call('adm', 'POST', A, { entries: [health] })).status).toBe(422);
+});
+
+test('cancel racing the activation loop ends consistent: cancelled or active, never both', async () => {
+  await person('sig', ['admin']);
+  const store = createCrisisStore(h.db);
+  const row = await h.db.crisisVersion.create({
+    data: {
+      entries: [entry],
+      draftedBy: 'sig',
+      signedBy: 'sig',
+      status: 'pending',
+      liveAt: new Date(Date.now() - 1000),
+    },
+  });
+  const [cancelled] = await Promise.allSettled([
+    cancelCrisis(store, { actorId: 'ann', requestId: 'r' }, row.id, 'oops', new Date()),
+    activateDue(store, new Date()),
+  ]);
+  const after = (await h.db.crisisVersion.findUnique({ where: { id: row.id } }))!;
+  expect(after.status).toBe(cancelled.status === 'fulfilled' ? 'cancelled' : 'active');
+  expect(await h.db.crisisVersion.count({ where: { status: 'active' } })).toBeLessThanOrEqual(1);
+});
+
+test('responders: stale push or a suppressed address is unreachable; fewerThanTwo follows', async () => {
+  const day = 24 * 3_600_000;
   await person('r1', ['responder']);
   await person('r2', ['responder']);
-  await h.db.recipient.update({ where: { userId: 'r2' }, data: { email: '' } });
   await h.db.pushDevice.create({
-    data: { userId: 'r1', endpoint: 'https://p.test/1', p256dh: 'x', auth: 'y' },
+    data: {
+      userId: 'r1',
+      endpoint: 'https://p.test/1',
+      p256dh: 'x',
+      auth: 'y',
+      lastSuccessAt: new Date(Date.now() - 60 * day),
+    },
   });
-  const res = await json<{
+  await h.db.emailSuppression.create({ data: { address: 'r1@x.test', reason: 'bounce' } });
+  await h.db.emailSuppression.create({ data: { address: 'r2@x.test', reason: 'bounce' } });
+  type Res = {
     responders: Array<{
       userId: string;
       push: boolean;
@@ -185,12 +230,15 @@ test('responders list shows reachability and flags fewer than two', async () => 
       lastActiveAt: string | null;
     }>;
     fewerThanTwo: boolean;
-  }>(await call('ann', 'GET', '/v1/notifications/admin/responders'));
-  expect(res.fewerThanTwo).toBe(true);
-  const r1 = res.responders.find((r) => r.userId === 'r1')!;
+  };
+  const get = async () => json<Res>(await call('ann', 'GET', '/v1/notifications/admin/responders'));
+  const bad = await get();
+  expect(bad.fewerThanTwo).toBe(true);
+  for (const r of bad.responders) expect([r.push, r.email]).toEqual([false, false]);
+  await h.db.emailSuppression.deleteMany();
+  await h.db.pushDevice.updateMany({ data: { lastSuccessAt: new Date() } });
+  const good = await get();
+  expect(good.fewerThanTwo).toBe(false);
+  const r1 = good.responders.find((r) => r.userId === 'r1')!;
   expect([r1.push, r1.email, r1.lastActiveAt === null]).toEqual([true, true, false]);
-  expect(res.responders.find((r) => r.userId === 'r2')).toMatchObject({
-    push: false,
-    email: false,
-  });
 });

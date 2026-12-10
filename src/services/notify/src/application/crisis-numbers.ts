@@ -4,6 +4,8 @@ import {
   canCancel,
   completeEntries,
   decideSign,
+  validEntries,
+  verifiedOnOk,
   packageEntries,
   type CrisisEntry,
   type EntryInput,
@@ -57,14 +59,15 @@ export const draftCrisis = async (
   });
 };
 
-export const signCrisis = (
+export const signCrisis = async (
   store: CrisisStore,
   ctx: AdminCtx,
   id: string,
   body: { reason: string; verifiedOn: string },
   now: Date,
-): Promise<CrisisVersion> =>
-  store.tx(async (tx) => {
+): Promise<CrisisVersion> => {
+  if (!verifiedOnOk(body.verifiedOn, now)) throw new NotifyError('notify.validation');
+  return store.tx(async (tx) => {
     const row = await tx.lock(id);
     if (!row) throw new NotifyError('notify.not_found');
     const decision = decideSign(row, ctx.actorId, await tx.adminsExcluding(ctx.actorId), now);
@@ -84,6 +87,7 @@ export const signCrisis = (
     await tx.emit(events);
     return (await tx.lock(id))!;
   });
+};
 
 export const cancelCrisis = (
   store: CrisisStore,
@@ -106,6 +110,11 @@ export async function activateDue(store: CrisisStore, now: Date): Promise<number
     const done = await store.tx(async (tx) => {
       const row = await tx.lock(id);
       if (row?.status !== 'pending' || !row.liveAt || row.liveAt > now) return false;
+      if (!row.signedBy || !(await tx.isAdmin(row.signedBy))) {
+        await tx.cancel(id);
+        await tx.emit([audit(SYSTEM, now, 'crisis.cancelled', id, 'signer no longer admin')]);
+        return false;
+      }
       await tx.activate(id);
       await tx.emit([audit(SYSTEM, now, 'crisis.activated', id)]);
       return true;
@@ -115,16 +124,23 @@ export async function activateDue(store: CrisisStore, now: Date): Promise<number
   return n;
 }
 
-export const FAIL_CACHE_SECONDS = 15;
-
 export async function publicCrisis(
   store: CrisisStore,
+  warn?: (msg: string) => void,
 ): Promise<{ entries: CrisisEntry[]; verifiedOn: string | null; failed: boolean }> {
+  const fallback = (failed: boolean) => ({
+    entries: packageEntries(),
+    verifiedOn: CRISIS_VERIFIED_ON,
+    failed,
+  });
   try {
     const active = await store.active();
-    if (active) return { entries: active.entries, verifiedOn: active.verifiedOn, failed: false };
-    return { entries: packageEntries(), verifiedOn: CRISIS_VERIFIED_ON, failed: false };
+    if (!active) return fallback(false);
+    const entries = validEntries(active.entries);
+    if (entries) return { entries, verifiedOn: active.verifiedOn, failed: false };
+    warn?.('active crisis version is malformed');
   } catch {
-    return { entries: packageEntries(), verifiedOn: CRISIS_VERIFIED_ON, failed: true };
+    warn?.('crisis version could not be read');
   }
+  return fallback(true);
 }

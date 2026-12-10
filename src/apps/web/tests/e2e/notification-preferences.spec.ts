@@ -6,7 +6,7 @@ import { responder } from './support/support';
 
 test.describe.configure({ timeout: 240_000 });
 
-const PATH = '/account/notifications';
+const PATH = '/account/preferences';
 const SAVED = { hasText: 'Your settings are saved.' };
 
 // Browsers cannot reach a real push service in e2e, so subscribe is stubbed (R17).
@@ -55,7 +55,7 @@ const preferences = async (page: Page) => {
 
 async function openSettings(page: Page) {
   await page.goto(PATH);
-  await expect(page.getByRole('heading', { name: 'Notification settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What to send' })).toBeVisible();
   await expect(group(page, 'Group sessions')).toBeVisible();
 }
 
@@ -181,5 +181,5 @@ test.describe('notification preferences', () => {
 
 test('N13 signed out: the settings page does the A1 detour', async ({ page }) => {
   await page.goto(PATH);
-  await expect(page).toHaveURL(/sign-in.next=%2Faccount%2Fnotifications/);
+  await expect(page).toHaveURL(/sign-in.next=%2Faccount%2Fpreferences/);
 });

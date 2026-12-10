@@ -28,7 +28,7 @@ test('C1 profile edit persists, validates the date of birth and can be cleared',
 });
 
 test('C2 C3 two-factor: wrong code, backup codes warning, then turn off', async ({ page }) => {
-  await registerAndSignIn(page, 'c2');
+  await registerAndSignIn(page, 'c2', '/account/security');
   const card = section(page, 'Two-factor authentication');
   await card.getByRole('button', { name: 'Turn on' }).click();
   await card.locator('input[name=password]').fill(PASSWORD);
@@ -50,7 +50,7 @@ test('C2 C3 two-factor: wrong code, backup codes warning, then turn off', async 
 });
 
 test('C7 unsaved backup codes warn on reload until they are saved', async ({ page }) => {
-  await registerAndSignIn(page, 'c7');
+  await registerAndSignIn(page, 'c7', '/account/security');
   const card = section(page, 'Two-factor authentication');
   const warned = () =>
     page.evaluate(() => {
@@ -76,7 +76,7 @@ test('C4 sessions: list, revoke one, sign out the others', async ({
   playwright,
   baseURL,
 }) => {
-  const email = await registerAndSignIn(page, 'c4');
+  const email = await registerAndSignIn(page, 'c4', '/account/security');
   const other = await playwright.request.newContext({
     ...(baseURL && { baseURL }),
     extraHTTPHeaders: { origin: baseURL ?? '' },
@@ -104,7 +104,7 @@ test('C5 V12 delete account: confirm and password required, wipes the device key
   await registerAndSignIn(page, 'c5');
   await setupPassphraseVault(page, 'my vault passphrase 1', true);
   expect(await databaseNames(page)).toContain('serenite-vault');
-  await page.goto('/account');
+  await page.goto('/account/security');
 
   const card = section(page, 'Delete account');
   await card.getByRole('button', { name: 'Delete my account' }).click();
@@ -114,7 +114,7 @@ test('C5 V12 delete account: confirm and password required, wipes the device key
   await card.locator('input[name=password]').fill('not the password 1');
   await card.getByRole('button', { name: 'Delete account' }).click();
   await expect(card.getByText('That password is not right.')).toBeVisible();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/security$/);
 
   await card.locator('input[name=password]').fill(PASSWORD);
   await card.getByRole('button', { name: 'Delete account' }).click();

@@ -24,7 +24,7 @@ async function turnOn(page: Page) {
 }
 
 test('R11 turn on through the dialog, reload shows on; turn off in one tap', async ({ page }) => {
-  await registerAndSignIn(page, 'r11');
+  await registerAndSignIn(page, 'r11', '/account/preferences');
   await expect(page.getByText('Research use is off.')).toBeVisible();
   await page.getByRole('button', { name: 'Read and allow research use' }).click();
   const dialog = page.getByRole('dialog');
@@ -44,7 +44,7 @@ test('R11 turn on through the dialog, reload shows on; turn off in one tap', asy
 });
 
 test('R11 a failing PUT reverts the switch and shows the message', async ({ page }) => {
-  await registerAndSignIn(page, 'r11f');
+  await registerAndSignIn(page, 'r11f', '/account/preferences');
   await failPut(page, 503);
   await turnOn(page);
   await expect(page.getByText(/could not change research use/)).toBeVisible();
@@ -52,7 +52,7 @@ test('R11 a failing PUT reverts the switch and shows the message', async ({ page
 });
 
 test('R12 turning research consent on leaves calibration consent off', async ({ page }) => {
-  await registerAndSignIn(page, 'r12');
+  await registerAndSignIn(page, 'r12', '/account/preferences');
   await turnOn(page);
   await expect(page.getByText('Research use is on.')).toBeVisible();
   await expect(page.getByText('Sharing is off.')).toBeVisible();
@@ -62,16 +62,16 @@ test('R12 turning research consent on leaves calibration consent off', async ({ 
 });
 
 test('R13 expired session on PUT detours with next and returns to the page', async ({ page }) => {
-  const email = await registerAndSignIn(page, 'r13');
+  const email = await registerAndSignIn(page, 'r13', '/account/preferences');
   await expect(page.getByText('Research use is off.')).toBeVisible();
   revokeSessions(email);
   await turnOn(page);
-  await expect(page).toHaveURL(/sign-in\?next=%2Faccount&expired=1/);
+  await expect(page).toHaveURL(/sign-in\?next=%2Faccount%2Fpreferences&expired=1/);
 });
 
 test('R14 Bangla at 360 without horizontal scroll', async ({ page }) => {
-  await registerAndSignIn(page, 'r14', '/account');
-  await page.goto('/bn/account');
+  await registerAndSignIn(page, 'r14', '/account/preferences');
+  await page.goto('/bn/account/preferences');
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByText('গবেষণায় ব্যবহার বন্ধ আছে।')).toBeVisible();
   await page.getByRole('button', { name: 'পড়ে গবেষণায় ব্যবহারের অনুমতি দিন' }).click();

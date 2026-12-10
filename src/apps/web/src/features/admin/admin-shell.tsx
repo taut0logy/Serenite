@@ -24,7 +24,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <ManageGate adminOnly>
       <div className="grid gap-6">
         <nav aria-label={t('label')}>
-          <div className="hidden gap-1 border-b md:flex">
+          <div className="hidden gap-1 border-b lg:flex">
             {ADMIN_TABS.map(({ href, label }) => (
               <Button
                 key={href}
@@ -38,7 +38,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </Button>
             ))}
           </div>
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="w-full justify-between">

@@ -33,6 +33,9 @@ test('AD4 a crisis draft signed by a second admin goes live and the assessment p
   await signer.goto('/admin/crisis');
   const card = signer.locator('article', { hasText: number });
   await card.getByRole('button', { name: 'Sign', exact: true }).click();
+  await signer
+    .locator('#crisis-verified-on')
+    .fill(new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
   await confirmWithReason(signer, 'Sign', 'e2e verified the numbers');
   await expect(signer.locator('section[aria-labelledby=crisis-live] article')).toContainText(
     number,

@@ -9,7 +9,9 @@ export const announcementsApi = {
   list: () => adminCall(() => notify.GET(BASE)),
 
   preview: (audience: Audience) =>
-    adminCall(() => notify.POST(`${BASE}/preview`, { body: { audience } })),
+    adminCall(() =>
+      notify.POST(`${BASE}/preview`, { body: { audience }, headers: keyed(crypto.randomUUID()) }),
+    ),
 
   create: (key: string, body: ReturnType<typeof toBody>) =>
     adminCall(() => notify.POST(BASE, { body, headers: keyed(key) })),

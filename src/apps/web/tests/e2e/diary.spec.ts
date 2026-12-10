@@ -48,7 +48,7 @@ test('D1-D14 diary: write, edit, mood map, delete everything', async ({ page }, 
   await expect(calendar(page, 'ai')).toHaveCount(1);
   await expect(calendar(page, 'ai')).toHaveAttribute('aria-label', /the diary read Good/);
 
-  await page.goto('/account');
+  await page.goto('/account/security');
   const diary = section(page, 'Delete my diary');
   await diary.getByRole('button', { name: 'Delete everything' }).click();
   const dialog = page.getByRole('dialog');

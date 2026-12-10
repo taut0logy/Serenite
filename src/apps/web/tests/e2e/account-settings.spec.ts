@@ -27,7 +27,7 @@ test('AS2 changing the email needs the mailed link and tells the old address', a
   await page.locator('input[name=email]').fill(next);
   await page.getByRole('button', { name: 'Send confirmation link' }).click();
   await expect(page.getByText(/we sent a confirmation link/)).toBeVisible();
-  await expect(page.getByText(oldEmail)).toBeVisible();
+  await expect(page.getByText(oldEmail).first()).toBeVisible();
 
   const link = await mailedLink(
     next,
@@ -36,7 +36,7 @@ test('AS2 changing the email needs the mailed link and tells the old address', a
   );
   await page.goto(link);
   await expect(page).toHaveURL(/\/account\/profile\?email=changed/);
-  await expect(page.getByText(next)).toBeVisible();
+  await expect(page.getByText(next).first()).toBeVisible();
   await expect.poll(() => mailCount(oldEmail, /email was changed/i)).toBeGreaterThan(0);
 });
 
@@ -44,6 +44,7 @@ test('AS3 signing out other devices ends their sessions', async ({ browser, base
   const email = await createUser(browser, baseURL, 'as3');
   const here = await enter(browser, baseURL, email, '/account/security');
   const other = await enter(browser, baseURL, email, '/account/security');
+  await here.reload();
   const card = section(here, 'Active sessions');
   await expect(card.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Sign out other devices' }).click();

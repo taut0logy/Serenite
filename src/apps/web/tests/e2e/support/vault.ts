@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-export const VAULT_PATH = '/account/private-entries';
+export const VAULT_PATH = '/account/security';
 
 export async function chooseMode(page: Page, label: 'Keep it simple' | 'Only me') {
   await page

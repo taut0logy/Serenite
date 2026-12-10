@@ -68,7 +68,7 @@ test('R5 an escalated result shows resources', async ({ page }) => {
 
 test('R6 due state after aging the assessment through the profile database', async ({ page }) => {
   const email = await sit(page, 'r6');
-  await page.goto('/account');
+  await page.goto('/account/preferences');
   await expect(page.getByText(/^Your next check-in is suggested for/)).toBeVisible();
   ageAssessments(email, 60);
   await page.reload();
@@ -102,7 +102,7 @@ test('R7 R8 consent opt-in, a sitting contributes, withdrawal stops it, a failin
   await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   await sent;
 
-  await page.goto('/account');
+  await page.goto('/account/preferences');
   const saved = page.waitForResponse(
     (r) => r.url().includes('/calibration/consent') && r.request().method() === 'PUT',
   );

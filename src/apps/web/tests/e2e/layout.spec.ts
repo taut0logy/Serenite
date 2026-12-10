@@ -15,7 +15,13 @@ const PUBLIC_PATHS = [
   '/verify-email?verified=1',
   '/verify-email?error=INVALID_TOKEN',
 ];
-const SIGNED_IN_PATHS = ['/account', '/account/private-entries', '/groups', '/groups/mine'];
+const SIGNED_IN_PATHS = [
+  '/account/profile',
+  '/account/security',
+  '/account/preferences',
+  '/groups',
+  '/groups/mine',
+];
 
 const overflows = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > 320);
 
@@ -35,7 +41,7 @@ for (const locale of ['', '/bn']) {
       expect(await overflows(page), `${locale}${path}`).toBe(false);
     }
     await signIn(page, email);
-    await expect(page).toHaveURL(/account$/);
+    await expect(page).toHaveURL(/account\/profile$/);
     for (const path of SIGNED_IN_PATHS) {
       await page.goto(locale + path);
       await expect(page.locator('main')).toBeVisible();

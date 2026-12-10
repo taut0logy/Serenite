@@ -41,7 +41,7 @@ let admin: BrowserContext;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
-  const { page } = await newAdmin(browser, baseURL, '/account');
+  const { page } = await newAdmin(browser, baseURL, '/account/profile');
   admin = page.context();
   const specs = {
     a: body('Alpha', 3),

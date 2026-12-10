@@ -11,7 +11,7 @@ test('AD3 the admin shell shows tabs on wide screens and a menu on narrow ones',
   await page.goto('/admin');
   const width = page.viewportSize()!.width;
   const nav = adminNav(page);
-  if (width >= 768) {
+  if (width >= 1024) {
     await expect(nav.getByRole('link', { name: 'Audit trail' })).toBeVisible();
     await expect(nav.getByRole('button')).toBeHidden();
   } else {

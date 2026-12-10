@@ -34,7 +34,7 @@ export async function responder(browser: Browser, baseURL: string | undefined, n
   const context = await browser.newContext({ ...(baseURL && { baseURL }) });
   const page = await context.newPage();
   await signIn(page, email);
-  await page.waitForURL((url) => !url.pathname.includes('sign-in'));
+  await page.waitForURL(/\/account\/profile$/);
   return { email, page, context };
 }
 

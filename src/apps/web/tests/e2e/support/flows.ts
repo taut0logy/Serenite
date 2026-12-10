@@ -60,7 +60,7 @@ export async function createUser(browser: Browser, baseURL: string | undefined, 
   return email;
 }
 
-export async function registerAndSignIn(page: Page, tag: string, next = '/account') {
+export async function registerAndSignIn(page: Page, tag: string, next = '/account/profile') {
   const email = newEmail(tag);
   await signUpAndVerify(page, email);
   await signIn(page, email, next);
@@ -76,6 +76,7 @@ export async function signOut(page: Page) {
 }
 
 export async function enableTwoFactor(page: Page) {
+  await page.goto('/account/security');
   const card = section(page, 'Two-factor authentication');
   await card.getByRole('button', { name: 'Turn on' }).click();
   await card.locator('input[name=password]').fill(PASSWORD);

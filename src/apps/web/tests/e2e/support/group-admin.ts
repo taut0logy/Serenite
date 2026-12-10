@@ -53,7 +53,7 @@ export async function newAdmin(
 ) {
   const email = await createUser(browser, baseURL, 'ga');
   makeAdmin(email);
-  const page = await enter(browser, baseURL, email, '/account');
+  const page = await enter(browser, baseURL, email, '/account/profile');
   const { secret } = await enableTwoFactor(page);
   await signOut(page);
   await signIn(page, email, next);

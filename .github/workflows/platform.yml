@@ -239,9 +239,12 @@ jobs:
       - name: e2e desktop meeting specs
         if: matrix.part == 'meeting'
         run: pnpm --filter @serenite/web e2e --project=desktop meeting
-      - name: e2e 320 px layout on the mobile project
+      - name: e2e 320 px layout and the admin shell on the mobile project
         if: matrix.part == 'meeting' && !cancelled()
-        run: pnpm --filter @serenite/web e2e --project=mobile layout
+        run: pnpm --filter @serenite/web e2e --project=mobile layout admin-shell
+      - name: e2e admin shell on the tablet project
+        if: matrix.part == 'meeting' && !cancelled()
+        run: pnpm --filter @serenite/web e2e --project=tablet admin-shell
       - name: obs profile alerts end to end
         if: matrix.part == 'smoke'
         env:

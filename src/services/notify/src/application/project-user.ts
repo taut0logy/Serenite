@@ -2,7 +2,7 @@ import type { ProjectionStore } from './ports.js';
 
 export const projectUser = (
   store: ProjectionStore,
-  user: { userId: string; name: string; email?: string },
+  user: { userId: string; name: string; email?: string | undefined },
   version: number,
 ): Promise<void> =>
   store.upsertRecipient(

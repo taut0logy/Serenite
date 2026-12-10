@@ -25,7 +25,7 @@ async function turnOn(page: Page) {
   const confirm = dialog.getByRole('button', { name: 'Allow research use' });
   await expect(confirm).toBeDisabled();
   await dialog.getByRole('checkbox').check();
-  await Promise.all([put(page), confirm.click()]);
+  await confirm.click();
 }
 
 test('R11 turn on through the dialog, reload shows on; turn off in one tap', async ({ page }) => {
@@ -38,7 +38,7 @@ test('R11 turn on through the dialog, reload shows on; turn off in one tap', asy
   await expect(dialog.getByText(/\d/)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Research use is off.')).toBeVisible();
-  await turnOn(page);
+  await Promise.all([put(page), turnOn(page)]);
   await expect(page.getByText('Research use is on.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Research use is on.')).toBeVisible();
@@ -61,7 +61,7 @@ test('R11 a failing PUT reverts the switch and shows the message', async ({ page
 
 test('R12 turning research consent on leaves calibration consent off', async ({ page }) => {
   await registerAndSignIn(page, 'r12', '/account/preferences');
-  await turnOn(page);
+  await Promise.all([put(page), turnOn(page)]);
   await expect(page.getByText('Research use is on.')).toBeVisible();
   await expect(page.getByText('Sharing is off.')).toBeVisible();
   await page.reload();

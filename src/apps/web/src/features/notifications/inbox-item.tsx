@@ -1,14 +1,16 @@
 import { notificationPath } from '@serenite/contracts';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { notificationKey } from './notification-text';
+import { announcementText, notificationKey } from './notification-text';
 import type { InboxItem as Item } from './notifications-api';
 
 export function InboxItem({ item, onOpen }: { item: Item; onOpen: (item: Item) => void }) {
   const t = useTranslations('notifications');
   const format = useFormatter();
+  const locale = useLocale();
   const unread = item.readAt === null;
+  const announcement = item.announcement ? announcementText(item.announcement, locale) : null;
   return (
     <li>
       <Link
@@ -22,8 +24,11 @@ export function InboxItem({ item, onOpen }: { item: Item; onOpen: (item: Item) =
         {unread && <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
         <span className="grid min-w-0 gap-1">
           <span className={cn('break-words', unread && 'font-semibold')}>
-            {t(notificationKey(item.kind))}
+            {announcement?.title || t(notificationKey(item.kind))}
           </span>
+          {announcement?.body && (
+            <span className="whitespace-pre-line break-words text-sm">{announcement.body}</span>
+          )}
           <span className="text-sm text-muted-foreground">
             {format.relativeTime(new Date(item.createdAt))}
             {unread && <span className="sr-only"> {t('unread')}</span>}

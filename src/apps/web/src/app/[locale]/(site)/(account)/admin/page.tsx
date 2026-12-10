@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { requireSession } from '@/features/account/require-session';
-import { AdminOverview } from '@/features/admin/admin-overview';
+import { OverviewBoard } from '@/features/admin/overview/overview-board';
 
 export async function generateMetadata() {
   return { title: (await getTranslations('admin.overview'))('title') };
@@ -8,5 +8,5 @@ export async function generateMetadata() {
 
 export default async function Page() {
   await requireSession();
-  return <AdminOverview />;
+  return <OverviewBoard />;
 }

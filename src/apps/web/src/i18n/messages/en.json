@@ -1816,18 +1816,32 @@
       "audit": "Audit trail",
       "riskRules": "Risk phrases",
       "safety": "Safety",
-      "crisis": "Crisis numbers"
+      "crisis": "Crisis numbers",
+      "announcements": "Announcements",
+      "failedEvents": "Failed events"
     },
     "overview": {
-      "title": "Admin",
-      "description": "Look after people and keep a record of what admins do. Every action here is saved in the audit trail.",
-      "cards": {
-        "users": "Find people, change roles, suspend or restore accounts.",
-        "audit": "See who did what, and when.",
-        "riskRules": "Review and sign off the phrases the companion watches for.",
-        "safety": "Check the support queue and make sure responders can be reached.",
-        "crisis": "Draft, sign and publish the crisis phone numbers everyone sees."
-      }
+      "title": "Overview",
+      "description": "Weekly counts from the last completed weeks. No one is named here.",
+      "note": "A count under five is hidden to protect privacy and shown as \"fewer than five\".",
+      "fewer": "Fewer than five",
+      "weekOf": "Week of {date}",
+      "metrics": {
+        "signUps": "New accounts",
+        "assessments": "Assessments finished",
+        "activeGroups": "Active groups",
+        "attendance": "Meeting attendance",
+        "diaryWriters": "People who wrote in the diary"
+      },
+      "risk": {
+        "title": "Companion concern levels",
+        "concerned": "Concerned",
+        "urgent": "Urgent",
+        "emergency": "Emergency"
+      },
+      "grafana": "Open operations dashboards",
+      "loadFailed": "We could not load the overview.",
+      "empty": "No completed weeks yet."
     },
     "stepUp": {
       "twoFactor": {
@@ -1878,10 +1892,16 @@
       "support_not_found": "That support request no longer exists.",
       "support_not_a_responder": "That person is not a responder.",
       "support_closed": "That support request is already closed.",
-      "notify_validation": "Please check the numbers. Every entry needs both languages, and at least one must be an emergency or crisis line.",
+      "notify_validation": "Please check the text and numbers. Everything needs both languages, and crisis numbers need at least one emergency or crisis line.",
       "notify_not_found": "We could not find this version.",
       "crisis_second_admin_required": "You drafted this version, so a different admin must sign it.",
-      "crisis_invalid_state": "This version has already been signed or closed. Reload the page."
+      "crisis_invalid_state": "This version has already been signed or closed. Reload the page.",
+      "notify_announcement_limit": "You can send three announcements a day. Try again tomorrow.",
+      "notify_announcement_state": "This announcement has already gone out or was cancelled. Reload the list.",
+      "analytics_dlq_not_found": "This event is no longer in the list. Reload it.",
+      "analytics_dlq_unretryable": "This event cannot be replayed from here.",
+      "analytics_dlq_not_retryable": "This event cannot be retried here. Ops replays it by hand.",
+      "analytics_dlq_retry_too_soon": "This event was retried a moment ago. Wait a little before trying again."
     },
     "users": {
       "title": "People",
@@ -2127,6 +2147,95 @@
         "invalid": "Choose a whole number from {min} to {max}.",
         "waitlist": "Let admins move people in even when the group is full",
         "save": "Save capacity"
+      }
+    },
+    "announcements": {
+      "title": "Announcements",
+      "description": "Write a notice in both languages and send it to a group of people. Each send is saved in the audit trail.",
+      "compose": "New announcement",
+      "loadFailed": "We could not load announcements.",
+      "form": {
+        "lang": {
+          "En": "English",
+          "Bn": "Bangla"
+        },
+        "title": "Title",
+        "body": "Message",
+        "audience": "Who receives it",
+        "audiences": {
+          "everyone": "Everyone",
+          "members": "Members",
+          "facilitators": "Facilitators",
+          "responders": "Responders"
+        },
+        "channels": "Where it appears",
+        "channelNames": {
+          "in_app": "In the app",
+          "email": "Email"
+        },
+        "service": "Service notice",
+        "serviceHint": "Use only for account or safety changes. It is sent even to people who turned email off.",
+        "sendAt": "Send later (optional)",
+        "sendAtHint": "Leave empty to send right away.",
+        "review": "Review and send",
+        "issues": {
+          "titleEn": "Add an English title.",
+          "titleBn": "Add a Bangla title.",
+          "bodyEn": "Add an English message.",
+          "bodyBn": "Add a Bangla message.",
+          "tooLong": "One of the texts is too long.",
+          "channels": "Choose at least one place.",
+          "sendAt": "Choose a time in the future."
+        }
+      },
+      "confirm": {
+        "title": "Send this announcement?",
+        "send": "Send",
+        "now": "It goes out right away.",
+        "later": "It goes out at the time you chose.",
+        "fresh": "Sending to everyone needs a recent sign-in. If asked, sign in again and return here.",
+        "audience": {
+          "everyone": "{count, plural, one {This reaches # person with an account.} other {This reaches # people with an account.}}",
+          "members": "{count, plural, one {This reaches # member.} other {This reaches # members.}}",
+          "facilitators": "{count, plural, one {This reaches # facilitator.} other {This reaches # facilitators.}}",
+          "responders": "{count, plural, one {This reaches # responder.} other {This reaches # responders.}}"
+        }
+      },
+      "list": {
+        "title": "Sent and scheduled",
+        "empty": "No announcements yet.",
+        "status": {
+          "sent": "Sent",
+          "scheduled": "Scheduled",
+          "cancelled": "Cancelled"
+        },
+        "service": "Service notice",
+        "cancel": {
+          "label": "Cancel send",
+          "title": "Cancel this announcement?",
+          "body": "It will not be sent. This works only before it goes out."
+        }
+      }
+    },
+    "failed": {
+      "title": "Failed events",
+      "description": "Events a service could not process. Only identifiers are shown, never message text.",
+      "loadFailed": "We could not load failed events.",
+      "empty": "Nothing has failed.",
+      "subject": "Subject: {id}",
+      "error": "Error: {error}",
+      "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+      "keys": "Fields: {keys}",
+      "notRetryable": "This one cannot be retried here. Ops replays it by hand.",
+      "retry": {
+        "label": "Retry",
+        "title": "Retry this event?",
+        "body": "It is sent again to the service that failed. Retrying needs a recent sign-in, and the same event can be retried only after a short wait."
+      },
+      "discard": {
+        "label": "Discard",
+        "title": "Discard this event?",
+        "body": "It is removed from the list and will not be processed."
       }
     }
   }

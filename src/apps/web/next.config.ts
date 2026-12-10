@@ -15,7 +15,6 @@ const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: fileURLToPath(new URL('../../..', import.meta.url)),
   poweredByHeader: false,
-  devIndicators: false,
   // dev pages are served through Traefik on 127.0.0.1:8081
   allowedDevOrigins: ['127.0.0.1'],
   headers: () =>

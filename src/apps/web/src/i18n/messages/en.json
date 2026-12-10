@@ -2467,7 +2467,7 @@
     },
     "sessions": {
       "title": "Group sessions on video, in your browser",
-      "body": "Groups meet on Serenite's own video service, so there is nothing to install and no outside company carries the call.",
+      "body": "Groups meet on Serenite's own video service, right in the browser, so there is nothing to install.",
       "f1": "A waiting room until the facilitator lets you in",
       "f2": "A join link that works once, for you only",
       "f3": "A facilitator who can mute or remove someone",
@@ -2486,7 +2486,7 @@
       },
       "companion": {
         "title": "Support in Bangla or English",
-        "body": "The companion answers by text or voice. Crisis checks run before any reply is written.",
+        "body": "The companion answers by text or voice. Crisis checks run before any reply reaches you.",
         "app": "Companion"
       },
       "mood": {
@@ -2528,7 +2528,7 @@
       "q1": "Who are the groups for?",
       "a1": "Students and people in their twenties and thirties in Bangladesh who want to talk with others going through something similar.",
       "q3": "How is my privacy protected?",
-      "a3": "Your diary and companion notes are encrypted in your browser with your own key. Nobody at Serenite can read them.",
+      "a3": "Diary entries are encrypted in your browser with your own key, so nobody at Serenite can read them. Companion messages go to a language model to write a reply, and you can delete them at any time.",
       "q4": "Who runs the groups?",
       "a4": "Each group has a facilitator from the Serenite team. They open the session, let people in from the waiting room and look after the conversation.",
       "q5": "What if I need help right now?",

@@ -47,20 +47,24 @@ const context = (req: FastifyRequest, reason: string): AdminContext => ({
   reason,
 });
 
-// onRequest, so authorization runs before the idempotency hook and body validation.
+// onRequest, so authorization and the limit run before the idempotency claim; a 429 is never cached.
 const fresh = requireFresh(600);
 const limit = actorLimit({ max: 30, windowMs: 60_000 });
 
 export function registerAdminUserRoutes(app: ZodApp, deps: AdminUserDeps): void {
   void app.register((r: ZodApp, _opts, finish) => {
     r.addHook('onRequest', requireAdmin());
-    r.addHook('preHandler', (req, reply, next) => {
+    r.addHook('onRequest', (req, reply, next) => {
       if (req.method === 'GET') return next();
-      if (typeof req.headers['idempotency-key'] !== 'string') {
-        return next(new AppError('idempotency.key_required', 400));
-      }
       limit.call(r, req, reply, next);
     });
+    r.addHook('preHandler', (req, _reply, next) =>
+      next(
+        req.method !== 'GET' && typeof req.headers['idempotency-key'] !== 'string'
+          ? new AppError('idempotency.key_required', 400)
+          : undefined,
+      ),
+    );
     r.get(
       '/v1/auth/admin/users',
       { schema: { security, querystring: listQuery, response: { 200: userPage, ...read } } },

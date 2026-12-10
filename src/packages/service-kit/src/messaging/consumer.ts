@@ -19,6 +19,17 @@ const durations = meter().createHistogram('serenite.consumer.duration', {
   description: 'Time to handle one delivery',
 });
 
+// Email events carry recovery links; a dead letter keeps the envelope ids but never the body.
+export function deadLetterPayload(subject: string, data: Uint8Array): Uint8Array {
+  if (!subject.startsWith('auth.email.')) return data;
+  try {
+    const envelope = JSON.parse(new TextDecoder().decode(data)) as Record<string, unknown>;
+    return new TextEncoder().encode(JSON.stringify({ ...envelope, data: {} }));
+  } catch {
+    return new Uint8Array();
+  }
+}
+
 export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
   js: JetStreamClient;
   db: { $transaction<R>(fn: (tx: Tx) => Promise<R>, options?: { timeout?: number }): Promise<R> };
@@ -55,7 +66,10 @@ export async function startConsumer<T, Tx extends SqlTx = SqlTx>(opts: {
     // A dead letter must never be lost: retry until stored, keeping the message alive.
     for (let delay = 100; !stopped; delay = Math.min(delay * 2, 5000)) {
       try {
-        await js.publish(`dlq.${durable}`, msg.data, { headers: h, msgID });
+        await js.publish(`dlq.${durable}`, deadLetterPayload(msg.subject, msg.data), {
+          headers: h,
+          msgID,
+        });
         msg.term(reason);
         return;
       } catch (err) {

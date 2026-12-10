@@ -90,6 +90,7 @@ userAuth(
 const crisis = createCrisisStore(db);
 const announcements = createAnnouncementStore(db);
 registerHttp(app.public, {
+  sql: db,
   announcements,
   crisis,
   responders: createResponderReader(db),

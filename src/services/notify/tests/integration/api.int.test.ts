@@ -113,6 +113,7 @@ beforeAll(async () => {
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
   registerHttp(app.public, {
+    sql: h.db,
     inbox: createInboxReader(h.db),
     preferences: createPreferenceStore(h.db),
     devices: createDeviceStore(h.db),

@@ -237,3 +237,26 @@ test('delete needs the typed email, then runs the deletion saga', async () => {
   expect(await audits(target.userId, 'user.deleted')).toHaveLength(1);
   expect((await call('GET', `/users/${target.userId}`)).status).toBe(404);
 });
+
+test('the actor limit answers 429 before any idempotency claim is stored', async () => {
+  const busy = await h.adminSession('busy-admin@example.com');
+  const target = await h.verifiedSession('busy-target@example.com');
+  const path = `/users/${target.userId}/sign-out`;
+  for (let n = 0; n < 30; n++) await h.adminCall(busy.token, 'POST', path, reason);
+  const key = randomUUID();
+  const over = await fetch(`${h.base}/v1/auth/admin${path}`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${busy.token}`,
+      'content-type': 'application/json',
+      'idempotency-key': key,
+    },
+    body: JSON.stringify(reason),
+  });
+  expect(over.status).toBe(429);
+  const claimed = await h.db.$queryRawUnsafe<unknown[]>(
+    'select 1 from kit.idempotency_key where key = $1',
+    key,
+  );
+  expect(claimed).toHaveLength(0);
+});

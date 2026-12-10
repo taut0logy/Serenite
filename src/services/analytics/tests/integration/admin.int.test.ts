@@ -90,6 +90,7 @@ beforeAll(async () => {
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
   registerHttp(app.public, {
+    sql: h.db,
     dlq: await createDlqReader(nc),
     audit: createAuditor(h.db),
     overview: createOverviewReader(h.db),
@@ -220,6 +221,27 @@ test('a failed event shows keys only, and discard removes it with an audit entry
      where type = 'analytics.admin.action.v1'`,
   );
   expect(row).toEqual({ a: 'dlq.discarded', r: 'poison' });
+});
+
+test('a replayed discard with the same key returns the first answer and audits once', async () => {
+  const seq = await dlqCopy('analytics-probe-z', 'auth.user.created.v1', { id: randomUUID() });
+  const send = async () =>
+    fetch(`${base}${F}/${seq}/discard`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${await token(['admin'], ['pwd', 'otp'])}`,
+        'content-type': 'application/json',
+        'idempotency-key': 'replay-discard-1',
+      },
+      body: JSON.stringify({ reason: 'poison' }),
+    });
+  expect((await send()).status).toBe(204);
+  expect((await send()).status).toBe(204);
+  const [row] = await h.rows<{ n: bigint }>(
+    `select count(*) n from kit.outbox_event where envelope->'data'->>'targetId' = $1`,
+    String(seq),
+  );
+  expect(Number(row!.n)).toBe(1);
 });
 
 test('retrying the same failed event twice has one consumer effect', async () => {

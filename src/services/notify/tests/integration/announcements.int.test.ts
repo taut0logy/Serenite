@@ -98,6 +98,7 @@ beforeAll(async () => {
   });
   userAuth(app.public, createUserTokenVerifier({ keys }));
   registerHttp(app.public, {
+    sql: h.db,
     inbox: createInboxReader(h.db),
     preferences: createPreferenceStore(h.db),
     devices: createDeviceStore(h.db),
@@ -133,6 +134,24 @@ test('the fourth announcement in a day is 429, one language is 422, everyone nee
   expect(stale.status).toBe(403);
   expect(((await stale.json()) as { code: string }).code).toBe('auth.reauth_required');
   expect((await call('POST', A, draft({ audience: 'everyone' }))).status).toBe(201);
+});
+
+test('a replayed create with the same key returns the first answer and makes one announcement', async () => {
+  const send = async () =>
+    fetch(`${base}${A}`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${await token('adm')}`,
+        'content-type': 'application/json',
+        'idempotency-key': 'replay-announce-1',
+      },
+      body: JSON.stringify(draft()),
+    });
+  const [first, second] = [await send(), await send()];
+  expect(first.status).toBe(201);
+  expect(second.status).toBe(201);
+  expect(await second.json()).toEqual(await first.json());
+  expect(await h.db.announcement.count()).toBe(1);
 });
 
 test('preview counts exactly, skips suspended people and cancel stops a scheduled send', async () => {

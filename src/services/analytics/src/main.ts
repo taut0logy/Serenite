@@ -52,6 +52,7 @@ userAuth(
 );
 const nc = await nats;
 registerHttp(app.public, {
+  sql: db,
   dlq: await createDlqReader(nc),
   audit: createAuditor(db),
   overview: createOverviewReader(db),

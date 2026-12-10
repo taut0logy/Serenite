@@ -108,3 +108,38 @@ test('companion, contacts, settings and risk phrases: no horizontal scroll at 32
   expect(await overflows(admin.page), '/bn/admin/risk-rules editor').toBe(false);
   await admin.page.context().close();
 });
+
+for (const locale of ['', '/bn']) {
+  test(`admin console and settings: no horizontal scroll at 320 px (${locale || 'en'}) (layout)`, async ({
+    browser,
+    baseURL,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile', 'the width is fixed, one project is enough');
+    const { email, page } = await newAdmin(browser, baseURL, '/admin');
+    const paths = [
+      '/admin',
+      '/admin/users',
+      '/admin/audit',
+      '/admin/safety',
+      '/admin/crisis',
+      '/admin/announcements',
+      '/admin/failed-events',
+      '/account/profile',
+      '/account/security',
+      '/account/preferences',
+    ];
+    for (const path of paths) {
+      await page.goto(locale + path);
+      await expect(page.locator('main')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await overflows(page), `${locale}${path}`).toBe(false);
+    }
+    await page.goto(`${locale}/admin/users`);
+    await page.locator('#user-q').fill(email);
+    await page.locator('main a[href*="/admin/users/"]').first().click();
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await overflows(page), `${locale}/admin/users/<id>`).toBe(false);
+    await page.context().close();
+  });
+}

@@ -35,8 +35,12 @@ export async function ensureRules(browser: Browser, baseURL: string | undefined)
     await page.getByLabel('Phrase', { exact: true }).last().fill(phrase);
     await page.getByLabel('What happens').last().selectOption({ label: level });
   }
+  const versions = page.getByRole('heading', { level: 2, name: /^Version \d+/ });
+  const before = await versions.count();
   await page.getByRole('button', { name: 'Save as a new draft' }).click();
   await expect(page.getByText('Draft saved.')).toBeVisible();
+  // newest first: sign only after the new draft's card is listed
+  await expect(versions).toHaveCount(before + 1);
   await page.getByRole('button', { name: 'Sign off', exact: true }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign off', exact: true }).click();
   await expect(page.getByText('Version signed off.')).toBeVisible();

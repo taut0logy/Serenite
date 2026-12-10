@@ -18,6 +18,8 @@ const KNOWN = [
   'key_vault_version_conflict',
   'totp_already_enabled',
   'unauthorized',
+  'reauth_required',
+  'two_factor_required',
 ] as const;
 
 export type ProblemKey = (typeof KNOWN)[number] | 'server' | 'network' | 'generic';

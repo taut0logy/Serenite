@@ -14,7 +14,7 @@
       "support": "Support",
       "queue": "Queue",
       "manageGroups": "Manage groups",
-      "riskRules": "Risk phrases",
+      "admin": "Admin",
       "groups": "Groups",
       "diary": "Diary",
       "companion": "Companion"
@@ -195,7 +195,9 @@
       "invalid_profile": "Please check your name and date of birth.",
       "key_vault_version_conflict": "Your private entries settings changed somewhere else. We refreshed them, so please try again.",
       "totp_already_enabled": "Two-factor authentication is already on.",
-      "unauthorized": "Your session has ended. Please sign in again."
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "reauth_required": "Please sign in again to do this, then try again.",
+      "two_factor_required": "Turn on two-factor sign-in to use the admin pages."
     },
     "social": {
       "continue": "Continue with {provider}",
@@ -1786,6 +1788,153 @@
       "reload": "Reload",
       "expired": "Your session ended. Your changes are still here. Sign in again in a new tab, then come back and save.",
       "signIn": "Sign in again"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "nav": {
+      "label": "Admin sections",
+      "overview": "Overview",
+      "users": "People",
+      "audit": "Audit trail",
+      "riskRules": "Risk phrases"
+    },
+    "overview": {
+      "title": "Admin",
+      "description": "Look after people and keep a record of what admins do. Every action here is saved in the audit trail.",
+      "cards": {
+        "users": "Find people, change roles, suspend or restore accounts.",
+        "audit": "See who did what, and when.",
+        "riskRules": "Review and sign off the phrases the companion watches for."
+      }
+    },
+    "stepUp": {
+      "twoFactor": {
+        "title": "Turn on two-factor sign-in",
+        "body": "Admin pages need two-factor sign-in. Turn it on in your account, then sign in again.",
+        "action": "Open my account"
+      }
+    },
+    "reason": {
+      "label": "Reason",
+      "hint": "Say why, in a few words. It is saved in the audit trail.",
+      "tooLong": "Please shorten the reason.",
+      "typed": "Type {value} to confirm",
+      "back": "Back"
+    },
+    "list": {
+      "more": "Show more",
+      "moreFailed": "We could not load more. Please try again."
+    },
+    "problems": {
+      "stepUp": "Follow the notice at the top of the page to continue.",
+      "admin_self_action": "You cannot do this to your own account.",
+      "admin_last_admin": "This is the last active admin, so the role or account cannot be changed.",
+      "admin_not_suspended": "This account is not suspended.",
+      "admin_already_verified": "This email address is already verified.",
+      "admin_confirm_mismatch": "The email you typed does not match.",
+      "admin_invalid_until": "Choose a time in the future.",
+      "auth_user_not_found": "We could not find this person.",
+      "auth_forbidden": "You do not have access to this.",
+      "auth_invalid_cursor": "The list changed. Please reload it.",
+      "idempotency_key_required": "Something went wrong on our side. Please try again."
+    },
+    "users": {
+      "title": "People",
+      "description": "Search for people and manage their access. No health information is shown here.",
+      "search": "Search by name or email",
+      "role": "Role",
+      "status": "Status",
+      "any": "Any",
+      "roles": {
+        "user": "Member",
+        "facilitator": "Facilitator",
+        "responder": "Responder",
+        "admin": "Admin"
+      },
+      "statuses": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "deletion_pending": "Deletion pending"
+      },
+      "empty": "No one matches.",
+      "loadFailed": "We could not load people.",
+      "lastSignIn": "Last signed in {when}",
+      "neverSignedIn": "Has not signed in yet",
+      "done": "Done.",
+      "person": {
+        "title": "Person",
+        "back": "Back to people",
+        "loadFailed": "We could not load this person.",
+        "joined": "Joined {when}",
+        "roles": "Roles",
+        "rolesHint": "What this person can do on the platform.",
+        "saveRoles": "Save roles",
+        "rolesDialog": "Change roles",
+        "sessions": "Signed-in devices",
+        "noSessions": "No active sessions.",
+        "unknownDevice": "Unknown device",
+        "lastSeen": "Last seen {when}",
+        "history": "Account history",
+        "historyFailed": "We could not load the history.",
+        "noHistory": "Nothing recorded yet."
+      },
+      "actions": {
+        "title": "Actions",
+        "done": "Done.",
+        "suspend": {
+          "label": "Suspend",
+          "title": "Suspend this account",
+          "body": "They are signed out everywhere and cannot sign in until restored.",
+          "until": "Suspend until (optional)"
+        },
+        "restore": {
+          "label": "Restore",
+          "title": "Restore this account",
+          "body": "They can sign in again."
+        },
+        "signOut": {
+          "label": "Sign out everywhere",
+          "title": "Sign out everywhere",
+          "body": "Every device this person is signed in on is signed out."
+        },
+        "resendVerification": {
+          "label": "Resend verification",
+          "title": "Resend verification email",
+          "body": "We send another email to confirm the address."
+        },
+        "resetTwoFactor": {
+          "label": "Reset two-factor",
+          "title": "Reset two-factor sign-in",
+          "body": "Two-factor sign-in is turned off for this person. They can set it up again."
+        },
+        "remove": {
+          "label": "Delete account",
+          "title": "Delete this account",
+          "body": "This starts deleting the account and its data. It cannot be undone."
+        }
+      }
+    },
+    "audit": {
+      "title": "Audit trail",
+      "description": "A record of admin actions. It shows ids and reasons only, and entries are kept for two years.",
+      "filters": {
+        "actor": "Who did it (id)",
+        "target": "Who or what it was done to (id)",
+        "action": "Action",
+        "service": "Service",
+        "from": "From",
+        "to": "Until"
+      },
+      "export": "Download as CSV",
+      "empty": "No entries match.",
+      "loadFailed": "We could not load the audit trail.",
+      "row": {
+        "actor": "By {id} ({role})",
+        "target": "On {type} {id}",
+        "service": "Service: {service}",
+        "reason": "Reason: {reason}"
+      }
     }
   }
 }

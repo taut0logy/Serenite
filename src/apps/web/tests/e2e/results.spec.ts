@@ -36,16 +36,17 @@ test('R1 R2 results after a sitting and the empty state before one', async ({ pa
   await noHorizontalScroll(page);
 });
 
-test('R3 R4 history paginates and comparison appears with two assessments', async ({ page }) => {
+test('R3 R4 members see only the latest check-in; comparison appears with two', async ({
+  page,
+}) => {
   const email = await sit(page, 'r3');
   cloneAssessments(email, 12);
   await page.goto(RESULTS);
   await expect(page.getByRole('heading', { name: 'Since your last check-in' })).toBeVisible();
   await expect(page.getByText(/Once you have completed two check-ins/)).toHaveCount(0);
   const rows = page.locator('#history-title ~ ul > li');
-  await expect(rows).toHaveCount(10);
-  await page.getByRole('button', { name: 'Show earlier check-ins' }).click();
-  await expect(rows).toHaveCount(13);
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Show earlier check-ins' })).toHaveCount(0);
   await noHorizontalScroll(page);
 });
 

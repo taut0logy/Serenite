@@ -9,6 +9,7 @@ import {
   groupName,
   groupsDb,
   newAdmin,
+  passTwoFactor,
   newFacilitator,
   newGroup,
   userIdOf,
@@ -264,6 +265,7 @@ test('G29 expiry detour; Bangla at 360 without horizontal scroll', async ({ brow
   await a.getByRole('button', { name: 'Save changes' }).click();
   await expect(a).toHaveURL(new RegExp(`/sign-in\\?next=${encodeURIComponent(path)}&expired=1`));
   await submitSignIn(a, email);
+  await passTwoFactor(a);
   await a.waitForURL((url) => url.pathname === path);
   await expect(a.getByRole('heading', { name })).toBeVisible();
 

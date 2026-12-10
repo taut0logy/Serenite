@@ -65,6 +65,15 @@ export async function newAdmin(
   return { email, page };
 }
 
+// Admins always answer a 2FA challenge after signing in, including after an expiry detour.
+export async function passTwoFactor(page: Page) {
+  const login = adminLogins.get(page);
+  if (!login) throw new Error('no 2FA login recorded for this admin page');
+  await expect(page).toHaveURL(/two-factor/);
+  await page.locator('input[name=code]').fill(totp(login.secret));
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+}
+
 export async function newFacilitator(browser: Browser, baseURL: string | undefined, admin: Page) {
   const email = await createUser(browser, baseURL, 'gf');
   await grantRole(admin, email, 'facilitator');

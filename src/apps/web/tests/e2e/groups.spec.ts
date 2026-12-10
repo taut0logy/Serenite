@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { answerUntil, noHorizontalScroll, startSitting } from './support/assessment';
+import { newAdmin } from './support/group-admin';
 import { query, revokeSessions } from './support/db';
 import {
   newEmail,
   registerAndSignIn,
-  signIn,
   signUpAndVerify,
   submitSignIn,
 } from './support/flows';
@@ -15,7 +15,6 @@ import {
   escalateInMatcher,
   groupsDb,
   insertSuggestion,
-  makeAdmin,
   setLatestEligibility,
 } from './support/groups';
 
@@ -47,13 +46,8 @@ let admin: BrowserContext;
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.setTimeout(240_000);
-  admin = await browser.newContext({ ...(baseURL && { baseURL }) });
-  const page = await admin.newPage();
-  const email = newEmail('g-admin');
-  await signUpAndVerify(page, email);
-  makeAdmin(email);
-  await signIn(page, email, '/account');
-  await page.waitForURL(/\/account$/);
+  const { page } = await newAdmin(browser, baseURL, '/account');
+  admin = page.context();
   const specs = {
     a: body('Alpha', 3),
     b: body('Beta', -3),

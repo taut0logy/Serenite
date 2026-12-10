@@ -159,6 +159,11 @@ test('request errors: missing key, unknown seq, retired subject, body without id
   const blocked = await call('POST', `${F}/${roleSeq}/retry`, { body: { reason: 'x' } });
   expect(blocked.status).toBe(409);
   expect(((await blocked.json()) as { code: string }).code).toBe('analytics.dlq_not_retryable');
+  for (const subject of ['groups.admin.action.v1', 'groups.membership.joined.v1']) {
+    const seq = await dlqCopy('analytics-probe-y', subject, { id: randomUUID() });
+    const r = await call('POST', `${F}/${seq}/retry`, { body: { reason: 'x' } });
+    expect(r.status).toBe(409);
+  }
   const list = (await (await call('GET', `${F}?cursor=${roleSeq - 1}`)).json()) as unknown;
   expect(list).toHaveProperty('nextCursor');
   expect((list as { items: Array<{ seq: number; retryable: boolean }> }).items[0]).toMatchObject({

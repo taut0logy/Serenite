@@ -271,18 +271,17 @@ export const SERVICE_POLICY: Record<ServiceName, ServicePolicy> = {
   },
 };
 
-// Retry grant: never identity, role, email, risk, support or reminder subjects, so a compromised
-// analytics cannot forge them. Those are replayed by hand (deploy.md).
-const NOT_RETRYABLE = /^auth\.|\.risk\.|\.support\.|\.reminder\./;
-export const RETRYABLE_SUBJECTS: ReadonlySet<string> = new Set(
-  Object.values(SERVICE_POLICY)
-    .flatMap((p) => p.consume.map((c) => c.filter))
-    .filter((s) => !NOT_RETRYABLE.test(s)),
-);
+// Retry grant: an explicit allow-list of events only analytics consumes (fact projections), so a
+// compromised analytics cannot forge membership, roles, alerts or audit rows. The rest is replayed
+// by hand (deploy.md).
+export const RETRYABLE_SUBJECTS: ReadonlySet<string> = new Set([
+  ResearchConsentChanged.type,
+  DiaryEntrySaved.type,
+]);
 
 SERVICE_POLICY.analytics.publish.push(
   '$JS.API.STREAM.INFO.DLQ',
   '$JS.API.STREAM.MSG.GET.DLQ',
   '$JS.API.STREAM.MSG.DELETE.DLQ',
-  ...[...RETRYABLE_SUBJECTS].filter((s) => !s.startsWith('analytics.')),
+  ...RETRYABLE_SUBJECTS,
 );

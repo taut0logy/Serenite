@@ -3,12 +3,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { answerUntil, noHorizontalScroll, startSitting } from './support/assessment';
 import { newAdmin } from './support/group-admin';
 import { query, revokeSessions } from './support/db';
-import {
-  newEmail,
-  registerAndSignIn,
-  signUpAndVerify,
-  submitSignIn,
-} from './support/flows';
+import { newEmail, registerAndSignIn, signUpAndVerify, submitSignIn } from './support/flows';
 import {
   archiveGroup,
   createGroup,

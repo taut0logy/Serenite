@@ -14,6 +14,7 @@ import { AuthCard } from './auth-card';
 import { authClient } from './auth-client';
 import { FormError } from './form-error';
 import { PasswordField } from './password-field';
+import { CrisisResources } from '@/features/assessment/crisis-resources';
 import { problemKey, settle } from './problem';
 import { ResendVerification } from './resend-verification';
 import { signInSchema, type SignInValues } from './schemas';
@@ -38,6 +39,7 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
   const expired = params.get('expired') === '1';
   const social = socialError(params.get('error'));
   const [unverified, setUnverified] = useState<string | null>(null);
+  const [suspended, setSuspended] = useState(false);
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema(validation)),
     defaultValues: { email: '', password: '' },
@@ -45,10 +47,12 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
 
   const onSubmit = async (values: SignInValues) => {
     setUnverified(null);
+    setSuspended(false);
     markSigningOut(false);
     const { data, error: failure } = await settle(() => authClient.signIn.email(values));
     if (failure) {
       if (problemKey(failure) === 'email_not_verified') setUnverified(values.email);
+      setSuspended(problemKey(failure) === 'banned_user');
       return form.setError('root', { message: problem(failure) });
     }
     if (data && 'twoFactorRedirect' in data) router.push(carry('/two-factor'));
@@ -93,6 +97,12 @@ export function SignInForm({ providers }: { providers: SocialProvider[] }) {
           className="grid gap-4"
         >
           <FormError>{unverified && <ResendVerification email={unverified} />}</FormError>
+          {suspended && (
+            <div className="grid gap-3">
+              <p className="text-sm">{t('suspendedHelp')}</p>
+              <CrisisResources />
+            </div>
+          )}
           <TextField
             name="email"
             label={common('email')}

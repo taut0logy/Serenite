@@ -60,7 +60,7 @@ export const grantRole = async (
 
 export const createGroup = async (adminPage: Page, body: object) => {
   const res = await adminPage.request.post('/v1/groups', {
-    headers: await authed(adminPage),
+    headers: { ...(await authed(adminPage)), 'idempotency-key': randomUUID() },
     data: body,
   });
   if (!res.ok()) throw new Error(`create group ${res.status()} ${await res.text()}`);
@@ -69,7 +69,7 @@ export const createGroup = async (adminPage: Page, body: object) => {
 
 export const archiveGroup = async (adminPage: Page, groupId: string) => {
   const res = await adminPage.request.delete(`/v1/groups/${groupId}`, {
-    headers: await authed(adminPage),
+    headers: { ...(await authed(adminPage)), 'idempotency-key': randomUUID() },
   });
   if (!res.ok()) throw new Error(`archive group ${res.status()}`);
 };

@@ -196,7 +196,8 @@
       "totp_already_enabled": "Two-factor authentication is already on.",
       "unauthorized": "Your session has ended. Please sign in again.",
       "reauth_required": "Please sign in again to do this, then try again.",
-      "two_factor_required": "Turn on two-factor sign-in to use the admin pages."
+      "two_factor_required": "Turn on two-factor sign-in to use the admin pages.",
+      "banned_user": "This account is suspended, so you cannot sign in right now. If you think this is a mistake, please contact support."
     },
     "social": {
       "continue": "Continue with {provider}",
@@ -238,7 +239,8 @@
         "sending": "Sending",
         "sent": "If that address needs verifying, a new link is on its way."
       },
-      "expired": "Your session has ended. Please sign in again."
+      "expired": "Your session has ended. Please sign in again.",
+      "suspendedHelp": "If you are in crisis or need to talk to someone now, these lines are open to everyone."
     },
     "forgotPassword": {
       "title": "Reset your password",

@@ -77,11 +77,12 @@ export function GroupForm({
     const body = seed ? { ...rest, seed } : rest;
     const result = await attempt(() =>
       group
-        ? updateGroup(group.id, group.version, body)
+        ? updateGroup(key.current, group.id, group.version, body)
         : createGroup(key.current, { ...rest, seed: seed ?? {}, schedule: null }),
     );
     if ('data' in result) {
       if (!group) return router.push(`/groups/manage/${result.data.id}`);
+      key.current = crypto.randomUUID();
       toast.success(t('saved'));
       form.reset(defaultsOf(result.data));
       return onSaved?.(result.data);

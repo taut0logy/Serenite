@@ -20,6 +20,7 @@ const KNOWN = [
   'unauthorized',
   'reauth_required',
   'two_factor_required',
+  'banned_user',
 ] as const;
 
 export type ProblemKey = (typeof KNOWN)[number] | 'server' | 'network' | 'generic';

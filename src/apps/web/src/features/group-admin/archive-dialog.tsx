@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import { archiveGroup, attempt, type Group } from './admin-api';
@@ -13,10 +13,14 @@ export function ArchiveDialog({ group }: { group: Group }) {
   const problem = useGroupProblem();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const key = useRef(crypto.randomUUID());
 
   const confirm = async (): Promise<string | null> => {
-    const result = await attempt(() => archiveGroup(group.id));
-    if ('error' in result) return problem(result.error);
+    const result = await attempt(() => archiveGroup(key.current, group.id));
+    if ('error' in result) {
+      key.current = crypto.randomUUID();
+      return problem(result.error);
+    }
     router.replace('/groups/manage');
     return null;
   };

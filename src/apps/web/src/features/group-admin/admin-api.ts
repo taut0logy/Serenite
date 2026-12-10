@@ -63,17 +63,26 @@ export async function createGroup(key: string, body: GroupFields & { schedule?: 
   throw apiProblem(error, response);
 }
 
-export async function updateGroup(id: string, expectedVersion: number, body: Partial<GroupFields>) {
+export async function updateGroup(
+  key: string,
+  id: string,
+  expectedVersion: number,
+  body: Partial<GroupFields>,
+) {
   const { data, error, response } = await groups.PATCH('/v1/groups/{id}', {
     params: { path: { id } },
     body: { expectedVersion, ...body },
+    headers: { 'Idempotency-Key': key },
   });
   if (data) return data;
   throw apiProblem(error, response);
 }
 
-export async function archiveGroup(id: string) {
-  const { error, response } = await groups.DELETE('/v1/groups/{id}', { params: { path: { id } } });
+export async function archiveGroup(key: string, id: string) {
+  const { error, response } = await groups.DELETE('/v1/groups/{id}', {
+    params: { path: { id } },
+    headers: { 'Idempotency-Key': key },
+  });
   if (error) throw apiProblem(error, response);
 }
 

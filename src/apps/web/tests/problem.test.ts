@@ -13,6 +13,7 @@ describe('problemKey', () => {
     [{ status: 400, code: 'auth.invalid_backup_code' }, 'invalid_backup_code'],
     [{ status: 403, code: 'auth.account_temporarily_locked' }, 'account_temporarily_locked'],
     [{ status: 401, code: 'auth.invalid_two_factor_cookie' }, 'invalid_two_factor_cookie'],
+    [{ status: 403, code: 'auth.banned_user' }, 'banned_user'],
   ] as const)('maps %j', (error, key) => expect(problemKey(error)).toBe(key));
 
   it('falls back by status when the code is unknown or missing', () => {

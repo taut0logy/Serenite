@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { StepUpRequired } from '../admin/step-up';
 import { ConfirmDialog } from '@/features/group-admin/confirm-dialog';
 import { useAssistantProblem } from '../companion/use-assistant-problem';
 import { rulesApi, type RuleSet } from './rules-api';
@@ -32,7 +33,7 @@ export function RuleSetCard({
       onSigned();
       return null;
     } catch (cause) {
-      return problem(cause);
+      return cause instanceof StepUpRequired ? null : problem(cause);
     }
   };
 

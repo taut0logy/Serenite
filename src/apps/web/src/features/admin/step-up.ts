@@ -1,4 +1,5 @@
 export const STEP_UP_EVENT = 'admin:step-up';
+export const STEP_UP_CLEAR_EVENT = 'admin:step-up-clear';
 
 export type StepUpKind = 'reauth' | 'two_factor';
 
@@ -15,7 +16,9 @@ export class StepUpRequired extends Error {
 
 export async function withStepUp<T>(call: () => Promise<T>): Promise<T> {
   try {
-    return await call();
+    const result = await call();
+    window.dispatchEvent(new Event(STEP_UP_CLEAR_EVENT));
+    return result;
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     const kind = typeof code === 'string' ? KINDS[code] : undefined;

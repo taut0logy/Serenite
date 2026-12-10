@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAdminProblem } from '../use-admin-problem';
 import { PagedFooter } from '../paged-footer';
+import { useDebounced } from '../use-debounced';
 import { usePagedList } from '../use-paged-list';
 import { AuditRows } from './audit-rows';
 import { auditApi, type AuditFilter } from './audit-api';
@@ -31,23 +32,29 @@ export function AuditBoard() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [exportError, setExportError] = useState<string | null>(null);
+  const badRange = Boolean(from && to && from > to);
   const filter: AuditFilter = {
     ...(text.actor.trim() && { actor: text.actor.trim() }),
     ...(text.target.trim() && { target: text.target.trim() }),
     ...(text.action.trim() && { action: text.action.trim() }),
     ...(text.service.trim() && { service: text.service.trim() }),
-    ...(from && { from: dayStart(from) }),
-    ...(to && { to: dayEnd(to) }),
+    ...(!badRange && from && { from: dayStart(from) }),
+    ...(!badRange && to && { to: dayEnd(to) }),
   };
-  const { items, hasMore, failed, more, load, loadMore } = usePagedList(auditApi.list, filter);
+  const { items, hasMore, failed, more, load, loadMore } = usePagedList(
+    auditApi.list,
+    useDebounced(filter),
+  );
 
   const download = async () => {
     setExportError(null);
     try {
       const url = URL.createObjectURL(await auditApi.csv(filter));
       const link = Object.assign(document.createElement('a'), { href: url, download: 'audit.csv' });
+      document.body.append(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (error) {
       setExportError(problem(error));
     }
@@ -81,10 +88,11 @@ export function AuditBoard() {
         </div>
       </div>
       <div className="grid justify-items-start gap-2">
-        <Button variant="outline" onClick={() => void download()}>
+        <Button variant="outline" disabled={badRange} onClick={() => void download()}>
           <DownloadIcon aria-hidden />
           {t('export')}
         </Button>
+        {badRange && <p role="alert">{t('rangeInvalid')}</p>}
         {exportError && <p role="alert">{exportError}</p>}
       </div>
       {failed && <LoadFailed message={t('loadFailed')} onRetry={() => void load()} />}

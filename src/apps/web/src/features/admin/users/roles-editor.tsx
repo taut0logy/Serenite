@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ReasonDialog } from '../reason-dialog';
+import { StepUpRequired } from '../step-up';
 import { useAdminProblem } from '../use-admin-problem';
 import { useIdempotencyKey } from '../use-idempotency-key';
 import { ROLES, usersApi, type Role, type UserDetail } from './users-api';
@@ -28,7 +29,7 @@ export function RolesEditor({ user, onChanged }: { user: UserDetail; onChanged: 
 
   const save = async (reason: string) => {
     try {
-      await withKey((key) =>
+      await withKey('roles', (key) =>
         usersApi.setRoles(
           user.id,
           key,
@@ -40,7 +41,7 @@ export function RolesEditor({ user, onChanged }: { user: UserDetail; onChanged: 
       onChanged();
       return null;
     } catch (error) {
-      return problem(error);
+      return error instanceof StepUpRequired ? null : problem(error);
     }
   };
 

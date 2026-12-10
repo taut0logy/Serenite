@@ -1,5 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { STEP_UP_EVENT, StepUpRequired, withStepUp } from '../src/features/admin/step-up';
+import {
+  STEP_UP_CLEAR_EVENT,
+  STEP_UP_EVENT,
+  StepUpRequired,
+  withStepUp,
+} from '../src/features/admin/step-up';
 import { REASON_MAX, reasonIssue, typedMatches } from '../src/features/admin/reason';
 
 const listen = () => {
@@ -29,7 +34,8 @@ test('other failures and successes pass through untouched', async () => {
   const other = Object.assign(new Error('x'), { code: 'admin.last_admin', status: 409 });
   await expect(withStepUp(() => Promise.reject(other))).rejects.toBe(other);
   await expect(withStepUp(() => Promise.resolve(7))).resolves.toBe(7);
-  expect(dispatchEvent).not.toHaveBeenCalled();
+  const types = dispatchEvent.mock.calls.map(([e]) => (e as Event).type);
+  expect(types).toEqual([STEP_UP_CLEAR_EVENT]);
   expect(new StepUpRequired('reauth')).toBeInstanceOf(Error);
 });
 

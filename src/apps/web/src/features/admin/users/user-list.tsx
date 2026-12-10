@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Link } from '@/i18n/navigation';
+import { useDebounced } from '../use-debounced';
 import { PagedFooter } from '../paged-footer';
 import { usePagedList } from '../use-paged-list';
 import { useWhen } from '../use-when';
@@ -24,7 +25,10 @@ export function UserList() {
     ...(role && { role }),
     ...(status && { status }),
   };
-  const { items, hasMore, failed, more, load, loadMore } = usePagedList(usersApi.list, filter);
+  const { items, hasMore, failed, more, load, loadMore } = usePagedList(
+    usersApi.list,
+    useDebounced(filter),
+  );
 
   return (
     <div className="grid gap-4">

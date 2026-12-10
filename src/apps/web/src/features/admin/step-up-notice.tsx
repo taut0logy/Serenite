@@ -6,15 +6,23 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ReauthNotice } from '@/features/account/reauth-notice';
 import { Link } from '@/i18n/navigation';
-import { STEP_UP_EVENT, type StepUpKind } from './step-up';
+import { usePathname } from '@/i18n/navigation';
+import { STEP_UP_CLEAR_EVENT, STEP_UP_EVENT, type StepUpKind } from './step-up';
 
 export function StepUpNotice() {
   const t = useTranslations('admin.stepUp');
   const [kind, setKind] = useState<StepUpKind | null>(null);
+  const pathname = usePathname();
+  useEffect(() => setKind(null), [pathname]);
   useEffect(() => {
     const on = (event: Event) => setKind((event as CustomEvent<StepUpKind>).detail);
+    const clear = () => setKind(null);
     window.addEventListener(STEP_UP_EVENT, on);
-    return () => window.removeEventListener(STEP_UP_EVENT, on);
+    window.addEventListener(STEP_UP_CLEAR_EVENT, clear);
+    return () => {
+      window.removeEventListener(STEP_UP_EVENT, on);
+      window.removeEventListener(STEP_UP_CLEAR_EVENT, clear);
+    };
   }, []);
   if (kind === 'reauth') return <ReauthNotice />;
   if (kind !== 'two_factor') return null;

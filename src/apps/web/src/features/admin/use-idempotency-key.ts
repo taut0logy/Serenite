@@ -5,15 +5,16 @@ import { ApiProblem } from '@/features/vault/api-problem';
 import { StepUpRequired } from './step-up';
 
 export function useIdempotencyKey() {
-  const key = useRef(crypto.randomUUID());
-  return async <T>(run: (key: string) => Promise<T>) => {
+  const keys = useRef(new Map<string, string>());
+  return async <T>(kind: string, run: (key: string) => Promise<T>) => {
+    const key = keys.current.get(kind) ?? crypto.randomUUID();
+    keys.current.set(kind, key);
     try {
-      const result = await run(key.current);
-      key.current = crypto.randomUUID();
+      const result = await run(key);
+      keys.current.delete(kind);
       return result;
     } catch (error) {
-      if (error instanceof ApiProblem || error instanceof StepUpRequired)
-        key.current = crypto.randomUUID();
+      if (error instanceof ApiProblem || error instanceof StepUpRequired) keys.current.delete(kind);
       throw error;
     }
   };

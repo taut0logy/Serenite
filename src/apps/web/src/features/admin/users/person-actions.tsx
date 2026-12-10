@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ReasonDialog } from '../reason-dialog';
+import { StepUpRequired } from '../step-up';
 import { useAdminProblem } from '../use-admin-problem';
 import { useIdempotencyKey } from '../use-idempotency-key';
 import { usersApi, type UserDetail } from './users-api';
@@ -38,7 +39,7 @@ export function PersonActions({
   ];
 
   const run = (action: Action, reason: string) =>
-    withKey((key) => {
+    withKey(action, (key) => {
       const { id, email } = user;
       switch (action) {
         case 'suspend':
@@ -70,7 +71,7 @@ export function PersonActions({
       else onChanged();
       return null;
     } catch (error) {
-      return problem(error);
+      return error instanceof StepUpRequired ? null : problem(error);
     }
   };
 
@@ -93,7 +94,11 @@ export function PersonActions({
       {asking && (
         <ReasonDialog
           open
-          onOpenChange={(open) => !open && setAsking(null)}
+          onOpenChange={(open) => {
+            if (open) return;
+            setAsking(null);
+            setUntil('');
+          }}
           title={t(`${asking}.title`)}
           confirmLabel={t(`${asking}.label`)}
           destructive={asking === 'remove'}

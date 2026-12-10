@@ -23,14 +23,16 @@ export function usePagedList<F, T>(
   const load = useCallback(async () => {
     const run = ++latest.current;
     setFailed(false);
-    setItems(null);
+    setMore('idle');
     try {
       const page = await fetcher.current(JSON.parse(key) as F);
       if (run !== latest.current) return;
       setItems(page.items);
       setNext(page.next);
     } catch {
-      if (run === latest.current) setFailed(true);
+      if (run !== latest.current) return;
+      setItems(null);
+      setFailed(true);
     }
   }, [key]);
 

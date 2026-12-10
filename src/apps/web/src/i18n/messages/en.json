@@ -1791,7 +1791,6 @@
     }
   },
   "admin": {
-    "title": "Admin",
     "nav": {
       "label": "Admin sections",
       "overview": "Overview",
@@ -1934,7 +1933,8 @@
         "target": "On {type} {id}",
         "service": "Service: {service}",
         "reason": "Reason: {reason}"
-      }
+      },
+      "rangeInvalid": "The start date must not be after the end date."
     }
   }
 }

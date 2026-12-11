@@ -29,12 +29,19 @@ export function VoiceControls({ voice, busy }: { voice: Voice; busy: boolean }) 
           {t('start')}
         </Button>
       )}
-      {state === 'starting' && <p role="status">{t('starting')}</p>}
+      {state === 'starting' && (
+        <p role="status" className="font-hand text-lg text-link">
+          {t('starting')}
+        </p>
+      )}
       {state === 'on' && (
         <>
-          <p role="status">{t('listening')}</p>
+          <p role="status" className="flex items-center gap-2 font-semibold">
+            <span aria-hidden className="size-2.5 rounded-full bg-pink motion-safe:animate-pulse" />
+            {t('listening')}
+          </p>
           {caption && (
-            <p className="rounded-md border border-dashed p-2 break-words text-muted-foreground">
+            <p className="rounded-md border-2 border-dashed border-foreground/40 p-2 break-words text-muted-foreground">
               <span className="sr-only">{t('caption')}: </span>
               {caption}
             </p>

@@ -51,7 +51,7 @@ export function PersonaSetup({
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-4 rounded-lg border-2 border-foreground bg-card p-4 shadow-[6px_6px_0_var(--color-teal)] sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();

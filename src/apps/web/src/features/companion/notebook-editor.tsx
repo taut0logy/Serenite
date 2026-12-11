@@ -102,7 +102,7 @@ export function NotebookEditor({
                 {group.map((n) => (
                   <li
                     key={n.id}
-                    className="flex items-start gap-3 rounded-lg border-2 border-border bg-card p-3"
+                    className="flex items-start gap-3 rounded-lg border-2 border-foreground bg-card p-3"
                   >
                     <p className="min-w-0 flex-1 break-words">
                       {n.text}
@@ -125,7 +125,7 @@ export function NotebookEditor({
         );
       })}
       <form
-        className="grid gap-3 rounded-lg border-2 border-border bg-card p-3"
+        className="grid gap-3 rounded-lg border-2 border-foreground bg-card p-4 shadow-[6px_6px_0_var(--color-sun)] sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           add();

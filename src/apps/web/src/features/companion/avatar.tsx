@@ -75,7 +75,7 @@ function Portrait({
       role="img"
       aria-label={label}
       data-expression={expression}
-      className="relative size-24 shrink-0 overflow-hidden rounded-full border bg-white sm:size-32"
+      className="relative size-24 shrink-0 overflow-hidden rounded-full border-2 border-ink bg-white sm:size-32"
     >
       <div
         className="absolute inset-0 motion-safe:transition-transform motion-safe:duration-300"

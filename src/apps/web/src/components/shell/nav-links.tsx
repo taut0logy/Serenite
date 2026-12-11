@@ -28,15 +28,12 @@ function NavList({
               aria-current={current ? 'page' : undefined}
               onClick={onNavigate}
               className={cn(
-                'flex min-h-touch items-center gap-3 rounded-lg px-3 text-[0.9375rem] text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:focus-ring',
+                'flex min-h-touch items-center gap-3 rounded-lg border-2 border-transparent px-3 text-[0.9375rem] font-medium text-muted-foreground transition-[color,background-color,transform] outline-none hover:translate-x-0.5 hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring',
                 current &&
-                  'bg-card font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)]',
+                  'border-ink bg-sun font-semibold text-ink riso-shadow hover:bg-sun hover:text-ink',
               )}
             >
-              <Icon
-                aria-hidden
-                className={cn('size-[1.125rem] shrink-0', current && 'text-primary')}
-              />
+              <Icon aria-hidden className="size-[1.125rem] shrink-0" />
               {t(label)}
             </Link>
           </li>
@@ -56,7 +53,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       <NavList items={MEMBER_ITEMS} onNavigate={onNavigate} />
       {staff.length > 0 && (
         <div className="grid gap-2">
-          <p className="px-3 text-[0.8125rem] font-medium text-muted-foreground">{t('staff')}</p>
+          <p className="px-3 font-hand text-base text-muted-foreground">{t('staff')}</p>
           <NavList items={staff} onNavigate={onNavigate} />
         </div>
       )}

@@ -13,7 +13,7 @@ export function AppSidebar() {
   const t = useTranslations('shell');
   if (!useAppPath()) return null;
   return (
-    <aside className="hidden w-64 shrink-0 border-r lg:block">
+    <aside className="hidden w-64 shrink-0 border-r-2 border-foreground lg:block">
       <nav
         aria-label={t('nav.label')}
         className="sticky top-header max-h-[calc(100dvh-var(--header-height))] overflow-y-auto px-4 py-6"

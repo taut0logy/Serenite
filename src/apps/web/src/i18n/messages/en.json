@@ -2372,12 +2372,12 @@
   },
   "landing": {
     "meta": {
-      "title": "Serenite: peer support groups for students in Bangladesh",
+      "title": "Serenite: small peer support groups on video, in Bangla or English",
       "description": "A short check-in in Bangla or English places you in a small peer group that meets on video with a facilitator, with a private diary and companion beside it."
     },
     "nav": {
       "label": "Main",
-      "matching": "Matching",
+      "matching": "How it works",
       "sessions": "Sessions",
       "private": "Privacy",
       "safety": "Safety",
@@ -2390,12 +2390,11 @@
       "language": "বাংলা",
       "languageLabel": "Read this page in Bangla",
       "toDark": "Switch to the dark theme",
-      "toLight": "Switch to the light theme"
+      "toLight": "Switch to the light theme",
+      "more": "More"
     },
     "hero": {
-      "title": "Peer support groups for students",
       "lead": "Answer a short check-in in Bangla or English. Serenite suggests small groups that meet on video with a facilitator.",
-      "collage": "The Serenite check-in, a group match, a video session, the diary and the companion, beside students in Bangladesh",
       "question": {
         "label": "Check-in",
         "text": "In the past two weeks, how often have you had trouble sleeping?",
@@ -2406,37 +2405,31 @@
       },
       "match": {
         "label": "Suggested for you",
-        "name": "Exam stress circle",
+        "name": "Worry and sleep circle",
         "when": "Thursdays, 8 pm · on video",
         "why": "Fits your check-in",
         "t1": "Sleep",
-        "t2": "Study pressure"
-      },
-      "room": {
-        "label": "Waiting room",
-        "host": "The facilitator will let you in",
-        "you": "You",
-        "join": "Join session",
-        "opens": "Opens 10 minutes before the start"
-      },
-      "diary": {
-        "label": "Diary · today",
-        "mood": "How was today?",
-        "low": "Low",
-        "good": "Good",
-        "entry": "Slept badly before the viva. Talked to my roommate after class and felt lighter."
+        "t2": "Worry"
       },
       "companion": {
         "label": "Companion",
         "q": "আজ কেমন কাটল? চাইলে বাংলায় বলুন।",
-        "a": "ভালো না, পরীক্ষার চাপে আছি।"
-      }
+        "a": "ভালো না, খুব চাপে আছি।"
+      },
+      "kicker": "Small peer support groups, on video",
+      "line1": "Talk it through",
+      "line2": "with people who get it.",
+      "see": "See how it works",
+      "note": "Free · Bangla or English · phone or laptop",
+      "stage": "A check-in question being answered, then a suggested group and a session going live",
+      "live": "Session live · Join",
+      "scribble": "you're not alone in this"
     },
     "matching": {
       "title": "Groups matched to your check-in",
       "body": "Your answers are scored with published screening tools, then compared with the focus of each group. You see the groups that fit, why they fit and when they meet.",
       "link": "Read how your answers stay private",
-      "window": "The Serenite groups page: a list of suggested groups beside the open group, Exam stress circle, with its schedule, why it fits and a button to join",
+      "window": "The Serenite groups page: a list of suggested groups beside the open group, Worry and sleep circle, with its schedule, why it fits and a button to join",
       "app": "Groups",
       "list": "Suggested for you",
       "fits": "Fits you",
@@ -2445,21 +2438,21 @@
       "with": "With a facilitator",
       "places": "6 of 8 places taken",
       "whyTitle": "Why it fits",
-      "about": "For students before exams who want to talk about pressure, sleep and worry with people in the same place.",
+      "about": "For people who lie awake with worry and want to talk about pressure, sleep and stress with others who feel the same.",
       "join": "Join this group",
       "later": "Not now",
       "when": "Thursdays, 8 to 9 pm",
       "where": "On video, in your browser",
       "groups": {
-        "g1": "Exam stress circle",
-        "g2": "Sleep and routine",
-        "g3": "First year away from home",
-        "g4": "Speaking up in class",
-        "g5": "Women in engineering",
+        "g1": "Worry and sleep circle",
+        "g2": "Sunday reset",
+        "g3": "Living away from home",
+        "g4": "Finding your voice",
+        "g5": "Women's circle",
         "g6": "Job search pressure",
         "g7": "Family expectations",
         "g8": "Night owls",
-        "g9": "Thesis writers",
+        "g9": "Starting over",
         "g10": "After a loss"
       },
       "times": {
@@ -2474,7 +2467,7 @@
         "g9": "Wed, 6:30 pm",
         "g10": "Wed, 8:30 pm"
       },
-      "t3": "Worry"
+      "t3": "Stress"
     },
     "sessions": {
       "title": "Group sessions on video, in your browser",
@@ -2483,7 +2476,7 @@
       "f2": "A join link that works once, for you only",
       "f3": "A facilitator who can mute or remove someone",
       "link": "See the safety rules",
-      "photo": "Young people sitting in a circle in a bright room, talking"
+      "photo": "People sitting together in a bright room, talking"
     },
     "private": {
       "title": "Private places to write and talk.",
@@ -2504,7 +2497,7 @@
         "title": "A look back at your weeks before each group",
         "body": "Pick a mood each day and see the map of the month, beside the themes you wrote about.",
         "app": "Mood map",
-        "themes": "Sleep · Exams · Family"
+        "themes": "Sleep · Work · Family"
       },
       "support": {
         "title": "Support from a person when you ask",
@@ -2537,7 +2530,7 @@
       "body": "Something else on your mind? Ask a responder once you have an account.",
       "link": "Message a responder",
       "q1": "Who are the groups for?",
-      "a1": "Students and people in their twenties and thirties in Bangladesh who want to talk with others going through something similar.",
+      "a1": "Anyone in Bangladesh who wants to talk with others going through something similar, in a small group with a facilitator.",
       "q3": "How is my privacy protected?",
       "a3": "Diary entries are encrypted in your browser with your own key, so nobody at Serenite can read them. Companion messages go to a language model to write a reply, and you can delete them at any time.",
       "q4": "Who runs the groups?",
@@ -2550,7 +2543,7 @@
     "closing": {
       "title": "Find your group in one short check-in",
       "note": "In Bangla or English, on a phone or a laptop.",
-      "lede": "Peer support groups for students in Bangladesh.",
+      "lede": "Small peer support groups on video, in Bangla or English.",
       "product": "Serenite",
       "account": "Account",
       "help": "Help",

@@ -1,5 +1,6 @@
 'use client';
 
+import { MoonIcon, SunIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { THEME_KEY } from '@/components/theme/theme-script';
 
@@ -12,15 +13,15 @@ export function ThemeToggle({ toDark, toLight }: { toDark: string; toLight: stri
     localStorage.setItem(THEME_KEY, next);
     setDark(!dark);
   };
+  const Icon = dark ? SunIcon : MoonIcon;
   return (
-    <button type="button" className="sx-theme" aria-label={dark ? toLight : toDark} onClick={flip}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        {dark ? (
-          <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
-        ) : (
-          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
-        )}
-      </svg>
+    <button
+      type="button"
+      aria-label={dark ? toLight : toDark}
+      onClick={flip}
+      className="grid size-touch place-items-center rounded-lg border-2 border-transparent transition-colors outline-none hover:border-foreground hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring"
+    >
+      <Icon aria-hidden className="size-5" />
     </button>
   );
 }

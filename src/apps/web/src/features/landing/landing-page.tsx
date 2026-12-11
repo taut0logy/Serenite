@@ -11,17 +11,15 @@ import { Statement } from './statement';
 export function LandingPage() {
   return (
     <>
-      {/* type software · deal: hero triptych, palette olive-on-bone, pairing source-serif, nav-centre,
-          close-type, footer-columns, rhythm space, buttons solid, mark initial, moment word-highlight */}
       <LandingNav />
-      <main id="top">
+      <main id="top" tabIndex={-1} className="outline-none">
         <Hero />
         <Matching />
         <Sessions />
         <PrivatePlaces />
-        <Faq />
         <Statement />
         <Safety />
+        <Faq />
       </main>
       <Closing />
     </>

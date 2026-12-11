@@ -1,28 +1,25 @@
-import {
-  Libre_Franklin,
-  Noto_Sans_Bengali,
-  Noto_Serif_Bengali,
-  Source_Serif_4,
-} from 'next/font/google';
+import { Anek_Bangla, Atma, Gluten, Mona_Sans } from 'next/font/google';
 
-const display = Source_Serif_4({
+const sans = Mona_Sans({
   subsets: ['latin'],
-  axes: ['opsz'],
-  variable: '--font-source-serif',
+  axes: ['wdth'],
+  variable: '--font-mona',
   display: 'swap',
 });
-const text = Libre_Franklin({ subsets: ['latin'], variable: '--font-franklin', display: 'swap' });
-const bnText = Noto_Sans_Bengali({
+const hand = Gluten({ subsets: ['latin'], variable: '--font-gluten', display: 'swap' });
+const bnSans = Anek_Bangla({
   subsets: ['bengali'],
-  variable: '--font-bn-sans',
+  axes: ['wdth'],
+  variable: '--font-anek',
   display: 'swap',
   preload: false,
 });
-const bnDisplay = Noto_Serif_Bengali({
+const bnHand = Atma({
   subsets: ['bengali'],
-  variable: '--font-bn-serif',
+  weight: ['500', '600'],
+  variable: '--font-atma',
   display: 'swap',
   preload: false,
 });
 
-export const fontVariables = [display, text, bnText, bnDisplay].map((f) => f.variable).join(' ');
+export const fontVariables = [sans, hand, bnSans, bnHand].map((f) => f.variable).join(' ');

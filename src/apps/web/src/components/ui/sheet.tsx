@@ -50,11 +50,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-background shadow-[0_24px_64px_-24px_rgb(20_23_10/0.35)]',
-          side === 'right' && 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm',
-          side === 'left' && 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
-          side === 'top' && 'inset-x-0 top-0 h-auto border-b',
-          side === 'bottom' && 'inset-x-0 bottom-0 h-auto border-t',
+          'fixed z-50 flex flex-col gap-4 overflow-y-auto border-foreground bg-background',
+          side === 'right' && 'inset-y-0 right-0 h-full w-3/4 border-l-2 sm:max-w-sm',
+          side === 'left' && 'inset-y-0 left-0 h-full w-3/4 border-r-2 sm:max-w-sm',
+          side === 'top' && 'inset-x-0 top-0 h-auto border-b-2',
+          side === 'bottom' && 'inset-x-0 bottom-0 h-auto border-t-2',
           className,
         )}
         {...props}

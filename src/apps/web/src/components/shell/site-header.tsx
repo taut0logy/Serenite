@@ -8,7 +8,7 @@ import { MobileNav } from './mobile-nav';
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
+    <header className="sticky top-0 z-40 border-b-2 border-foreground bg-background">
       <div className="flex min-h-header items-center gap-1 px-4 sm:px-6">
         <MobileNav />
         <BrandLink />

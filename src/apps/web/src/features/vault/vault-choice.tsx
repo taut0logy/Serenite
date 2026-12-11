@@ -32,8 +32,8 @@ export function VaultChoice({
           <label
             key={option}
             className={cn(
-              'relative grid cursor-pointer content-start gap-2 rounded-lg border bg-card p-4 text-card-foreground',
-              'has-checked:border-primary has-focus-visible:focus-ring',
+              'relative grid cursor-pointer content-start gap-2 rounded-lg border-2 border-border bg-card p-4 text-card-foreground',
+              'has-checked:border-foreground has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:focus-ring',
             )}
           >
             <input

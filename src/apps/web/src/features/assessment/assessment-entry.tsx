@@ -25,7 +25,7 @@ export function AssessmentEntry() {
       ) : (
         <LoadFailed message={problems('generic')} onRetry={() => void refetch()} />
       )}
-      <details className="rounded-xl border bg-card p-3">
+      <details className="rounded-lg border-2 border-border bg-card p-3">
         <summary className="min-h-touch cursor-pointer py-2 font-medium">
           {t('crisis.always')}
         </summary>

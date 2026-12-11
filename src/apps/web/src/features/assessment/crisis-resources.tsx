@@ -17,7 +17,7 @@ export function CrisisResources() {
         const hours = own ? t(`fallback.${own}.hours`) : e.hours;
         const note = own ? t(`fallback.${own}.purpose`) : e.note?.[locale];
         return (
-          <li key={e.id} className="grid gap-2 rounded-xl border bg-card p-3">
+          <li key={e.id} className="grid gap-2 rounded-lg border-2 border-border bg-card p-3">
             <p className="font-medium">{name}</p>
             {note && <p className="text-sm text-muted-foreground">{note}</p>}
             {hours && <p className="text-sm">{hours}</p>}

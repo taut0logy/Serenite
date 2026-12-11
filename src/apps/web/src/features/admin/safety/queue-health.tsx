@@ -30,7 +30,7 @@ export function QueueHealth({
         {rows.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-border bg-card p-3 text-sm"
           >
             <div className="grid min-w-0 gap-1">
               <p className="font-medium">

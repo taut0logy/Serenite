@@ -21,7 +21,10 @@ export function RespondersPanel({ data }: { data: Responders }) {
       {data.responders.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
       <ul className="grid gap-2">
         {data.responders.map((r) => (
-          <li key={r.userId} className="grid gap-1 rounded-xl border bg-card p-3 text-sm">
+          <li
+            key={r.userId}
+            className="grid gap-1 rounded-lg border-2 border-border bg-card p-3 text-sm"
+          >
             <p className="break-words font-medium">{r.name}</p>
             <p>
               {t('push', { state: r.push ? 'yes' : 'no' })} -{' '}

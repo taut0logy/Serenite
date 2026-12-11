@@ -10,7 +10,7 @@ export function AuditRows({ items }: { items: AuditEntry[] }) {
   return (
     <ul className="grid gap-2">
       {items.map((e) => (
-        <li key={e.id} className="grid gap-1 rounded-xl border bg-card p-3 text-sm">
+        <li key={e.id} className="grid gap-1 rounded-lg border-2 border-border bg-card p-3 text-sm">
           <p className="break-words font-medium">{e.action}</p>
           <p className="text-muted-foreground">{when(e.at)}</p>
           <p className="break-all">{t('actor', { id: e.actorId, role: e.actorRole })}</p>

@@ -20,7 +20,7 @@ export function EntryCard({
   const mood = entry.body?.mood ?? entry.record?.mood ?? null;
   const guessed = !entry.body?.mood && !!mood;
   return (
-    <article className="grid gap-3 rounded-xl border bg-card p-4">
+    <article className="grid gap-3 rounded-lg border-2 border-border bg-card p-4">
       {entry.body ? (
         <p className="break-words whitespace-pre-wrap">{entry.body.text}</p>
       ) : (

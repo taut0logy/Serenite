@@ -94,7 +94,7 @@ export function GroupDetail({ id }: { id: string }) {
             )
           )}
         </div>
-        <aside className="grid gap-5 rounded-2xl border bg-card p-6">
+        <aside className="grid gap-5 rounded-lg border-2 border-foreground bg-card p-6">
           <GroupFacts group={data} />
           <SessionButton group={data} />
         </aside>

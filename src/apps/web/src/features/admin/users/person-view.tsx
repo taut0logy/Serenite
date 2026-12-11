@@ -72,7 +72,7 @@ export function PersonView({ id }: { id: string }) {
         )}
         <ul className="grid gap-2">
           {user.sessions.map((s) => (
-            <li key={s.id} className="rounded-xl border bg-card p-3 text-sm">
+            <li key={s.id} className="rounded-lg border-2 border-border bg-card p-3 text-sm">
               <p className="break-words">{s.device ?? t('person.unknownDevice')}</p>
               <p className="text-muted-foreground">
                 {t('person.lastSeen', { when: when(s.lastSeenAt) })}

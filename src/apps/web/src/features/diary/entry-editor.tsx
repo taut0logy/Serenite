@@ -137,7 +137,7 @@ export function EntryEditor({
             <p className="font-medium">{t('conflict.title')}</p>
             <p>{conflict.theirs ? t('conflict.body') : t('conflict.gone')}</p>
             {conflict.theirs && (
-              <p className="rounded-xl border bg-card p-3 break-words whitespace-pre-wrap">
+              <p className="rounded-lg border-2 border-border bg-card p-3 break-words whitespace-pre-wrap">
                 {conflict.theirs.text}
               </p>
             )}

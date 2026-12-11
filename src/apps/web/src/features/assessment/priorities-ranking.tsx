@@ -34,7 +34,10 @@ export function PrioritiesRanking({
       <p className="text-sm text-muted-foreground">{t('hint')}</p>
       <ol aria-label={t('ranked')} className="grid gap-2">
         {ranked.map((p, i) => (
-          <li key={p} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
+          <li
+            key={p}
+            className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-border bg-card p-2"
+          >
             <span className="min-w-0 flex-1 font-medium">
               {t('position', { n: i + 1, name: name(p) })}
             </span>

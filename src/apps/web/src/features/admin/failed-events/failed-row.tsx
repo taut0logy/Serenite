@@ -22,7 +22,7 @@ export function FailedRow({ event, onChanged }: { event: FailedEvent; onChanged:
     );
 
   return (
-    <li className="grid gap-2 rounded-xl border bg-card p-3 text-sm">
+    <li className="grid gap-2 rounded-lg border-2 border-border bg-card p-3 text-sm">
       <p className="break-all font-medium">
         {event.service} / {event.consumer}
       </p>

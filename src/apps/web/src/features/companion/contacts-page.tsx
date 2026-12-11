@@ -42,7 +42,7 @@ export function ContactsPage() {
       <Button asChild variant="outline" className="justify-self-start">
         <Link href="/companion">{t('back')}</Link>
       </Button>
-      <details className="rounded-xl border bg-card p-3">
+      <details className="rounded-lg border-2 border-border bg-card p-3">
         <summary className="min-h-touch cursor-pointer py-2 font-medium">
           {c('safety.always')}
         </summary>

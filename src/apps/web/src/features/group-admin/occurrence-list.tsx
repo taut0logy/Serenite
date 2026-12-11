@@ -62,7 +62,7 @@ export function OccurrenceList({
       {items && items.length > 0 && (
         <ul className="grid gap-3">
           {items.map((o) => (
-            <li key={o.id} className="grid gap-2 rounded-xl border bg-card p-3">
+            <li key={o.id} className="grid gap-2 rounded-lg border-2 border-border bg-card p-3">
               <p className="font-medium break-words">{when(o.startsAt)}</p>
               {o.status === 'cancelled' && (
                 <p className="text-sm text-muted-foreground">{t('cancelled')}</p>

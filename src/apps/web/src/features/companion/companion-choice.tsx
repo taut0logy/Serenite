@@ -23,8 +23,8 @@ export function CompanionChoice({
           <label
             key={id}
             className={cn(
-              'flex cursor-pointer items-center gap-3 rounded-lg border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-              value === id && 'border-primary bg-primary/5',
+              'flex cursor-pointer items-center gap-3 rounded-lg border-2 border-border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+              value === id && 'border-foreground bg-accent text-accent-foreground riso-shadow',
             )}
           >
             <input

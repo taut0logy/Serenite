@@ -4,7 +4,7 @@ import type { Band } from '@serenite/assessment-banks';
 export function BandBadge({ band }: { band: Band }) {
   const t = useTranslations('results.band');
   return (
-    <span className="inline-flex min-h-8 items-center rounded-full border px-3 text-sm font-medium">
+    <span className="inline-flex min-h-8 items-center rounded-sm border-2 px-3 text-sm font-medium">
       {t(`${band}.label`)}
     </span>
   );

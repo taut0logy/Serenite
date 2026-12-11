@@ -39,7 +39,7 @@ export function MemberAssessments({ groupId, userId }: { groupId: string; userId
           {data.map((entry, index) => (
             <li
               key={`${entry.completedAt}-${index}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card p-3"
             >
               <time dateTime={entry.completedAt}>
                 {format.dateTime(new Date(entry.completedAt), { dateStyle: 'long' })}

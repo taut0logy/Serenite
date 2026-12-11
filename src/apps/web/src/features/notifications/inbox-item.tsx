@@ -17,8 +17,8 @@ export function InboxItem({ item, onOpen }: { item: Item; onOpen: (item: Item) =
         href={notificationPath(item.kind, item.ref)}
         onClick={() => onOpen(item)}
         className={cn(
-          'flex min-h-touch items-start gap-3 rounded-lg border p-4 hover:bg-muted focus-visible:focus-ring',
-          unread && 'border-primary bg-muted/50',
+          'flex min-h-touch items-start gap-3 rounded-lg border-2 border-border p-4 transition-[transform,border-color] hover:-translate-y-0.5 hover:border-foreground focus-visible:focus-ring',
+          unread && 'border-foreground bg-card riso-shadow',
         )}
       >
         {unread && <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}

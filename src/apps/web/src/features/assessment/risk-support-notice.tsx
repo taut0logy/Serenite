@@ -7,7 +7,7 @@ export function RiskSupportNotice() {
   const t = useTranslations('results.risk');
   return (
     <section
-      className="grid gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6"
+      className="grid gap-3 rounded-lg border-2 border-destructive bg-destructive/6 p-5 sm:p-6"
       aria-labelledby="risk-title"
     >
       <h2 id="risk-title" className="section-title">

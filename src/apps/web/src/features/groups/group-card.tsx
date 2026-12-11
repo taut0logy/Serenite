@@ -14,7 +14,7 @@ export function GroupCard({ group, reasons }: { group: GroupView; reasons?: stri
     <Card className="min-w-0">
       <CardHeader className="gap-2">
         {group.isMember && (
-          <p className="inline-flex min-h-7 w-fit items-center rounded-full bg-secondary px-3 text-sm font-medium text-primary">
+          <p className="inline-flex min-h-7 w-fit items-center rounded-sm border-2 border-ink bg-pink px-2.5 text-sm font-bold text-ink">
             {t('member')}
           </p>
         )}
@@ -24,7 +24,7 @@ export function GroupCard({ group, reasons }: { group: GroupView; reasons?: stri
       </CardHeader>
       <CardContent className="grid flex-1 content-start gap-4">
         {labels.length > 0 && (
-          <p className="rounded-xl bg-secondary/70 px-4 py-3 text-sm">
+          <p className="rounded-lg bg-secondary/70 px-4 py-3 text-sm">
             {t('reasons', { list: labels.map((key) => t(key)).join(', ') })}
           </p>
         )}

@@ -22,7 +22,7 @@ export function CrisisNote({ onDismiss }: { onDismiss: () => void }) {
     <section
       role="alert"
       aria-labelledby="diary-crisis-title"
-      className="grid gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6"
+      className="grid gap-3 rounded-lg border-2 border-destructive bg-destructive/6 p-5 sm:p-6"
     >
       <h2 id="diary-crisis-title" className="section-title">
         {t('title')}

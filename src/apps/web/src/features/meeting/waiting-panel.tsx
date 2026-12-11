@@ -51,7 +51,7 @@ export function WaitingPanel({
             <CardTitle className="flex items-center gap-2 text-base">
               <UsersIcon className="size-4" aria-hidden />
               {t('title')}
-              <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-sm text-primary-foreground">
+              <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm bg-pink px-2 text-sm font-black text-ink">
                 {waiting.length}
               </span>
             </CardTitle>

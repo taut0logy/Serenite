@@ -80,7 +80,7 @@ export function ReactionFloat({
         {shown.map((r) => (
           <li
             key={r.seq}
-            className="flex min-w-0 items-center gap-2 rounded-full bg-background/90 px-3 py-1 text-sm shadow-sm"
+            className="flex min-w-0 items-center gap-2 rounded-sm border-2 border-foreground bg-background/90 px-3 py-1 text-sm"
           >
             <span className="text-xl">{GLYPHS[r.emoji]}</span>
             <span className="truncate">{nameOf(r.peerId)}</span>

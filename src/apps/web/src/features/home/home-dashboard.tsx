@@ -50,11 +50,11 @@ export function HomeDashboard() {
             {groups.slice(0, 2).map((group) => (
               <li
                 key={group.id}
-                className="grid min-w-0 content-start gap-4 rounded-2xl bg-card p-5 text-card-foreground"
+                className="grid min-w-0 content-start gap-4 rounded-lg border-2 border-ink bg-card p-5 text-card-foreground"
               >
                 <Link
                   href={`/groups/${group.id}`}
-                  className="font-display text-2xl [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+                  className="font-display text-2xl font-black [overflow-wrap:anywhere] underline-offset-4 [font-stretch:112%] hover:underline"
                 >
                   {group.name}
                 </Link>

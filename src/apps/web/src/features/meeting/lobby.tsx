@@ -86,7 +86,7 @@ export function Lobby({
         <p className="text-sm text-muted-foreground">{t('lobby.title')}</p>
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {slot?.session === 'live' && (
-            <span className="inline-flex min-h-6 items-center rounded-full border px-2 font-medium">
+            <span className="inline-flex min-h-6 items-center rounded-sm border-2 px-2 font-medium">
               {t('live')}
             </span>
           )}

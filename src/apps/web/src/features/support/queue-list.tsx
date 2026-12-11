@@ -43,7 +43,7 @@ export function QueueList() {
           <li key={i.id}>
             <Link
               href={`/support/queue/${i.id}`}
-              className="grid gap-1 rounded-xl border p-4 hover:bg-muted focus-visible:focus-ring"
+              className="grid gap-1 rounded-lg border-2 border-border p-4 hover:bg-muted focus-visible:focus-ring"
             >
               <span className="font-medium break-words">{i.memberName}</span>
               {i.reason === 'companion' && (

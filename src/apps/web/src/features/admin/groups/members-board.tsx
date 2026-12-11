@@ -58,7 +58,7 @@ export function MembersBoard({ groupId }: { groupId: string }) {
           {members.map((m) => (
             <li
               key={m.userId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-border bg-card p-3"
             >
               <div className="grid min-w-0 gap-0.5">
                 <p className="break-words font-medium">{m.name}</p>

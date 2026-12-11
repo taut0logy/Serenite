@@ -40,7 +40,7 @@ export function SignInMethodsSection() {
       {methods && (
         <ul className="grid gap-2">
           {methods.map((id) => (
-            <li key={id} className="rounded-xl border bg-card p-3">
+            <li key={id} className="rounded-lg border-2 border-border bg-card p-3">
               {known(id) ? t(id) : t('other')}
             </li>
           ))}

@@ -39,7 +39,9 @@ export function MoodPicker({
           onClick={() => onChange(value === mood ? null : mood)}
           className={cn(
             'grid min-h-touch min-w-0 justify-items-center gap-1 rounded-md border px-1 py-2 text-center text-xs outline-none transition-colors focus-visible:focus-ring disabled:opacity-50 sm:text-sm',
-            value === mood ? 'border-primary bg-primary/10 font-medium' : 'hover:bg-accent',
+            value === mood
+              ? 'border-foreground bg-accent font-semibold text-accent-foreground'
+              : 'hover:bg-accent',
           )}
         >
           <MoodFace mood={mood} className="size-6" />

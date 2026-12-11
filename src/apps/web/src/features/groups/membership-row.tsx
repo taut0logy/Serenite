@@ -30,7 +30,7 @@ export function MembershipRow({
           <h3>{group.name}</h3>
         </CardTitle>
         {facilitating && (
-          <p className="inline-flex min-h-7 w-fit items-center rounded-full bg-secondary px-3 text-sm font-medium text-primary">
+          <p className="inline-flex min-h-7 w-fit items-center rounded-sm border-2 border-ink bg-teal px-2.5 text-sm font-bold text-ink">
             {t('facilitator')}
           </p>
         )}
@@ -40,7 +40,7 @@ export function MembershipRow({
         {conflictNames.length > 0 && (
           <p
             role="note"
-            className="rounded-xl bg-secondary/70 px-4 py-3 text-sm [overflow-wrap:anywhere]"
+            className="rounded-lg bg-secondary/70 px-4 py-3 text-sm [overflow-wrap:anywhere]"
           >
             {t('overlap', { names: conflictNames.join(', ') })}
           </p>

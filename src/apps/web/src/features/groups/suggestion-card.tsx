@@ -49,7 +49,7 @@ export function SuggestionCard({
   if (hidden) return null;
   return (
     <section
-      className="grid gap-4 rounded-2xl border border-primary/30 bg-secondary/50 p-5 sm:p-6"
+      className="halftone grid gap-4 rounded-lg border-2 border-foreground bg-card p-5 shadow-[8px_8px_0_var(--color-teal)] sm:p-6"
       aria-labelledby="suggestion-title"
     >
       <h2 id="suggestion-title" className="section-title">
@@ -70,7 +70,7 @@ export function SuggestionCard({
                 <CardHeader>
                   <CardTitle
                     asChild
-                    className="font-display text-xl font-normal [overflow-wrap:anywhere]"
+                    className="font-display text-xl font-black [overflow-wrap:anywhere] [font-stretch:112%]"
                   >
                     <h3>{group.name}</h3>
                   </CardTitle>

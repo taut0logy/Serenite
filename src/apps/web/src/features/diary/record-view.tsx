@@ -17,7 +17,7 @@ export function RecordView({ record }: { record: DiaryRecord }) {
       {record.themes && record.themes.length > 0 && (
         <ul aria-label={t('themes')} className="flex flex-wrap gap-2">
           {record.themes.map((theme) => (
-            <li key={theme} className="rounded-full border bg-background px-3 py-1 break-words">
+            <li key={theme} className="rounded-sm border-2 px-3 py-1 break-words">
               {theme}
             </li>
           ))}

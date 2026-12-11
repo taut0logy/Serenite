@@ -31,7 +31,7 @@ export function ControlBar({
   const t = useTranslations('meeting.room');
   const { micOn, camOn, tracks } = local;
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap justify-center gap-2 border-t bg-background/95 py-3">
+    <div className="sticky bottom-0 z-10 flex flex-wrap justify-center gap-2 border-t-2 border-foreground bg-background/95 py-3">
       <Button
         variant="outline"
         size="icon"

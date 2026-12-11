@@ -7,7 +7,7 @@ export function PausedNotice() {
   const t = useTranslations('groups.paused');
   return (
     <section
-      className="grid gap-3 rounded-2xl border border-primary/25 bg-secondary/60 p-5 sm:p-6"
+      className="grid gap-3 rounded-lg border-2 border-foreground bg-card p-5 sm:p-6"
       aria-labelledby="paused-title"
     >
       <h2 id="paused-title" className="section-title">

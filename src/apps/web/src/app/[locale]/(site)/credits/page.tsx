@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-8 px-4 py-8 sm:px-6 sm:py-12">
       <PageHeader title={t('title')} description={t('intro')} />
-      <ul className="divide-y rounded-2xl border bg-card">
+      <ul className="divide-y rounded-lg border-2 border-foreground bg-card">
         {PHOTO_CREDITS.map((c) => (
           <li key={c.page} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
             <a className="font-medium underline-offset-4 hover:underline" href={c.page}>

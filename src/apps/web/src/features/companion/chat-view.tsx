@@ -66,7 +66,7 @@ export function ChatView({
         role="log"
         aria-live="polite"
         aria-label={t('log')}
-        className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-xl border bg-card p-3"
+        className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-lg border-2 border-border bg-card p-3"
       >
         {messages.length === 0 && <p className="text-muted-foreground">{t('empty', { name })}</p>}
         {messages.map((m) => (
@@ -74,7 +74,9 @@ export function ChatView({
             key={m.id}
             className={cn(
               'max-w-[85%] rounded-lg px-3 py-2 break-words whitespace-pre-wrap',
-              m.role === 'user' ? 'justify-self-end bg-primary/10' : 'justify-self-start border',
+              m.role === 'user'
+                ? 'justify-self-end border-2 border-ink bg-sun text-ink'
+                : 'justify-self-start border-2',
             )}
           >
             <span className="sr-only">{m.role === 'user' ? t('you') : name}: </span>
@@ -144,7 +146,7 @@ function Ended({
 }) {
   const t = useTranslations('companion.ended');
   return (
-    <div role="status" className="grid gap-3 rounded-xl border bg-card p-4">
+    <div role="status" className="grid gap-3 rounded-lg border-2 border-border bg-card p-4">
       <p className="font-medium">{t('title')}</p>
       <p>{t(memory === 'running' || memory === 'idle' ? 'saving' : memory)}</p>
       <div className="flex flex-wrap gap-3">

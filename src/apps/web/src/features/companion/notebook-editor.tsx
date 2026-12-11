@@ -99,7 +99,10 @@ export function NotebookEditor({
               <h2 className="section-title">{t(`kinds.${k}`)}</h2>
               <ul className="grid gap-2">
                 {group.map((n) => (
-                  <li key={n.id} className="flex items-start gap-3 rounded-xl border bg-card p-3">
+                  <li
+                    key={n.id}
+                    className="flex items-start gap-3 rounded-lg border-2 border-border bg-card p-3"
+                  >
                     <p className="min-w-0 flex-1 break-words">
                       {n.text}
                       {n.date && (
@@ -121,7 +124,7 @@ export function NotebookEditor({
         );
       })}
       <form
-        className="grid gap-3 rounded-xl border bg-card p-3"
+        className="grid gap-3 rounded-lg border-2 border-border bg-card p-3"
         onSubmit={(e) => {
           e.preventDefault();
           add();

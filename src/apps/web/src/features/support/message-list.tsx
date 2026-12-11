@@ -26,7 +26,7 @@ export function MessageList({ thread }: { thread: Thread }) {
           <li
             key={m.id}
             className={cn(
-              'grid min-w-0 max-w-[90%] gap-1 rounded-lg border p-3',
+              'grid min-w-0 max-w-[90%] gap-1 rounded-lg border-2 border-border p-3',
               m.mine ? 'justify-self-end bg-muted' : 'justify-self-start',
             )}
           >

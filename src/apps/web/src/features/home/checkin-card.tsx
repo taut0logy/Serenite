@@ -11,13 +11,13 @@ export function CheckinCard({ lastAt, due }: { lastAt: string | null; due: boole
   return (
     <section
       aria-labelledby="checkin-card-title"
-      className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border bg-card p-5 sm:p-6"
+      className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg border-2 border-foreground bg-card p-5 sm:p-6"
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+      <span className="grid size-11 shrink-0 place-items-center rounded-sm border-2 border-ink bg-sun text-ink">
         <ClipboardCheckIcon aria-hidden className="size-5" />
       </span>
       <div className="grid min-w-0 flex-1 basis-60 gap-1">
-        <h2 id="checkin-card-title" className="text-lg font-medium">
+        <h2 id="checkin-card-title" className="section-title">
           {t('title')}
         </h2>
         <p className="text-muted-foreground">{due ? t('due') : date && t('last', { date })}</p>

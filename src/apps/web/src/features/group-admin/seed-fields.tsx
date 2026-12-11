@@ -23,7 +23,7 @@ export function SeedFields({ optional }: { optional?: boolean }) {
   };
 
   return (
-    <fieldset className="grid gap-3 rounded-xl border bg-card p-4">
+    <fieldset className="grid gap-3 rounded-lg border-2 border-border bg-card p-4">
       <legend className="px-1 font-medium">{t('title')}</legend>
       <p className="text-sm text-muted-foreground">{t('explain', SEED_RANGE)}</p>
       {optional && (

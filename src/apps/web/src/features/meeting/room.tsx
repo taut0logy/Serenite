@@ -138,7 +138,7 @@ export function Room({
           {unread > 0 && (
             <span
               aria-hidden
-              className="absolute -end-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs text-primary-foreground"
+              className="absolute -end-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-sm bg-pink px-1 text-xs font-black text-ink"
             >
               {unread}
             </span>

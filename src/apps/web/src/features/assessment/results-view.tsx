@@ -77,7 +77,7 @@ export function ResultsView() {
         </>
       )}
       {!escalated && (
-        <details className="rounded-xl border bg-card p-3">
+        <details className="rounded-lg border-2 border-border bg-card p-3">
           <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('support')}</summary>
           <div className="pt-2">
             <CrisisResources />

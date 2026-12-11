@@ -146,7 +146,7 @@ export function VideoGrid({
         className={cn(
           'grid w-full gap-3',
           cols === 1
-            ? 'mx-auto max-w-[min(56rem,calc((100dvh-22rem)*16/9))]'
+            ? 'mx-auto max-w-[clamp(18rem,calc((100dvh-22rem)*16/9),56rem)]'
             : 'max-w-6xl justify-self-center',
         )}
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}

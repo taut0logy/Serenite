@@ -78,7 +78,7 @@ export function PrioritiesRanking({
               key={p}
               variant="outline"
               size="lg"
-              className="h-auto justify-start py-3 whitespace-normal"
+              className="h-auto justify-start py-3 text-start whitespace-normal"
               onClick={() => setRanked([...ranked, p])}
             >
               {t('add', { name: name(p) })}

@@ -203,7 +203,7 @@
   --band-foreground: #f7f4ee;
   --shadow-ink: #ff4f9a;
   --link: #3255ff;
-  --mood-1: #3255ff;
+  --mood-1: #8ea2ff;
   --mood-2: #00a3a1;
   --mood-3: #b9c2b0;
   --mood-4: #ffd23f;
@@ -235,9 +235,9 @@
   --band-foreground: #f7f4ee;
   --shadow-ink: #ff4f9a;
   --link: #8ea2ff;
-  --mood-1: #6f8bff;
+  --mood-1: #8ea2ff;
   --mood-2: #00a3a1;
-  --mood-3: #7f8c78;
+  --mood-3: #b9c2b0;
   --mood-4: #ffd23f;
   --mood-5: #ff4f9a;
 }

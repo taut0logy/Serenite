@@ -56,6 +56,7 @@ export function MoodCalendar({
                 }
                 className={cn(
                   'relative grid aspect-square place-items-center rounded-md border',
+                  mood && source === 'user' && 'border-ink text-ink',
                   source === 'ai' && 'border-2',
                   theme && !point?.themes.includes(theme) && 'opacity-30',
                 )}

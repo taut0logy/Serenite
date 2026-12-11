@@ -27,8 +27,8 @@ export function VideoTile({
   return (
     <div
       className={cn(
-        'relative aspect-video min-w-0 overflow-hidden rounded-lg bg-muted',
-        speaking && 'ring-2 ring-ring',
+        'relative aspect-video min-w-0 overflow-hidden rounded-lg border-2 border-foreground bg-muted',
+        speaking && 'ring-4 ring-pink',
         className,
       )}
       data-speaking={speaking || undefined}
@@ -45,13 +45,13 @@ export function VideoTile({
         />
       ) : (
         <div
-          className="grid size-full place-items-center text-2xl font-semibold text-muted-foreground"
+          className="halftone grid size-full place-items-center font-display text-4xl font-black text-muted-foreground"
           aria-hidden
         >
           {[...name][0]?.toUpperCase()}
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-1.5 bg-background/70 px-2 py-1 text-sm">
+      <div className="absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-1.5 bg-background/85 px-2 py-1 text-sm font-semibold">
         {hand && <HandIcon className="size-4 shrink-0" aria-label={t('handRaised')} />}
         {micOff && <MicOffIcon className="size-4 shrink-0" aria-label={t('micOff')} />}
         <span className="truncate">{name}</span>

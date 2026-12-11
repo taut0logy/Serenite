@@ -83,11 +83,11 @@ export function UserList() {
                 <span className="break-words font-medium">{u.name}</span>
                 <span className="break-all text-sm text-muted-foreground">{u.email}</span>
                 <span className="flex flex-wrap gap-2 text-sm">
-                  <span className="rounded-sm border-2 px-2 py-0.5">
+                  <span className="rounded-sm border-2 border-foreground px-2 py-0.5">
                     {t(`statuses.${u.status}`)}
                   </span>
                   {u.roles.map((r) => (
-                    <span key={r} className="rounded-sm border-2 px-2 py-0.5">
+                    <span key={r} className="rounded-sm border-2 border-foreground px-2 py-0.5">
                       {t(`roles.${r}`)}
                     </span>
                   ))}

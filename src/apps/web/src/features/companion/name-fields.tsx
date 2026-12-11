@@ -46,7 +46,7 @@ export function NameFields({
         <p className="text-sm text-muted-foreground">{t('nameAltHint')}</p>
       </div>
       {problem && (
-        <p id="persona-name-error" role="alert" className="text-destructive">
+        <p id="persona-name-error" role="alert" className="error-text">
           {t(`nameErrors.${problem}`)}
         </p>
       )}

@@ -32,7 +32,11 @@ export function ReauthNotice() {
     <Alert role="status" className="gap-3">
       <AlertDescription className="grid gap-3">
         <p>{t('message')}</p>
-        {failed && <p role="alert">{account('signOutFailed')}</p>}
+        {failed && (
+          <p role="alert" className="error-text">
+            {account('signOutFailed')}
+          </p>
+        )}
         <Button
           className="justify-self-start"
           disabled={pending}

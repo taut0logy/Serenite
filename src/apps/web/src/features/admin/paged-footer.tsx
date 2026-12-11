@@ -16,7 +16,11 @@ export function PagedFooter({
   if (!hasMore) return null;
   return (
     <div className="grid justify-items-start gap-2">
-      {more === 'failed' && <p role="alert">{t('moreFailed')}</p>}
+      {more === 'failed' && (
+        <p role="alert" className="error-text">
+          {t('moreFailed')}
+        </p>
+      )}
       <Button variant="outline" disabled={more === 'loading'} onClick={onMore}>
         {t('more')}
       </Button>

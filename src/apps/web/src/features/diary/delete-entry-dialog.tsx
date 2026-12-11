@@ -61,7 +61,11 @@ export function DeleteEntryDialog({
             <DialogDescription>{t('body')}</DialogDescription>
           </DialogHeader>
           {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
-          {message && <p role="alert">{message}</p>}
+          {message && (
+            <p role="alert" className="error-text">
+              {message}
+            </p>
+          )}
           <DialogFooter>
             <Button variant="outline" size="lg" onClick={() => setOpen(false)}>
               {t('cancel')}

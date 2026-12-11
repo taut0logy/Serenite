@@ -60,7 +60,7 @@ export function FacilitatorPicker({ group, onChanged }: { group: Group; onChange
   };
 
   const errorNote = error && (
-    <p id="facilitator-error" role="alert" className="text-sm text-destructive">
+    <p id="facilitator-error" role="alert" className="error-text">
       {error}
     </p>
   );

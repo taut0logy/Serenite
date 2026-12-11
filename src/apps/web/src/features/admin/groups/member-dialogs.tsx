@@ -81,7 +81,11 @@ export function MoveDialog({ groupId, member, onClose, onDone }: Props) {
             </option>
           ))}
         </NativeSelect>
-        {loadFailed && <p role="alert">{t('loadFailed')}</p>}
+        {loadFailed && (
+          <p role="alert" className="error-text">
+            {t('loadFailed')}
+          </p>
+        )}
       </div>
     </ReasonDialog>
   );

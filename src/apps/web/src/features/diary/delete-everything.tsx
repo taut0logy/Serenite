@@ -98,7 +98,11 @@ export function DeleteEverythingSection() {
               />
             </div>
             {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
-            {message && <p role="alert">{message}</p>}
+            {message && (
+              <p role="alert" className="error-text">
+                {message}
+              </p>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" size="lg" onClick={() => close(false)}>
                 {t('cancel')}

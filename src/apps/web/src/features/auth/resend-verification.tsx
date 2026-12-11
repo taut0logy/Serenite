@@ -30,7 +30,11 @@ export function ResendVerification({ email }: { email: string }) {
       <Button type="button" variant="outline" disabled={sending} onClick={() => void resend()}>
         {sending ? t('sending') : t('action')}
       </Button>
-      {failure && <p role="alert">{failure}</p>}
+      {failure && (
+        <p role="alert" className="error-text">
+          {failure}
+        </p>
+      )}
     </>
   );
 }

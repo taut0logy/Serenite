@@ -4,6 +4,7 @@ import { Annoyed, Frown, Laugh, Meh, Smile, type LucideIcon } from 'lucide-react
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { MOODS, type Mood } from './diary-codec';
+import { filledStyle } from './mood-style';
 
 const FACES: Record<Mood, LucideIcon> = {
   very_low: Frown,
@@ -37,15 +38,19 @@ export function MoodPicker({
           disabled={disabled}
           aria-pressed={value === mood}
           onClick={() => onChange(value === mood ? null : mood)}
+          style={value === mood ? filledStyle(mood) : undefined}
           className={cn(
-            'grid min-h-touch min-w-0 justify-items-center gap-1 rounded-md border px-1 py-2 text-center text-xs outline-none transition-colors focus-visible:focus-ring disabled:opacity-50 sm:text-sm',
+            'grid min-h-touch min-w-0 justify-items-center gap-1 rounded-md border-2 px-1 py-2 text-center text-xs outline-none transition-[transform,box-shadow,border-color] focus-visible:focus-ring disabled:opacity-50 sm:text-sm',
             value === mood
-              ? 'border-foreground bg-accent font-semibold text-accent-foreground'
-              : 'hover:bg-accent',
+              ? 'border-ink font-bold text-ink shadow-[3px_3px_0_var(--color-foreground)]'
+              : 'border-border bg-card hover:-translate-y-0.5 hover:border-foreground',
           )}
         >
           <MoodFace mood={mood} className="size-6" />
           <span className="break-words">{t(mood)}</span>
+          {value !== mood && (
+            <span aria-hidden style={filledStyle(mood)} className="h-1 w-6 rounded-full" />
+          )}
         </button>
       ))}
     </div>

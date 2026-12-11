@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarDaysIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
@@ -18,9 +19,12 @@ export function DiaryPage() {
   return (
     <PageContainer className="grid max-w-2xl gap-6 py-8 sm:py-12">
       <h1 className="page-title">{t('title')}</h1>
-      <p className="text-muted-foreground">{t('intro')}</p>
+      <p className="max-w-prose text-muted-foreground">{t('intro')}</p>
       <Button asChild variant="outline" className="justify-self-start">
-        <Link href="/diary/map">{t('mapLink')}</Link>
+        <Link href="/diary/map">
+          <CalendarDaysIcon aria-hidden />
+          {t('mapLink')}
+        </Link>
       </Button>
       {data ? (
         <VaultGate userId={data.user.id}>

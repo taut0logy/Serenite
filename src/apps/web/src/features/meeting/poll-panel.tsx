@@ -34,7 +34,7 @@ export function PollPanel({
       </CardHeader>
       <CardContent className="grid gap-2">
         {problem && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="error-text">
             {tm(problem)}
           </p>
         )}

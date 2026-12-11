@@ -68,7 +68,7 @@ export function ContactList({
       </ul>
       {expired && <ExpiredNotice message={p('expired')} action={p('signIn')} />}
       {error && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {error}
         </p>
       )}

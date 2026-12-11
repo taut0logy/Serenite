@@ -54,7 +54,11 @@ export function ResponderThread({ threadId }: { threadId: string }) {
       <ThreadStatus thread={thread} viewer="responder" />
       <StaleNote stale={stale} />
       <MessageList thread={thread} />
-      {notice && <p role="alert">{notice}</p>}
+      {notice && (
+        <p role="alert" className="error-text">
+          {notice}
+        </p>
+      )}
       {thread.status === 'open' && (
         <ClaimButton
           threadId={thread.id}

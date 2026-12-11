@@ -37,7 +37,7 @@ export function AssessmentFlow({ userId, vaultKey }: { userId: string; vaultKey:
   return (
     <div className="grid gap-4">
       {a.error !== null && state.phase !== 'finishing' && (
-        <div role="alert" className="text-sm text-destructive">
+        <div role="alert" className="error-text">
           {problem(a.error)}
         </div>
       )}

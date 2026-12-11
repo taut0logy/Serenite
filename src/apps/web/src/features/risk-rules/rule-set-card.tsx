@@ -43,7 +43,7 @@ export function RuleSetCard({
         <CardTitle asChild>
           <h2 className="flex flex-wrap items-center gap-2 text-lg">
             {t('version', { version: set.version })}
-            <span className="rounded-sm border-2 px-2 py-0.5 text-sm font-normal">
+            <span className="rounded-sm border-2 border-foreground px-2 py-0.5 text-sm font-normal">
               {t(`status.${set.status}`)}
             </span>
           </h2>

@@ -93,8 +93,16 @@ export function AuditBoard() {
           <DownloadIcon aria-hidden />
           {t('export')}
         </Button>
-        {badRange && <p role="alert">{t('rangeInvalid')}</p>}
-        {exportError && <p role="alert">{exportError}</p>}
+        {badRange && (
+          <p role="alert" className="error-text">
+            {t('rangeInvalid')}
+          </p>
+        )}
+        {exportError && (
+          <p role="alert" className="error-text">
+            {exportError}
+          </p>
+        )}
       </div>
       {failed && <LoadFailed message={t('loadFailed')} onRetry={() => void load()} />}
       {!failed && !items && <LoadingStatus />}

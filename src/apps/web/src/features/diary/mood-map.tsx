@@ -44,11 +44,15 @@ export function MoodMap({ userId, vaultKey }: { userId: string; vaultKey: Bytes 
 
   return (
     <div className="grid gap-6">
-      <div role="group" aria-label={t('scale')} className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-label={t('scale')}
+        className="flex w-fit max-w-full flex-wrap gap-1 rounded-md border-2 border-foreground bg-card p-1"
+      >
         {SCALES.map((s) => (
           <Button
             key={s}
-            variant={scale === s ? 'default' : 'outline'}
+            variant={scale === s ? 'default' : 'ghost'}
             aria-pressed={scale === s}
             onClick={() => setScale(s)}
           >
@@ -80,10 +84,12 @@ export function MoodMap({ userId, vaultKey }: { userId: string; vaultKey: Bytes 
         <>
           {points.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
           <ThemeFilter themes={themes} value={theme} onChange={setTheme} />
-          {scale === 'day' && (
-            <MoodCalendar month={month} points={points} theme={theme} label={t('calendar')} />
-          )}
-          <MoodLine points={points} from={from} to={to} scale={scale} theme={theme} />
+          <div className="grid gap-6 rounded-lg border-2 border-foreground bg-card p-3 shadow-[6px_6px_0_var(--color-teal)] sm:p-5">
+            {scale === 'day' && (
+              <MoodCalendar month={month} points={points} theme={theme} label={t('calendar')} />
+            )}
+            <MoodLine points={points} from={from} to={to} scale={scale} theme={theme} />
+          </div>
           <MapLegend />
         </>
       )}

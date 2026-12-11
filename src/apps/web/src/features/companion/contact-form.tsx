@@ -123,7 +123,7 @@ export function ContactForm({ onAdded }: { onAdded: () => void }) {
       </div>
       {expired && <ExpiredNotice message={p('expired')} action={p('signIn')} />}
       {failure && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {failure}
         </p>
       )}

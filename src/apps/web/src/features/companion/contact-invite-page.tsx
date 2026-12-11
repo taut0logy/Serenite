@@ -57,7 +57,9 @@ export function ContactInvitePage({ token }: { token: string }) {
       {state.kind === 'gone' && <p>{t('unavailable')}</p>}
       {state.kind === 'failed' && (
         <div className="grid gap-3">
-          <p role="alert">{t('failed')}</p>
+          <p role="alert" className="error-text">
+            {t('failed')}
+          </p>
           <Button variant="outline" className="justify-self-start" onClick={() => void load()}>
             {t('retry')}
           </Button>
@@ -67,7 +69,7 @@ export function ContactInvitePage({ token }: { token: string }) {
         <div className="grid gap-4">
           <p className="break-words">{t('ask', { name: state.name })}</p>
           {state.error && (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="error-text">
               {t('answerFailed')}
             </p>
           )}

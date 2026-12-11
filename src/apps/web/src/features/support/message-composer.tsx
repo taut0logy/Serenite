@@ -90,7 +90,7 @@ export function MessageComposer({
         </Button>
       </div>
       {failure && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {t(`failure.${failure}`)}
         </p>
       )}

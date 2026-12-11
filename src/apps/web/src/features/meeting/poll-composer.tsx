@@ -117,7 +117,7 @@ export function PollComposer({
             </Button>
           )}
           {problem && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="error-text">
               {tm(problem)}
             </p>
           )}

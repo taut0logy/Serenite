@@ -62,7 +62,7 @@ export function DiaryBoard({ userId, vaultKey }: { userId: string; vaultKey: Byt
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="grid min-w-0 flex-1 gap-2">
+        <div className="grid min-w-48 flex-1 gap-2">
           <Label htmlFor="diary-day">{t('day')}</Label>
           <Input
             id="diary-day"

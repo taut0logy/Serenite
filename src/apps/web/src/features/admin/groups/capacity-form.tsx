@@ -62,7 +62,7 @@ export function CapacityForm({ group, onChanged }: { group: Group; onChanged: ()
         </Label>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="error-text">
           {error}
         </p>
       )}

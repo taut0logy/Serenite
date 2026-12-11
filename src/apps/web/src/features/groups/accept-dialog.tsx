@@ -64,7 +64,7 @@ export function AcceptDialog({
       </div>
       <p className="text-sm">{t('facilitatorSees')}</p>
       {join.lost && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="error-text">
           {t('lost')}
         </p>
       )}

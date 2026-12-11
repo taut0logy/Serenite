@@ -39,7 +39,11 @@ export function InboxList() {
           />
         ))}
       </ul>
-      {inbox.moreFailed && <p role="alert">{t('moreFailed')}</p>}
+      {inbox.moreFailed && (
+        <p role="alert" className="error-text">
+          {t('moreFailed')}
+        </p>
+      )}
       {inbox.hasMore && (
         <Button
           variant="outline"

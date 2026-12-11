@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { ApiProblem } from '@/features/vault/api-problem';
 import { BlankPrompt } from './blank-prompt';
@@ -103,7 +104,10 @@ export function EntryEditor({
 
   return (
     <form
-      className="grid gap-4"
+      className={cn(
+        'grid gap-4 rounded-lg border-2 border-foreground bg-card p-4 sm:p-6',
+        !onCancel && 'shadow-[6px_6px_0_var(--color-sun)]',
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -117,17 +121,17 @@ export function EntryEditor({
           value={text}
           maxLength={20000}
           disabled={saving}
-          className="min-h-40"
+          className="min-h-40 bg-background"
           onChange={(e) => setText(e.target.value)}
         />
       </div>
       <div className="grid gap-2">
-        <p className="text-sm font-medium">{t('mood')}</p>
+        <p className="text-sm font-semibold">{t('mood')}</p>
         <MoodPicker value={mood} onChange={setMood} disabled={saving} />
       </div>
       {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
       {failure && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {failure}
         </p>
       )}

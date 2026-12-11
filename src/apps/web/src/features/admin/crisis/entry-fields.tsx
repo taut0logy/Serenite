@@ -57,7 +57,7 @@ export function EntryFields({
                 onChange={(e) => onChange({ ...draft, [field]: e.target.value })}
               />
               {bad && (
-                <p id={`${field}-${index}-issue`} role="alert" className="text-sm text-destructive">
+                <p id={`${field}-${index}-issue`} role="alert" className="error-text">
                   {t(`issues.${field}`)}
                 </p>
               )}

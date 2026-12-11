@@ -116,7 +116,7 @@ export function PersonaSetup({
       <p className="text-sm text-muted-foreground">{t('privacy')}</p>
       {expired && <ExpiredNotice message={t('expired')} action={t('signIn')} />}
       {failure && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {failure}
         </p>
       )}

@@ -22,7 +22,7 @@ export function MapPage() {
           <Link href="/diary">{t('back')}</Link>
         </Button>
       </div>
-      <p className="text-muted-foreground">{t('intro')}</p>
+      <p className="max-w-prose text-muted-foreground">{t('intro')}</p>
       {data ? (
         <VaultGate userId={data.user.id}>
           {(key) => <MoodMap userId={data.user.id} vaultKey={key} />}

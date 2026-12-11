@@ -11,7 +11,7 @@ export function MapLegend() {
         <span
           aria-hidden
           style={filledStyle('good')}
-          className="size-4 shrink-0 rounded-full border"
+          className="size-4 shrink-0 rounded-full border-2 border-ink"
         />
         {t('user')}
       </li>

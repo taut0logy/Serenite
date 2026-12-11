@@ -55,7 +55,7 @@ export function MoodCalendar({
                   mood ? (source === 'user' ? filledStyle(mood) : hatchedStyle(mood)) : undefined
                 }
                 className={cn(
-                  'relative grid aspect-square place-items-center rounded-md border',
+                  'relative grid aspect-square place-items-center rounded-md border pt-2.5 sm:pt-0',
                   mood && source === 'user' && 'border-ink text-ink',
                   source === 'ai' && 'border-2',
                   theme && !point?.themes.includes(theme) && 'opacity-30',
@@ -66,7 +66,7 @@ export function MoodCalendar({
                 </span>
                 {mood && (
                   <span className={cn('rounded-full', source === 'ai' && 'bg-background/80')}>
-                    <MoodFace mood={mood} className="size-4" />
+                    <MoodFace mood={mood} className="size-3.5 sm:size-4" />
                   </span>
                 )}
                 {point?.disagree && (

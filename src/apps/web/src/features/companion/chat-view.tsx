@@ -88,17 +88,17 @@ export function ChatView({
       </div>
       <SafetyPanel safety={safety} onNotNow={notNow} />
       {known && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {t(`errors.${known}`)}
         </p>
       )}
       {voiceOff && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {t('voice.serverOff')}
         </p>
       )}
       {error && !known && !voiceOff && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="error-text">
           {t('errors.generic')}
         </p>
       )}

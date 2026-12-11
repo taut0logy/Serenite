@@ -52,7 +52,7 @@ export function SocialButtons({ providers }: { providers: SocialProvider[] }) {
         ))}
       </div>
       {failure && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="error-text">
           {failure}
         </p>
       )}

@@ -56,7 +56,7 @@ export function LeaveDialog({
       onConfirm={() => void confirm()}
     >
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="error-text">
           {t('failed')}
         </p>
       )}

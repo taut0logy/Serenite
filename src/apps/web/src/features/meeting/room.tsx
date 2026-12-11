@@ -82,7 +82,7 @@ export function Room({
   return (
     <section className="grid min-w-0 gap-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold [overflow-wrap:anywhere]">{groupName}</h1>
+        <h1 className="section-title">{groupName}</h1>
         <NotRecorded />
       </header>
       <ReconnectBanner show={state.reconnecting} />

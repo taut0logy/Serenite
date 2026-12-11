@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { MeetingState } from './meeting-reducer';
 import { VideoTile } from './video-tile';
+import { cn } from '@/lib/utils';
 
 type Tile = {
   key: string;
@@ -107,7 +108,8 @@ export function VideoGrid({
     ? tiles.slice(current * pageSize, (current + 1) * pageSize)
     : tiles;
 
-  const tileWidth = Math.round(Math.min(width, 1152) / columns);
+  const cols = shown.length <= 1 ? 1 : shown.length <= 4 ? Math.min(2, columns) : columns;
+  const tileWidth = Math.round(Math.min(width, 1152) / cols);
   const wanted = useMemo(
     () =>
       shown
@@ -140,7 +142,15 @@ export function VideoGrid({
 
   return (
     <div className="grid min-w-0 gap-3">
-      <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+      <ul
+        className={cn(
+          'grid w-full gap-3',
+          cols === 1
+            ? 'mx-auto max-w-[min(56rem,calc((100dvh-22rem)*16/9))]'
+            : 'max-w-6xl justify-self-center',
+        )}
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      >
         {shown.map((tile) => (
           <li key={tile.key} className="min-w-0">
             <RemoteTile tile={tile} speaking={state.speaker === tile.peerId} />

@@ -1,7 +1,8 @@
-import { MenuIcon } from 'lucide-react';
+import { HeartHandshakeIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cn } from '@/lib/utils';
 import { BTN_PRIMARY, WRAP, localePath } from './paths';
+import { LandingMenu } from './landing-menu';
 import { ThemeToggle } from './theme-toggle';
 
 const LINKS = ['matching', 'sessions', 'private', 'safety'] as const;
@@ -13,8 +14,15 @@ export async function LandingNav() {
   const locale = await getLocale();
   const other = locale === 'en' ? 'bn' : 'en';
   const help = (
-    <a className={cn(ITEM, 'text-destructive')} href={localePath(locale, '/help')}>
-      {t('help')}
+    <a
+      className={cn(ITEM, 'gap-2 text-destructive max-lg:px-2.5')}
+      href={localePath(locale, '/help')}
+      aria-label={t('help')}
+    >
+      <HeartHandshakeIcon aria-hidden className="size-5" />
+      <span aria-hidden className="max-lg:sr-only">
+        {t('help')}
+      </span>
     </a>
   );
   const lang = (
@@ -39,7 +47,7 @@ export async function LandingNav() {
       <div className={`${WRAP} flex min-h-header items-center gap-2`}>
         <a
           href="#top"
-          className="group mr-4 flex min-h-touch items-center gap-2.5 font-display text-xl font-extrabold uppercase [font-stretch:118%]"
+          className="group flex min-h-touch items-center gap-2 font-display text-lg font-extrabold uppercase [font-stretch:118%] sm:mr-4 sm:gap-2.5 sm:text-xl"
         >
           <span
             aria-hidden
@@ -56,11 +64,9 @@ export async function LandingNav() {
             </a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <span className="hidden items-center gap-1 lg:flex">
-            {help}
-            {lang}
-          </span>
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          {help}
+          <span className="hidden lg:flex">{lang}</span>
           <ThemeToggle toDark={t('toDark')} toLight={t('toLight')} />
           <a className={cn(ITEM, 'hidden sm:inline-flex')} href={localePath(locale, '/sign-in')}>
             {t('signIn')}
@@ -71,13 +77,7 @@ export async function LandingNav() {
           >
             {t('cta')}
           </a>
-          <details className="group relative xl:hidden">
-            <summary
-              aria-label={t('menu')}
-              className="grid size-touch cursor-pointer list-none place-items-center rounded-lg border-2 border-foreground outline-none group-open:bg-sun group-open:text-ink focus-visible:focus-ring [&::-webkit-details-marker]:hidden"
-            >
-              <MenuIcon aria-hidden className="size-5" />
-            </summary>
+          <LandingMenu label={t('menu')}>
             <nav
               aria-label={t('more')}
               className="absolute top-[calc(100%+0.75rem)] right-0 grid w-[min(18rem,calc(100vw-2.5rem))] gap-1 rounded-lg border-2 border-foreground bg-popover p-2 shadow-[6px_6px_0_var(--shadow-ink)]"
@@ -88,8 +88,7 @@ export async function LandingNav() {
                 </a>
               ))}
               <hr className="my-1 border-border" />
-              {help}
-              {lang}
+              <span className="lg:hidden">{lang}</span>
               <a className={cn(ITEM, 'sm:hidden')} href={localePath(locale, '/sign-in')}>
                 {t('signIn')}
               </a>
@@ -100,7 +99,7 @@ export async function LandingNav() {
                 {t('cta')}
               </a>
             </nav>
-          </details>
+          </LandingMenu>
         </div>
       </div>
     </header>

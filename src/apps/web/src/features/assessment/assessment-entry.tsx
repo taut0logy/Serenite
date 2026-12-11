@@ -7,7 +7,7 @@ import { PageContainer } from '@/components/shell/page-container';
 import { authClient } from '@/features/auth/auth-client';
 import { VaultGate } from '@/features/vault/vault-gate';
 import { AssessmentFlow } from './assessment-flow';
-import { CrisisResources } from './crisis-resources';
+import { SupportDisclosure } from '@/features/crisis/support-disclosure';
 
 export function AssessmentEntry() {
   const t = useTranslations('assessment');
@@ -25,14 +25,7 @@ export function AssessmentEntry() {
       ) : (
         <LoadFailed message={problems('generic')} onRetry={() => void refetch()} />
       )}
-      <details className="rounded-lg border-2 border-border bg-card p-3">
-        <summary className="min-h-touch cursor-pointer py-2 font-medium">
-          {t('crisis.always')}
-        </summary>
-        <div className="pt-2">
-          <CrisisResources />
-        </div>
-      </details>
+      <SupportDisclosure label={t('crisis.always')} />
     </PageContainer>
   );
 }

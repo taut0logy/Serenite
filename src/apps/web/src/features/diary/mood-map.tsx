@@ -13,6 +13,7 @@ import { MoodCalendar } from './mood-calendar';
 import { MoodLine } from './mood-line';
 import { ThemeFilter } from './theme-filter';
 import { useMap } from './use-map';
+import { EmptyNote } from '@/components/empty-note';
 
 const SCALES: Scale[] = ['day', 'week', 'month'];
 
@@ -77,7 +78,7 @@ export function MoodMap({ userId, vaultKey }: { userId: string; vaultKey: Bytes 
       )}
       {status === 'ready' && (
         <>
-          {points.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+          {points.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
           <ThemeFilter themes={themes} value={theme} onChange={setTheme} />
           {scale === 'day' && (
             <MoodCalendar month={month} points={points} theme={theme} label={t('calendar')} />

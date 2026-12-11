@@ -10,6 +10,7 @@ import { useAdminProblem } from '../use-admin-problem';
 import { grafanaUrl } from './overview-cells';
 import { overviewApi } from './overview-api';
 import { WeekCard } from './week-card';
+import { EmptyNote } from '@/components/empty-note';
 
 const GRAFANA = grafanaUrl(process.env.NEXT_PUBLIC_GRAFANA_URL);
 
@@ -39,7 +40,7 @@ export function OverviewBoard() {
       ) : !data ? (
         <LoadingStatus />
       ) : data.weeks.length === 0 ? (
-        <p className="text-muted-foreground">{t('empty')}</p>
+        <EmptyNote>{t('empty')}</EmptyNote>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{t('note')}</p>

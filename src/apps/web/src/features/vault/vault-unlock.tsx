@@ -99,7 +99,7 @@ export function VaultUnlock({
         noValidate
         className="grid gap-4"
       >
-        <h3 className="font-medium">{t('title')}</h3>
+        <h3 className="section-title">{t('title')}</h3>
         <p className="text-sm">
           {t(method === 'passphrase' ? 'description' : 'recoveryDescription')}
         </p>

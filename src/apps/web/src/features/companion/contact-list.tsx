@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ExpiredNotice } from '../diary/expired-notice';
 import { contactsApi, type Contact } from './contacts-api';
 import { isExpired } from './use-assistant-problem';
+import { EmptyNote } from '@/components/empty-note';
 
 export function ContactList({
   contacts,
@@ -36,7 +37,7 @@ export function ContactList({
     setBusy(null);
   };
 
-  if (contacts.length === 0) return <p className="text-muted-foreground">{t('empty')}</p>;
+  if (contacts.length === 0) return <EmptyNote>{t('empty')}</EmptyNote>;
   return (
     <div className="grid gap-3">
       <ul className="grid gap-3">

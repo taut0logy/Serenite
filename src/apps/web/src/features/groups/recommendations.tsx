@@ -11,6 +11,7 @@ import { loadRecommended } from './groups-api';
 import { PausedNotice } from './paused-notice';
 import { groupProblemKey, problemCode } from './problem-message';
 import { useLoad } from './use-load';
+import { EmptyNote } from '@/components/empty-note';
 
 export function Recommendations() {
   const t = useTranslations('groups.recommended');
@@ -40,7 +41,7 @@ export function Recommendations() {
           </Button>
         </div>
       )}
-      {status === 'ok' && items.length === 0 && <p>{t('empty')}</p>}
+      {status === 'ok' && items.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {status === 'ok' && items.length > 0 && (
         <>
           <p className="-mt-2 text-muted-foreground">{t('intro')}</p>

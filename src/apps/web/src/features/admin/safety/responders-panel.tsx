@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useWhen } from '../use-when';
 import type { Responders } from './safety-api';
+import { EmptyNote } from '@/components/empty-note';
 
 export function RespondersPanel({ data }: { data: Responders }) {
   const t = useTranslations('admin.safety.responders');
@@ -18,7 +19,7 @@ export function RespondersPanel({ data }: { data: Responders }) {
           <AlertDescription>{t('fewer')}</AlertDescription>
         </Alert>
       )}
-      {data.responders.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {data.responders.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       <ul className="grid gap-2">
         {data.responders.map((r) => (
           <li

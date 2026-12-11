@@ -18,6 +18,7 @@ import {
 } from './admin-api';
 import { AccountSection } from '@/features/account/account-section';
 import { problemCode, useGroupProblem } from './use-group-problem';
+import { EmptyNote } from '@/components/empty-note';
 
 const UNCHOSEN = '';
 const NONE = 'none';
@@ -78,7 +79,7 @@ export function FacilitatorPicker({ group, onChanged }: { group: Group; onChange
       )}
       {people?.length === 0 && (
         <>
-          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+          <EmptyNote>{t('empty')}</EmptyNote>
           {errorNote}
         </>
       )}

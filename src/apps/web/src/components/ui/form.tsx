@@ -127,7 +127,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
       data-slot="form-message"
       id={formMessageId}
       role="alert"
-      className={cn('text-sm text-destructive', className)}
+      className={cn('text-sm font-semibold text-destructive', className)}
       {...props}
     >
       {body}

@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { MESSAGE_WINDOW, type Thread } from './support-api';
+import { EmptyNote } from '@/components/empty-note';
 
 export function MessageList({ thread }: { thread: Thread }) {
   const t = useTranslations('support.messages');
@@ -13,7 +14,7 @@ export function MessageList({ thread }: { thread: Thread }) {
     if (m.from === 'responder') return thread.responderName ?? t('team');
     return t('former');
   };
-  if (thread.messages.length === 0) return <p className="text-muted-foreground">{t('empty')}</p>;
+  if (thread.messages.length === 0) return <EmptyNote>{t('empty')}</EmptyNote>;
   return (
     <>
       {thread.messages.length >= MESSAGE_WINDOW && (

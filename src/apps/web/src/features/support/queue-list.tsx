@@ -9,6 +9,7 @@ import { NotAvailable } from './not-available';
 import { QUEUE_LIMIT, loadQueue } from './support-api';
 import { StaleNote } from './stale-note';
 import { useLive } from './use-live';
+import { EmptyNote } from '@/components/empty-note';
 
 const POLL_MS = 30_000;
 const KINDS = ['support_request', 'support_message'] as const;
@@ -31,7 +32,7 @@ export function QueueList() {
     );
   }
   const { items } = state.data;
-  if (items.length === 0) return <p>{t('empty')}</p>;
+  if (items.length === 0) return <EmptyNote>{t('empty')}</EmptyNote>;
   return (
     <>
       <StaleNote stale={stale} />

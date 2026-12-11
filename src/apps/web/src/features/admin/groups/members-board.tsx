@@ -14,6 +14,7 @@ import { useWhen } from '../use-when';
 import { CapacityForm } from './capacity-form';
 import { MoveDialog, RemoveDialog } from './member-dialogs';
 import { membersApi, type Member } from './members-api';
+import { EmptyNote } from '@/components/empty-note';
 
 const loadAll = async (id: string) => {
   const [group, members] = await Promise.all([loadGroup(id), membersApi.list(id)]);
@@ -53,7 +54,7 @@ export function MembersBoard({ groupId }: { groupId: string }) {
         <h2 id="members-title" className="section-title">
           {t('title')}
         </h2>
-        {members.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+        {members.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
         <ul className="grid gap-2">
           {members.map((m) => (
             <li

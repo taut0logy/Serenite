@@ -8,13 +8,17 @@ import { Button } from '@/components/ui/button';
 import { GroupCard } from './group-card';
 import { groupProblemKey, problemCode } from './problem-message';
 import { useBrowse } from './use-browse';
+import { EmptyNote } from '@/components/empty-note';
 
 export function GroupList() {
   const t = useTranslations('groups');
   const browse = useBrowse();
   const failure = browse.error != null ? t(groupProblemKey(problemCode(browse.error))) : '';
   return (
-    <section className="grid gap-5 border-t pt-10" aria-labelledby="browse-title">
+    <section
+      className="grid gap-5 border-t-2 border-foreground pt-10"
+      aria-labelledby="browse-title"
+    >
       <h2 id="browse-title" className="section-title">
         {t('browse.title')}
       </h2>
@@ -25,7 +29,9 @@ export function GroupList() {
           onRetry={() => void browse.first()}
         />
       )}
-      {browse.status === 'ready' && browse.items.length === 0 && <p>{t('browse.empty')}</p>}
+      {browse.status === 'ready' && browse.items.length === 0 && (
+        <EmptyNote>{t('browse.empty')}</EmptyNote>
+      )}
       {browse.items.length > 0 && (
         <ul className="grid gap-4 md:grid-cols-2">
           {browse.items.map((group) => (

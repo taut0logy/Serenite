@@ -13,6 +13,7 @@ import { PagedFooter } from '../paged-footer';
 import { usePagedList } from '../use-paged-list';
 import { useWhen } from '../use-when';
 import { ROLES, STATUSES, usersApi, type Role, type Status, type UserFilter } from './users-api';
+import { EmptyNote } from '@/components/empty-note';
 
 export function UserList() {
   const t = useTranslations('admin.users');
@@ -70,7 +71,7 @@ export function UserList() {
       </div>
       {failed && <LoadFailed message={t('loadFailed')} onRetry={() => void load()} />}
       {!failed && !items && <LoadingStatus />}
-      {items && items.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {items && items.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {items && items.length > 0 && (
         <ul className="grid gap-2">
           {items.map((u) => (

@@ -52,7 +52,7 @@ export function VaultReset({
         noValidate
         className="grid gap-4"
       >
-        <h3 className="font-medium">{t('title')}</h3>
+        <h3 className="section-title">{t('title')}</h3>
         <p className="text-sm">{t('body')}</p>
         <ConfirmCheckbox name="saved" label={t('confirm')} />
         <div className="flex flex-wrap gap-2">

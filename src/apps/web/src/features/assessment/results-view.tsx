@@ -8,10 +8,10 @@ import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { Link } from '@/i18n/navigation';
 import { BandBadge } from './band-badge';
 import { ComparisonList } from './comparison-list';
-import { CrisisResources } from './crisis-resources';
 import { DomainBars } from './domain-bars';
 import { RiskSupportNotice } from './risk-support-notice';
 import { useResults } from './use-results';
+import { SupportDisclosure } from '@/features/crisis/support-disclosure';
 
 export function ResultsView() {
   const t = useTranslations('results');
@@ -76,14 +76,7 @@ export function ResultsView() {
           </Button>
         </>
       )}
-      {!escalated && (
-        <details className="rounded-lg border-2 border-border bg-card p-3">
-          <summary className="min-h-touch cursor-pointer py-2 font-medium">{t('support')}</summary>
-          <div className="pt-2">
-            <CrisisResources />
-          </div>
-        </details>
-      )}
+      {!escalated && <SupportDisclosure label={t('support')} />}
     </>
   );
 }

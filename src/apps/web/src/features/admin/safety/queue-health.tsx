@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AssignDialog } from './assign-dialog';
 import { queueRows } from './queue-rows';
 import type { QueueHealth as Health, Responders } from './safety-api';
+import { EmptyNote } from '@/components/empty-note';
 
 export function QueueHealth({
   health,
@@ -25,7 +26,7 @@ export function QueueHealth({
         {t('title')}
       </h2>
       <p className="text-muted-foreground">{t('unassigned', { count: health.unassigned })}</p>
-      {rows.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {rows.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       <ul className="grid gap-2">
         {rows.map((row) => (
           <li

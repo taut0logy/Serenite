@@ -5,11 +5,11 @@ import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
 import { PageContainer } from '@/components/shell/page-container';
 import { Button } from '@/components/ui/button';
-import { CrisisResources } from '@/features/assessment/crisis-resources';
 import { Link } from '@/i18n/navigation';
 import { ContactForm } from './contact-form';
 import { ContactList } from './contact-list';
 import { useContacts } from './use-contacts';
+import { SupportDisclosure } from '@/features/crisis/support-disclosure';
 
 const MAX_CONTACTS = 3;
 
@@ -42,14 +42,7 @@ export function ContactsPage() {
       <Button asChild variant="outline" className="justify-self-start">
         <Link href="/companion">{t('back')}</Link>
       </Button>
-      <details className="rounded-lg border-2 border-border bg-card p-3">
-        <summary className="min-h-touch cursor-pointer py-2 font-medium">
-          {c('safety.always')}
-        </summary>
-        <div className="pt-2">
-          <CrisisResources />
-        </div>
-      </details>
+      <SupportDisclosure label={c('safety.always')} />
     </PageContainer>
   );
 }

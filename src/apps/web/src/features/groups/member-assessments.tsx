@@ -10,6 +10,7 @@ import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { Link } from '@/i18n/navigation';
 import { loadMemberAssessments } from './member-assessments-api';
 import { memberProblemKind } from './member-problem';
+import { EmptyNote } from '@/components/empty-note';
 
 export function MemberAssessments({ groupId, userId }: { groupId: string; userId: string }) {
   const t = useTranslations('groups.memberAssessments');
@@ -33,7 +34,7 @@ export function MemberAssessments({ groupId, userId }: { groupId: string; userId
         <LoadFailed message={t(memberProblemKind(error))} onRetry={() => void reload()} />
       )}
       {error == null && !data && <LoadingStatus />}
-      {data && data.length === 0 && <p>{t('empty')}</p>}
+      {data && data.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {data && data.length > 0 && (
         <ul className="grid gap-2">
           {data.map((entry, index) => (

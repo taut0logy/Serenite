@@ -6,25 +6,34 @@ import { Link } from '@/i18n/navigation';
 import { domainLabelKeys } from './domain-labels';
 import { GroupFacts } from './group-facts';
 import type { GroupView } from './groups-api';
+import { cn } from '@/lib/utils';
 
 export function GroupCard({ group, reasons }: { group: GroupView; reasons?: string[] }) {
   const t = useTranslations('groups');
   const labels = reasons ? domainLabelKeys(reasons) : [];
   return (
-    <Card className="min-w-0">
+    <Card
+      className={cn(
+        'min-w-0 transition-transform duration-200 hover:-translate-y-0.5',
+        labels.length > 0 && 'shadow-[6px_6px_0_var(--color-teal)]',
+      )}
+    >
       <CardHeader className="gap-2">
         {group.isMember && (
           <p className="inline-flex min-h-7 w-fit items-center rounded-sm border-2 border-ink bg-pink px-2.5 text-sm font-bold text-ink">
             {t('member')}
           </p>
         )}
-        <CardTitle asChild className="font-display text-2xl font-normal [overflow-wrap:anywhere]">
+        <CardTitle
+          asChild
+          className="font-display text-2xl leading-tight font-black [overflow-wrap:anywhere] [font-stretch:112%]"
+        >
           <h3>{group.name}</h3>
         </CardTitle>
       </CardHeader>
       <CardContent className="grid flex-1 content-start gap-4">
         {labels.length > 0 && (
-          <p className="rounded-lg bg-secondary/70 px-4 py-3 text-sm">
+          <p className="rounded-sm border-2 border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink">
             {t('reasons', { list: labels.map((key) => t(key)).join(', ') })}
           </p>
         )}

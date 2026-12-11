@@ -74,7 +74,10 @@ export function GroupDetail({ id }: { id: string }) {
           </p>
           {data.isMember ? (
             <div className="grid gap-3">
-              <p role="status" className="font-medium text-primary">
+              <p
+                role="status"
+                className="justify-self-start rounded-sm border-2 border-ink bg-teal px-3 py-1 font-bold text-ink"
+              >
                 {t('detail.isMember')}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -94,7 +97,7 @@ export function GroupDetail({ id }: { id: string }) {
             )
           )}
         </div>
-        <aside className="grid gap-5 rounded-lg border-2 border-foreground bg-card p-6">
+        <aside className="halftone grid gap-5 rounded-lg border-2 border-foreground bg-card p-6 shadow-[8px_8px_0_var(--color-sun)]">
           <GroupFacts group={data} />
           <SessionButton group={data} />
         </aside>

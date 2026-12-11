@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ChatComposer } from './chat-composer';
+import { EmptyNote } from '@/components/empty-note';
 
 export function ChatPanel({
   open,
@@ -57,7 +58,7 @@ export function ChatPanel({
           )}
         </SheetHeader>
         <div role="log" className="min-h-0 flex-1 overflow-y-auto px-4">
-          {messages.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+          {messages.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
           <ol className="grid gap-3">
             {messages.map((m) => (
               <li key={m.id} className="min-w-0">

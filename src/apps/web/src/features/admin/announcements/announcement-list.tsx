@@ -8,6 +8,7 @@ import { useAdminAction } from '../use-admin-action';
 import { useWhen } from '../use-when';
 import { announcementsApi, type Announcement } from './announcements-api';
 import { announcementStatus } from './announcement-status';
+import { EmptyNote } from '@/components/empty-note';
 
 export function AnnouncementList({
   items,
@@ -23,7 +24,7 @@ export function AnnouncementList({
   const act = useAdminAction();
   const [cancelling, setCancelling] = useState<Announcement | null>(null);
 
-  if (items.length === 0) return <p className="text-muted-foreground">{t('empty')}</p>;
+  if (items.length === 0) return <EmptyNote>{t('empty')}</EmptyNote>;
   return (
     <>
       <ul className="grid gap-3">

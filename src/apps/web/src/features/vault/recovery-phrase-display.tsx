@@ -7,12 +7,12 @@ export function RecoveryPhraseDisplay({ words }: { words: string[] }) {
   const t = useTranslations('vault.setup');
   return (
     <div className="grid gap-4">
-      <h3 className="font-medium">{t('phraseTitle')}</h3>
+      <h3 className="section-title">{t('phraseTitle')}</h3>
       <p className="text-sm">{t('phraseHint')}</p>
-      <ol className="grid grid-cols-2 gap-2 font-mono text-sm min-[400px]:grid-cols-3">
+      <ol className="grid grid-cols-2 gap-2 text-sm font-semibold min-[400px]:grid-cols-3">
         {words.map((word, i) => (
-          <li key={i} className="rounded-lg border-2 border-border bg-card px-3 py-2">
-            <span className="text-muted-foreground">{i + 1}. </span>
+          <li key={i} className="rounded-sm border-2 border-ink bg-sun px-3 py-2 text-ink">
+            <span className="opacity-60">{i + 1}. </span>
             {word}
           </li>
         ))}

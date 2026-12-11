@@ -7,6 +7,7 @@ import { LoadingStatus } from '@/components/loading-status';
 import { Button } from '@/components/ui/button';
 import { InboxItem } from './inbox-item';
 import { useInbox } from './use-inbox';
+import { EmptyNote } from '@/components/empty-note';
 
 export function InboxList() {
   const t = useTranslations('notifications');
@@ -15,7 +16,7 @@ export function InboxList() {
   if (inbox.status === 'loading') return <LoadingStatus />;
   if (inbox.status === 'failed')
     return <LoadFailed message={t('loadFailed')} onRetry={() => void inbox.load()} />;
-  if (inbox.items.length === 0) return <p>{t('empty')}</p>;
+  if (inbox.items.length === 0) return <EmptyNote>{t('empty')}</EmptyNote>;
 
   const failed = () => toast.error(t('actionFailed'));
   return (

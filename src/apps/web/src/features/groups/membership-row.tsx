@@ -26,7 +26,10 @@ export function MembershipRow({
   return (
     <Card className="min-w-0">
       <CardHeader>
-        <CardTitle asChild className="font-display text-2xl font-normal [overflow-wrap:anywhere]">
+        <CardTitle
+          asChild
+          className="font-display text-2xl leading-tight font-black [overflow-wrap:anywhere] [font-stretch:112%]"
+        >
           <h3>{group.name}</h3>
         </CardTitle>
         {facilitating && (
@@ -40,7 +43,7 @@ export function MembershipRow({
         {conflictNames.length > 0 && (
           <p
             role="note"
-            className="rounded-lg bg-secondary/70 px-4 py-3 text-sm [overflow-wrap:anywhere]"
+            className="rounded-sm border-2 border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink [overflow-wrap:anywhere]"
           >
             {t('overlap', { names: conflictNames.join(', ') })}
           </p>

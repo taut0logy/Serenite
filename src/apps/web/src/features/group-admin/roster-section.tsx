@@ -9,6 +9,7 @@ import { useAdminLoad } from '@/features/admin/use-admin-load';
 import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { Link } from '@/i18n/navigation';
 import { loadRoster } from './admin-api';
+import { EmptyNote } from '@/components/empty-note';
 
 export function RosterSection({ groupId }: { groupId: string }) {
   const t = useTranslations('groupAdmin.roster');
@@ -22,7 +23,7 @@ export function RosterSection({ groupId }: { groupId: string }) {
     <AccountSection title={t('title')} description={t('description')}>
       {error != null && <LoadFailed message={t('loadFailed')} onRetry={() => void reload()} />}
       {error == null && !data && <LoadingStatus />}
-      {data && data.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {data && data.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {data && data.length > 0 && (
         <ul className="grid gap-2">
           {data.map((m) => (

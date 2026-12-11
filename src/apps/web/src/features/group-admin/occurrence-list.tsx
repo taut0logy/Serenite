@@ -9,6 +9,7 @@ import { AccountSection } from '@/features/account/account-section';
 import { attempt, loadOccurrences, type Group, type Occurrence } from './admin-api';
 import { OccurrenceActions } from './occurrence-actions';
 import { useGroupProblem } from './use-group-problem';
+import { EmptyNote } from '@/components/empty-note';
 
 export function OccurrenceList({
   group,
@@ -58,7 +59,7 @@ export function OccurrenceList({
       {error !== null && (
         <LoadFailed message={`${t('loadFailed')} ${problem(error)}`} onRetry={() => void load()} />
       )}
-      {items?.length === 0 && <p>{t('empty')}</p>}
+      {items?.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {items && items.length > 0 && (
         <ul className="grid gap-3">
           {items.map((o) => (

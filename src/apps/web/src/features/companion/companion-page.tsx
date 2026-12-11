@@ -4,12 +4,12 @@ import { useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/load-failed';
 import { LoadingStatus } from '@/components/loading-status';
 import { PageContainer } from '@/components/shell/page-container';
-import { CrisisResources } from '@/features/assessment/crisis-resources';
 import { authClient } from '@/features/auth/auth-client';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { VaultGate } from '@/features/vault/vault-gate';
 import { CompanionBoard } from './companion-board';
+import { SupportDisclosure } from '@/features/crisis/support-disclosure';
 
 export function CompanionPage() {
   const t = useTranslations('companion');
@@ -38,14 +38,7 @@ export function CompanionPage() {
           <Link href="/companion/settings">{settings('title')}</Link>
         </Button>
       </div>
-      <details className="rounded-lg border-2 border-border bg-card p-3">
-        <summary className="min-h-touch cursor-pointer py-2 font-medium">
-          {t('safety.always')}
-        </summary>
-        <div className="pt-2">
-          <CrisisResources />
-        </div>
-      </details>
+      <SupportDisclosure label={t('safety.always')} />
     </PageContainer>
   );
 }

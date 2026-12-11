@@ -14,6 +14,7 @@ import { useDebounced } from '../use-debounced';
 import { usePagedList } from '../use-paged-list';
 import { AuditRows } from './audit-rows';
 import { auditApi, type AuditFilter } from './audit-api';
+import { EmptyNote } from '@/components/empty-note';
 
 const FIELDS = ['actor', 'target', 'action', 'service'] as const;
 
@@ -97,7 +98,7 @@ export function AuditBoard() {
       </div>
       {failed && <LoadFailed message={t('loadFailed')} onRetry={() => void load()} />}
       {!failed && !items && <LoadingStatus />}
-      {items && items.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {items && items.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {items && items.length > 0 && <AuditRows items={items} />}
       <PagedFooter hasMore={hasMore} more={more} onMore={() => void loadMore()} />
     </div>

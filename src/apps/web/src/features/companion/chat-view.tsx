@@ -14,6 +14,7 @@ import type { Phase } from './conversation-state';
 import { SafetyPanel } from './safety-panel';
 import { VoiceControls } from './voice-controls';
 import type { MemoryState, useConversation } from './use-conversation';
+import { EmptyNote } from '@/components/empty-note';
 
 type Conversation = ReturnType<typeof useConversation>;
 
@@ -68,7 +69,7 @@ export function ChatView({
         aria-label={t('log')}
         className="grid max-h-[50vh] min-h-32 gap-3 overflow-y-auto rounded-lg border-2 border-border bg-card p-3"
       >
-        {messages.length === 0 && <p className="text-muted-foreground">{t('empty', { name })}</p>}
+        {messages.length === 0 && <EmptyNote>{t('empty', { name })}</EmptyNote>}
         {messages.map((m) => (
           <p
             key={m.id}

@@ -8,6 +8,7 @@ import { LoadingStatus } from '@/components/loading-status';
 import { EntryCard } from './entry-card';
 import { EntryEditor, type Saved } from './entry-editor';
 import type { useDay } from './use-day';
+import { EmptyNote } from '@/components/empty-note';
 
 export function DayView({
   userId,
@@ -59,9 +60,7 @@ export function DayView({
       {status === 'failed' && (
         <LoadFailed message={t('loadFailed')} onRetry={() => void reload()} />
       )}
-      {status === 'ready' && entries.length === 0 && (
-        <p className="text-muted-foreground">{t('empty')}</p>
-      )}
+      {status === 'ready' && entries.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {status === 'ready' &&
         entries.map((entry) =>
           editing === entry.id && entry.body ? (

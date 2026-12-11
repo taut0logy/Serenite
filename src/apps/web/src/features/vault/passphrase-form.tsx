@@ -43,7 +43,7 @@ export function PassphraseForm({
         noValidate
         className="grid gap-4"
       >
-        <h3 className="font-medium">{t('title')}</h3>
+        <h3 className="section-title">{t('title')}</h3>
         <FormError />
         <PasswordField
           name="passphrase"

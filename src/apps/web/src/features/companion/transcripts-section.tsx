@@ -11,6 +11,7 @@ import { redirectIfUnauthorized } from '@/features/auth/unauthorized';
 import { ExpiredNotice } from '../diary/expired-notice';
 import { companionApi } from './companion-api';
 import { isExpired } from './use-assistant-problem';
+import { EmptyNote } from '@/components/empty-note';
 
 type Row = Awaited<ReturnType<typeof companionApi.recentConversations>>[number];
 const DAYS = 30;
@@ -62,7 +63,7 @@ export function TranscriptsSection() {
       ) : !rows ? (
         <LoadingStatus />
       ) : rows.length === 0 ? (
-        <p className="text-muted-foreground">{t('empty')}</p>
+        <EmptyNote>{t('empty')}</EmptyNote>
       ) : (
         <ul className="grid gap-3">
           {rows.map((r) => (

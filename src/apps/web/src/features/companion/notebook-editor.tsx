@@ -14,6 +14,7 @@ import { localToday } from '../diary/dates';
 import { ExpiredNotice } from '../diary/expired-notice';
 import { companionApi } from './companion-api';
 import { KINDS, sealNotebook, type Note, type NoteKind, type Notebook } from './companion-codec';
+import { EmptyNote } from '@/components/empty-note';
 
 const status = (e: unknown) => (e instanceof ApiProblem ? e.status : null);
 
@@ -90,7 +91,7 @@ export function NotebookEditor({
 
   return (
     <div className="grid gap-6">
-      {visible.length === 0 && <p className="text-muted-foreground">{t('empty')}</p>}
+      {visible.length === 0 && <EmptyNote>{t('empty')}</EmptyNote>}
       {KINDS.map((k) => {
         const group = visible.filter((n) => n.kind === k);
         return (

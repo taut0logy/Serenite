@@ -27,12 +27,16 @@ export function MessageList({ thread }: { thread: Thread }) {
           <li
             key={m.id}
             className={cn(
-              'grid min-w-0 max-w-[90%] gap-1 rounded-lg border-2 border-border p-3',
-              m.mine ? 'justify-self-end bg-muted' : 'justify-self-start',
+              'grid min-w-0 max-w-[90%] gap-1 rounded-lg border-2 p-3',
+              m.mine
+                ? 'justify-self-end rounded-br-none border-ink bg-sun text-ink'
+                : 'justify-self-start rounded-bl-none border-foreground bg-card',
             )}
           >
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{who(m)}</span>
+            <p className={cn('text-sm', m.mine ? 'text-ink/75' : 'text-muted-foreground')}>
+              <span className={cn('font-bold', m.mine ? 'text-ink' : 'text-foreground')}>
+                {who(m)}
+              </span>
               {' · '}
               <time dateTime={m.sentAt}>
                 {format.dateTime(new Date(m.sentAt), { dateStyle: 'medium', timeStyle: 'short' })}

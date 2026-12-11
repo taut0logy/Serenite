@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ReasonDialog } from '../reason-dialog';
@@ -10,9 +10,10 @@ import { failedApi, type FailedEvent } from './failed-api';
 export function FailedRow({ event, onChanged }: { event: FailedEvent; onChanged: () => void }) {
   const t = useTranslations('admin.failed');
   const format = useFormatter();
+  const now = useNow();
   const act = useAdminAction();
   const [asking, setAsking] = useState<'retry' | 'discard' | null>(null);
-  const age = format.relativeTime(new Date(Date.now() - event.ageSeconds * 1000));
+  const age = format.relativeTime(new Date(Date.now() - event.ageSeconds * 1000), now);
 
   const confirm = (reason: string) =>
     act(

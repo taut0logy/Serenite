@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ export function VersionCard({
   const kinds = useTranslations('admin.crisis.kinds');
   const when = useWhen();
   const format = useFormatter();
+  const now = useNow();
   const act = useAdminAction();
   const [asking, setAsking] = useState<'sign' | 'cancel' | null>(null);
   const [verifiedOn, setVerifiedOn] = useState(today);
@@ -45,7 +46,7 @@ export function VersionCard({
         {status === 'pending' && version.liveAt && (
           <p role="status" className="text-sm font-medium">
             {t('liveAt', {
-              relative: format.relativeTime(new Date(version.liveAt)),
+              relative: format.relativeTime(new Date(version.liveAt), now),
               when: when(version.liveAt),
             })}
           </p>

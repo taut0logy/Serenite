@@ -5,6 +5,7 @@ import { ArrowDownIcon, ArrowUpIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { STEP_PANEL } from './step-panel';
 
 const move = <T,>(list: readonly T[], from: number, to: number): T[] => {
   const next = [...list];
@@ -27,7 +28,7 @@ export function PrioritiesRanking({
   const rest = PRIORITIES.filter((p) => !ranked.includes(p));
   const name = (p: Priority) => t(`names.${p}`);
   return (
-    <section className="grid gap-4" aria-labelledby="priorities-title">
+    <section className={STEP_PANEL} aria-labelledby="priorities-title">
       <h2 id="priorities-title" className="section-title">
         {t('title')}
       </h2>
@@ -36,7 +37,7 @@ export function PrioritiesRanking({
         {ranked.map((p, i) => (
           <li
             key={p}
-            className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-border bg-card p-2"
+            className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-foreground bg-background p-2"
           >
             <span className="min-w-0 flex-1 font-medium">
               {t('position', { n: i + 1, name: name(p) })}

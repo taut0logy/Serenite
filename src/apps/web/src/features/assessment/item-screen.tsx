@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { FreeTextAnswer } from './free-text-answer';
 import { OptionList } from './option-list';
+import { STEP_PANEL } from './step-panel';
 
 export function ItemScreen({
   item,
@@ -31,10 +32,7 @@ export function ItemScreen({
   const elapsed = () => Math.round(performance.now() - shownAt.current);
   const options = SCALES[item.scaleId]?.options ?? [];
   return (
-    <section
-      className="grid gap-5 rounded-lg border-2 border-foreground bg-card p-5 shadow-[8px_8px_0_var(--color-sun)] sm:p-8"
-      aria-labelledby={id}
-    >
+    <section className={STEP_PANEL} aria-labelledby={id}>
       <p role="status" className="text-sm text-muted-foreground">
         {t('progress', { n: number })}
       </p>

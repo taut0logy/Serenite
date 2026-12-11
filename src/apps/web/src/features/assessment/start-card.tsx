@@ -19,7 +19,7 @@ export function StartCard({
   const t = useTranslations('assessment.start');
   const format = useFormatter();
   return (
-    <Card>
+    <Card className="shadow-[8px_8px_0_var(--color-pink)]">
       <CardHeader>
         <CardTitle asChild className="section-title">
           <h2>{t('title')}</h2>

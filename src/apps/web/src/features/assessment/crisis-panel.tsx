@@ -19,6 +19,7 @@ export function CrisisPanel({ open, onAcknowledge }: { open: boolean; onAcknowle
     <Dialog open={open}>
       <DialogContent
         role="alertdialog"
+        className="border-destructive shadow-[8px_8px_0_var(--color-teal)]"
         onEscapeKeyDown={keep}
         onPointerDownOutside={keep}
         onInteractOutside={keep}

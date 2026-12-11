@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { useProblemMessage } from '@/features/auth/use-problem-message';
 import { CrisisResources } from './crisis-resources';
+import { STEP_PANEL } from './step-panel';
 
 export function FinishScreen({
   submitting,
@@ -34,7 +35,7 @@ export function FinishScreen({
   const problem = useProblemMessage();
   if (done)
     return (
-      <section className="grid gap-4" aria-labelledby="done-title">
+      <section className={STEP_PANEL} aria-labelledby="done-title">
         <h2 id="done-title" className="section-title">
           {t('doneTitle')}
         </h2>
@@ -52,7 +53,7 @@ export function FinishScreen({
       </section>
     );
   return (
-    <section className="grid gap-4" aria-labelledby="finish-title">
+    <section className={STEP_PANEL} aria-labelledby="finish-title">
       <h2 id="finish-title" className="section-title">
         {t('title')}
       </h2>

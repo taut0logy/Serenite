@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { OptionList } from './option-list';
+import { STEP_PANEL } from './step-panel';
 
 export function TraumaGate({
   canUndo,
@@ -19,7 +20,7 @@ export function TraumaGate({
   const locale = useLocale();
   const id = useId();
   return (
-    <section className="grid gap-4" aria-labelledby={id}>
+    <section className={STEP_PANEL} aria-labelledby={id}>
       <h2 id={id} className="section-title">
         {TRAUMA_EXPOSURE_GATE}
       </h2>

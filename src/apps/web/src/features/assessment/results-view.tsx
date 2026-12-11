@@ -31,7 +31,10 @@ export function ResultsView() {
         />
       )}
       {results.status === 'ready' && !latest && (
-        <section className="grid gap-3" aria-labelledby="empty-title">
+        <section
+          className="grid gap-3 rounded-lg border-2 border-foreground bg-card p-5 sm:p-8"
+          aria-labelledby="empty-title"
+        >
           <h2 id="empty-title" className="section-title">
             {t('empty.title')}
           </h2>
@@ -44,7 +47,10 @@ export function ResultsView() {
       {results.status === 'ready' && latest && (
         <>
           {escalated && <RiskSupportNotice />}
-          <section className="grid gap-4" aria-labelledby="latest-title">
+          <section
+            className="grid gap-4 rounded-lg border-2 border-foreground bg-card p-5 shadow-[8px_8px_0_var(--color-teal)] sm:p-8"
+            aria-labelledby="latest-title"
+          >
             <h2 id="latest-title" className="section-title">
               {t('latest', {
                 date: format.dateTime(new Date(latest.completedAt), { dateStyle: 'long' }),

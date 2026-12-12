@@ -14,6 +14,7 @@
     "test": "vitest run --dir tests --exclude \"**/paper.test.ts\"",
     "test:paper": "vitest run tests/sim/paper.test.ts",
     "sim": "pnpm build && node dist/sim/main.js",
+    "sim:sweep": "pnpm build && node dist/sim/sweep-main.js",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {

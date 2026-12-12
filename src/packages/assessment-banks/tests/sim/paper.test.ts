@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { NOISE_LEVELS } from '../../src/sim/config.js';
 import { runSimulation } from '../../src/sim/report.js';
+import { SWEEP_HEADER, SWEEP_SEEDS, sweepRows } from '../../src/sim/sweep.js';
 
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8');
 let cached: string | undefined;
@@ -70,4 +72,11 @@ test('Study 2 agrees with the paper', { timeout: 600_000 }, () => {
     within([g5!, g95!], [r5!, r95!], tail);
   }
   within(row(got, 'rank agreement'), row(ref, 'rank agreement'), 0.02);
+});
+
+test('the last sweep condition equals sweep-20-seeds.csv', { timeout: 600_000 }, () => {
+  const [header, ...rows] = read('./sweep-20-seeds.csv').trimEnd().split('\n');
+  expect(header).toBe(SWEEP_HEADER);
+  expect(rows).toHaveLength(SWEEP_SEEDS.length * NOISE_LEVELS.length * 6);
+  expect(sweepRows(SWEEP_SEEDS.at(-1)!, NOISE_LEVELS[3])).toEqual(rows.slice(-6));
 });

@@ -27,14 +27,14 @@ export function rename(email: string, name: string) {
 // The role goes through auth so notify learns it from the event; sign in after the grant.
 export async function responder(browser: Browser, baseURL: string | undefined, name: string) {
   const email = await createUser(browser, baseURL, name.toLowerCase());
-  const admin = await newAdmin(browser, baseURL, '/');
+  const admin = await newAdmin(browser, baseURL, '/home');
   await grantRole(admin.page, email, 'responder');
   await admin.page.context().close();
   rename(email, name);
   const context = await browser.newContext({ ...(baseURL && { baseURL }) });
   const page = await context.newPage();
   await signIn(page, email);
-  await page.waitForURL(/\/account\/profile$/);
+  await page.waitForURL(/\/home$/);
   return { email, page, context };
 }
 

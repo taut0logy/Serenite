@@ -51,9 +51,9 @@ test.describe('A1 A2 A9 A15: guarded URLs and next', () => {
   });
 
   for (const next of ['//evil.com', '/en//evil.com', '/bn/\\evil.com']) {
-    test(`A15 hostile next ${next} lands on /account`, async ({ page }) => {
+    test(`A15 hostile next ${next} lands on /home`, async ({ page }) => {
       await signIn(page, email, next);
-      await expect(page).toHaveURL(/\/account\/profile$/);
+      await expect(page).toHaveURL(/\/home$/);
       expect(new URL(page.url()).hostname).toBe('127.0.0.1');
     });
   }
@@ -64,7 +64,7 @@ test.describe('A1 A2 A9 A15: guarded URLs and next', () => {
     await page.goto('/sign-in?next=%2Faccount%2Fsecurity%3Ftab%3D2fa');
     await expect(page).toHaveURL('/account/security?tab=2fa');
     await page.goto('/sign-up');
-    await expect(page).toHaveURL(/\/account\/profile$/);
+    await expect(page).toHaveURL(/\/home$/);
   });
 
   test('A13 A16 sign-out clears protected access, back shows no protected content', async ({
@@ -164,7 +164,7 @@ test('A6 forgot password: reset once, reused link refused, sign-in with the new 
 
   await page.goto('/sign-in');
   await submitSignIn(page, email, fresh);
-  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test('A11 the sixth wrong sign-in shows the too-many-attempts message and recovers', async ({

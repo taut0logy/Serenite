@@ -70,7 +70,7 @@ export function ChatView({
           role="log"
           aria-live="polite"
           aria-label={t('log')}
-          className="grid max-h-[50vh] min-h-32 content-start gap-3 overflow-y-auto p-3 sm:p-4"
+          className="grid max-h-[50vh] min-h-32 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:p-4"
         >
           {messages.length === 0 && <EmptyNote>{t('empty', { name })}</EmptyNote>}
           {messages.map((m) => (

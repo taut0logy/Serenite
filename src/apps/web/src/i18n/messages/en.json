@@ -2327,7 +2327,7 @@
       "label": "Next step",
       "checkIn": {
         "title": "Start with a short check-in",
-        "body": "Answer a few questions in Bangla or English. Serenite uses your answers to suggest small peer groups that fit you.",
+        "body": "Answer a few questions, shown in English for now. Serenite uses your answers to suggest small peer groups that fit you.",
         "action": "Start the check-in"
       },
       "matches": {
@@ -2373,7 +2373,7 @@
   "landing": {
     "meta": {
       "title": "Serenite: small peer support groups on video, in Bangla or English",
-      "description": "A short check-in in Bangla or English places you in a small peer group that meets on video with a facilitator, with a private diary and companion beside it."
+      "description": "A short check-in places you in a small peer group that meets on video with a facilitator, with a private diary and companion beside it."
     },
     "nav": {
       "label": "Main",
@@ -2394,7 +2394,7 @@
       "more": "More"
     },
     "hero": {
-      "lead": "Answer a short check-in in Bangla or English. Serenite suggests small groups that meet on video with a facilitator.",
+      "lead": "Answer a short check-in. Serenite suggests small groups that meet on video with a facilitator.",
       "question": {
         "label": "Check-in",
         "text": "In the past two weeks, how often have you had trouble sleeping?",
@@ -2542,7 +2542,7 @@
     },
     "closing": {
       "title": "Find your group in one short check-in",
-      "note": "In Bangla or English, on a phone or a laptop.",
+      "note": "On a phone or a laptop. The check-in questions are in English for now.",
       "lede": "Small peer support groups on video, in Bangla or English.",
       "product": "Serenite",
       "account": "Account",

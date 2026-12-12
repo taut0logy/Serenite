@@ -619,7 +619,7 @@
     },
     "crisis": {
       "title": "You are not alone",
-      "body": "Your answer suggests you may be in distress. Please consider reaching out now. These services are free to call.",
+      "body": "Your answer suggests you may be in distress. Please consider reaching out now. Calls to 999 are free. The other numbers may charge your usual call rate.",
       "call": "Call {number}",
       "acknowledge": "I have seen this, continue",
       "always": "Need support right now?",
@@ -697,7 +697,7 @@
     },
     "risk": {
       "title": "Support is available right now",
-      "body": "Some of your answers suggest you may be going through a hard time. These services are free to call, and you do not have to face this alone.",
+      "body": "Some of your answers suggest you may be going through a hard time. You do not have to face this alone. Calls to 999 are free. The other numbers may charge your usual call rate.",
       "oneToOne": "We have opened a private one-to-one conversation with our support team. Someone will read it when they can; we cannot promise when.",
       "oneToOneLink": "Open the conversation"
     },
@@ -1526,7 +1526,7 @@
     },
     "crisis": {
       "title": "You are not alone",
-      "body": "What you wrote sounds heavy. Please consider reaching out to someone now. These services are free to call.",
+      "body": "What you wrote sounds heavy. Please consider reaching out to someone now. Calls to 999 are free. The other numbers may charge your usual call rate.",
       "support": "Talk to someone on Serenite",
       "dismiss": "I have seen this",
       "always": "Need support right now?"
@@ -1848,7 +1848,7 @@
     "safety": {
       "always": "Need support right now?",
       "title": "You are not alone",
-      "body": "What you shared sounds heavy. Please consider reaching out to someone now. These services are free to call.",
+      "body": "What you shared sounds heavy. Please consider reaching out to someone now. Calls to 999 are free. The other numbers may charge your usual call rate.",
       "responder": "A trained person on Serenite can talk with you too.",
       "support": "Talk to someone on Serenite",
       "alerted": "We have let your trusted contacts know that you may need support.",
@@ -2523,7 +2523,7 @@
       "link": "Get help now",
       "panel": "The Serenite crisis panel listing three services in Bangladesh, each with a call button",
       "heading": "You are not alone",
-      "note": "These services are free to call."
+      "note": "Calls to 999 are free. The other numbers may charge your usual call rate."
     },
     "faq": {
       "title": "Questions",

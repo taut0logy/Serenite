@@ -286,6 +286,13 @@
   :lang(bn) body {
     line-height: 1.65;
   }
+  /* keeps the strip a lifted element leaves behind, so it cannot flicker under the pointer */
+  [class*='hover:-translate-']:hover::before {
+    content: '';
+    position: absolute;
+    inset: 0 -6px -6px 0;
+    z-index: -1;
+  }
   ::selection {
     background: #ffd23f;
     color: #14243a;

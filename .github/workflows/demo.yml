@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: start as the README says
-        run: sh demo.sh | tee first.log
+        run: df -m / | tail -1 && sh demo.sh | tee first.log && df -m / | tail -1
       - name: every demo account can sign in and the open session is listed
         run: |
           base=http://127.0.0.1:8081
@@ -65,7 +65,7 @@ jobs:
           export DEMO_PASSWORD DEMO_GROUP
           pnpm --filter @serenite/web e2e --project=desktop demo
       - name: memory and disk in use
-        run: docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' && docker system df && free -m && nproc
+        run: docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' && docker image ls --filter reference='ghcr.io/taut0logy/*' && free -m
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

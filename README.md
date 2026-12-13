@@ -6,7 +6,7 @@
 
 Serenite places people into small peer support groups using an adaptive assessment, then hosts the group's sessions on video infrastructure it runs itself. It was built for settings where clinicians are scarce and a per-minute video bill is the difference between a pilot and a line item.
 
-Two design commitments shape most of the code. Severity language shown to a member comes only from published screening instruments with published cutoffs, never from the platform's own items. Anything a member writes privately is encrypted in their browser before it is sent, so the server stores ciphertext it cannot read.
+Two design commitments shape most of the code. Severity language shown to a member comes only from published screening instruments with published cutoffs, never from the platform's own items. Private text is processed without being kept: diary entries, companion messages and typed answers are held in memory while a summary, a reply or a match is produced, written in readable form to no database or log, and encrypted in the member's browser before anything is saved. The operator cannot open what was saved under a member's own passphrase; in the simpler mode the server holds the key.
 
 ---
 
@@ -50,7 +50,7 @@ Shared packages live in `src/packages/`: event and token contracts, a service ki
 - **Adaptive assessment.** Items are chosen by information at the running estimate under a graded response model. Anchor instruments (PHQ-9, GAD-7) are given in full, and every severity word shown traces to their published cutoffs. A safety item raises crisis resources at answer time.
 - **Support group matching.** Groups are scored by distance from a member's profile. A risk-escalated result is routed to one-to-one support instead of peer placement.
 - **Group sessions.** A self-hosted SFU with single-use join tokens, a waiting room and host controls.
-- **Companion and diary.** Crisis checks run before any model is consulted, so an outage cannot suppress them. Diary entries are encrypted under the member's own key.
+- **Companion and diary.** Crisis checks run before any model is consulted, so an outage cannot suppress them. Text is processed in memory and not stored in readable form; entries, summaries and transcripts are encrypted in the browser before they are saved.
 - **Roles.** Members, facilitators, responders and admins. Admins work in a console that needs 2FA, asks for a fresh sign-in on sensitive actions, records every action in an append-only audit log and covers people, groups, safety oversight, versioned crisis numbers, announcements, an overview and failed events.
 - **Settings.** Profile, security (password, 2FA, sessions, encryption key, email change, data) and preferences (notifications, language, companion, research consent).
 

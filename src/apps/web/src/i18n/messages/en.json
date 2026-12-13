@@ -1466,7 +1466,7 @@
   },
   "diary": {
     "title": "Diary",
-    "intro": "A private place to write. Entries are stored encrypted, so only you can read what is saved. To write the short summary, the text of an entry is sent once to a summary service, used and not kept.",
+    "intro": "A private place to write. Entries are encrypted in your browser before they are saved. To write the short summary, the text of an entry is sent to a summary service, and our servers do not store it.",
     "day": "Day",
     "previous": "Day before",
     "next": "Day after",
@@ -1752,7 +1752,7 @@
   },
   "companion": {
     "title": "Companion",
-    "intro": "A calm place to talk things through. Your conversations are saved encrypted, so only you can read them. While you talk, your words are sent to a language model to write the replies, used and not kept.",
+    "intro": "A calm place to talk things through. Your conversations are encrypted in your browser before they are saved. While you talk, your words are sent to a language model to write the replies, and our servers do not store them.",
     "loadFailed": "We could not open the companion.",
     "avatar": "{name}'s face",
     "log": "Conversation",
@@ -2482,8 +2482,8 @@
       "title": "Private places to write and talk.",
       "muted": "For the days between group sessions.",
       "diary": {
-        "title": "Privacy first: a diary only you can read",
-        "body": "Entries are encrypted in your browser with your own key before they are saved, so the server holds text it cannot read.",
+        "title": "Privacy first: processed, then locked",
+        "body": "Your browser encrypts every entry before it is saved. Our servers hold the text only while your summary is written, then let it go.",
         "app": "Diary",
         "locked": "Encrypted on this device",
         "entry": "Long day. The group helped more than I expected."
@@ -2532,7 +2532,7 @@
       "q1": "Who are the groups for?",
       "a1": "Anyone in Bangladesh who wants to talk with others going through something similar, in a small group with a facilitator.",
       "q3": "How is my privacy protected?",
-      "a3": "Diary entries are encrypted in your browser with your own key, so nobody at Serenite can read them. Companion messages go to a language model to write a reply, and you can delete them at any time.",
+      "a3": "Your words are processed, then locked. Your browser encrypts diary entries and companion conversations before they are saved. To write a summary or a reply, the text goes to a language model, and our servers do not store it. Choose a passphrase of your own and nobody at Serenite can open what you saved. If you ask us to look after the key instead, our team could. You can delete your entries and conversations at any time.",
       "q4": "Who runs the groups?",
       "a4": "Each group has a facilitator from the Serenite team. They open the session, let people in from the waiting room and look after the conversation.",
       "q5": "What if I need help right now?",

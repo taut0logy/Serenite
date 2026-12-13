@@ -1,12 +1,14 @@
 # Serenite
 
-**Adaptive mental health profiling and peer-matched online support groups.**
+**An open research platform for adaptive screening and peer support group placement.**
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE.txt)
 
 Serenite places people into small peer support groups using an adaptive assessment, then hosts the group's sessions on video infrastructure it runs itself. It was built for settings where clinicians are scarce and a per-minute video bill is the difference between a pilot and a line item.
 
 Two design commitments shape most of the code. Severity language shown to a member comes only from published screening instruments with published cutoffs, never from the platform's own items. Private text is processed without being kept: diary entries, companion messages and typed answers are held in memory while a summary, a reply or a match is produced, written in readable form to no database or log, and encrypted in the member's browser before anything is saved. The operator cannot open what was saved under a member's own passphrase; in the simpler mode the server holds the key.
+
+> **Research software.** The project's own question bank has not been calibrated or validated, the platform has not been deployed and it is not a medical device. It is not an emergency service. Verify the crisis numbers in `src/packages/crisis` and obtain ethical approval before involving real people.
 
 ---
 
@@ -14,10 +16,13 @@ Two design commitments shape most of the code. Severity language shown to a memb
 
 - [Architecture](#architecture)
 - [Features](#features)
-- [Quick start](#quick-start)
+- [Run it from the published images](#run-it-from-the-published-images)
+- [Reproduce the simulations](#reproduce-the-simulations)
+- [Development setup](#development-setup)
 - [Tests](#tests)
 - [Deployment](#deployment)
 - [Repository layout](#repository-layout)
+- [Citation and support](#citation-and-support)
 - [License](#license)
 
 ---
@@ -56,7 +61,40 @@ Shared packages live in `src/packages/`: event and token contracts, a service ki
 
 ---
 
-## Quick start
+## Run it from the published images
+
+You need Docker with Compose, OpenSSL and a POSIX shell (on Windows, WSL). No accounts or API keys are needed: the companion and the diary summaries use built-in stand-ins until a language model is configured.
+
+```bash
+git clone --branch v2.0.0 --depth 1 https://github.com/taut0logy/Serenite.git && cd Serenite
+infra/compose/gen-env.sh                                    # writes fresh random secrets, once
+export TAG=2.0.0
+COMPOSE="docker compose -f infra/compose/deploy.yml --profile dev-mail"
+$COMPOSE up -d --wait
+$COMPOSE exec groups node dist/seed.js                      # optional: example support groups
+```
+
+Open `http://127.0.0.1:8081` and create an account. Emails, including the confirmation link, arrive in the local test inbox at `http://127.0.0.1:8025`. Stop everything with `$COMPOSE down`.
+
+---
+
+## Reproduce the simulations
+
+After `pnpm install --frozen-lockfile`. Seeds are fixed, so the output is the same every time. The last line draws the error figure and also needs [uv](https://docs.astral.sh/uv/).
+
+```bash
+pnpm exec turbo run build --filter=@serenite/assessment-banks...
+pnpm --filter @serenite/assessment-banks test:paper         # reruns 10,000 respondents, compares with the stored results
+pnpm --filter @serenite/assessment-banks sim                # prints the report
+pnpm --filter @serenite/assessment-banks sim:sweep          # error per domain over 20 seeds, as CSV
+uv run --no-project --with matplotlib==3.10.3 python src/packages/assessment-banks/figures/trait_error.py trait-error.pdf
+```
+
+The stored results are in `src/packages/assessment-banks/tests/sim/`.
+
+---
+
+## Development setup
 
 You need Node 22.15+ with pnpm 10 (via corepack), Python 3.13 with [uv](https://docs.astral.sh/uv/), and Docker or Podman.
 
@@ -91,7 +129,7 @@ CI (`.github/workflows/platform.yml`) builds and tests everything, checks that g
 
 ## Deployment
 
-`infra/compose/deploy.yml` runs the platform from the published images. The runbook is `infra/compose/deploy.md`.
+`infra/compose/deploy.yml` runs the platform from the published images. The runbook, [infra/compose/deploy.md](infra/compose/deploy.md), covers secrets, mail, language model providers and monitoring. TLS is not included: put a proxy with a certificate in front.
 
 ---
 
@@ -104,10 +142,16 @@ src/apps/web/    Next.js site with Playwright end-to-end tests
 infra/           compose files, Dockerfiles, NATS, Traefik, Postgres init, alert tests
 ```
 
-The earlier monolith (`client/`, `agents/`, `meet/`) was retired when the platform was rebuilt as services. It remains in the git history before commit `1d717af`.
+The earlier monolith (`client/`, `agents/`, `meet/`) was retired when the platform was rebuilt as services. It remains in the git history before commit `dd159d0`.
+
+---
+
+## Citation and support
+
+If you use Serenite in your work, please cite it with the metadata in [CITATION.cff](CITATION.cff). For questions, write to imran@cse.kuet.ac.bd or open an issue.
 
 ---
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE.txt](LICENSE.txt).

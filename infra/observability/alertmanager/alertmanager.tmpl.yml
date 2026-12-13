@@ -15,5 +15,5 @@ route:
 receivers:
   - name: mail
     email_configs:
-      - to: '${ALERT_EMAIL_TO:-raufun.ahsan03@gmail.com}'
+      - to: '${ALERT_EMAIL_TO:-ops@example.org}'
         send_resolved: true

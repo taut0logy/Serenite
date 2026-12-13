@@ -10,3 +10,5 @@
 /.nvmrc text eol=lf
 /.gitattributes text eol=lf
 /.github/** text eol=lf
+/demo.sh text eol=lf
+/demo.ps1 text eol=lf

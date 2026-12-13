@@ -1,0 +1,54 @@
+name: demo
+
+on:
+  push:
+    tags: ['v*.*.*']
+    paths:
+      - 'demo.sh'
+      - 'demo.ps1'
+      - 'infra/compose/**'
+      - 'infra/docker/**'
+      - 'src/services/auth/src/demo-accounts.ts'
+      - 'src/services/groups/src/demo-session.ts'
+      - '.github/workflows/demo.yml'
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: start as the README says
+        run: sh demo.sh | tee first.log
+      - name: every demo account can sign in and the open session is listed
+        run: |
+          base=http://127.0.0.1:8081
+          api() { curl -sf -b jar -c jar -H "origin: $base" -H 'content-type: application/json' "$@"; }
+          for who in member responder admin facilitator; do
+            rm -f jar
+            pw=$(awk -v e="$who@demo.test" '$1 == e { print $2 }' first.log)
+            api "$base/v1/auth/sign-in/email" -d "{\"email\":\"$who@demo.test\",\"password\":\"$pw\"}" -o /dev/null || { echo "$who cannot sign in"; exit 1; }
+          done
+          token=$(api "$base/v1/auth/token" | jq -r .token)
+          psql() { docker exec serenite-demo-postgres-1 psql -U postgres -At "$@"; }
+          id=$(psql groups -c "select id from support_group where name = 'Open demo circle'")
+          curl -sf -H "authorization: Bearer $token" "$base/v1/groups/$id/occurrences?limit=1" | tee /dev/stderr | jq -e '.items[0].status == "scheduled"' >/dev/null
+      - name: PowerShell start, a second time
+        shell: pwsh
+        run: ./demo.ps1
+      - name: one open session after two starts
+        run: |
+          n=$(docker exec serenite-demo-postgres-1 psql -U postgres -At groups -c "select count(*) from occurrence o join support_group g on g.id = o.group_id where g.name = 'Open demo circle' and o.status = 'scheduled' and o.starts_at < now() + interval '1 day'")
+          [ "$n" = 1 ] || { echo "$n open sessions"; exit 1; }
+      - if: failure()
+        run: TAG=2.0.0 docker compose -f infra/compose/deploy.yml -f infra/compose/demo.yml --profile dev-mail logs --tail 100
+      - name: reset removes the data
+        run: sh demo.sh reset && [ -z "$(docker volume ls -q --filter name=serenite-demo)" ]

@@ -1,0 +1,37 @@
+# Laid over deploy.yml by demo.sh and demo.ps1: named volumes, no TURN relay, images built here if they cannot be pulled.
+name: serenite-demo
+
+x-node: &node
+  context: ../..
+  dockerfile: infra/docker/service.Dockerfile
+x-python: &python
+  context: ../..
+  dockerfile: infra/docker/python.Dockerfile
+
+services:
+  postgres:
+    volumes: ['postgres:/var/lib/postgresql/data']
+  nats:
+    volumes: ['nats:/data']
+  mailpit:
+    volumes: ['mailpit:/data']
+  # Everything runs on one computer, and Windows often reserves the relay's port range.
+  coturn:
+    profiles: [turn]
+  auth: { build: { <<: *node, args: { SERVICE: auth, INTERNAL_PORT: 4011 } } }
+  notify: { build: { <<: *node, args: { SERVICE: notify, INTERNAL_PORT: 4021 } } }
+  profile: { build: { <<: *node, args: { SERVICE: profile, INTERNAL_PORT: 4031 } } }
+  groups: { build: { <<: *node, args: { SERVICE: groups, INTERNAL_PORT: 4041 } } }
+  matcher: { build: { <<: *node, args: { SERVICE: matcher, INTERNAL_PORT: 4051 } } }
+  meet: { build: { <<: *node, args: { SERVICE: meet, INTERNAL_PORT: 4061 } } }
+  realtime: { build: { <<: *node, args: { SERVICE: realtime, INTERNAL_PORT: 4071 } } }
+  scheduler: { build: { <<: *node, args: { SERVICE: scheduler, INTERNAL_PORT: 4081 } } }
+  analytics: { build: { <<: *node, args: { SERVICE: analytics, INTERNAL_PORT: 4091 } } }
+  diary: { build: { <<: *python, args: { SERVICE: diary, INTERNAL_PORT: 4101 } } }
+  assistant: { build: { <<: *python, args: { SERVICE: assistant, INTERNAL_PORT: 4111 } } }
+  web: { build: { context: ../.., dockerfile: infra/docker/web.Dockerfile } }
+
+volumes:
+  postgres:
+  nats:
+  mailpit:

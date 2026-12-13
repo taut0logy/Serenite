@@ -16,7 +16,7 @@ Two design commitments shape most of the code. Severity language shown to a memb
 
 - [Architecture](#architecture)
 - [Features](#features)
-- [Run it from the published images](#run-it-from-the-published-images)
+- [Run it in one command](#run-it-in-one-command)
 - [Reproduce the simulations](#reproduce-the-simulations)
 - [Development setup](#development-setup)
 - [Tests](#tests)
@@ -61,20 +61,49 @@ Shared packages live in `src/packages/`: event and token contracts, a service ki
 
 ---
 
-## Run it from the published images
+## Run it in one command
 
-You need Docker with Compose, OpenSSL and a POSIX shell (on Windows, WSL). No accounts or API keys are needed: the companion and the diary summaries use built-in stand-ins until a language model is configured.
+You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or Docker Engine with Compose on Linux, with about 8 GB of memory and 20 GB of free disk. Nothing else: no accounts, no API keys, no settings to edit.
 
-```bash
-git clone --branch v2.0.0 --depth 1 https://github.com/taut0logy/Serenite.git && cd Serenite
-infra/compose/gen-env.sh                                    # writes fresh random secrets, once
-export TAG=2.0.0
-COMPOSE="docker compose -f infra/compose/deploy.yml --profile dev-mail"
-$COMPOSE up -d --wait
-$COMPOSE exec groups node dist/seed.js                      # optional: example support groups
-```
+1. Download [version 2.0.0 as a ZIP file](https://github.com/taut0logy/Serenite/archive/refs/tags/v2.0.0.zip) and unpack it, or run `git clone --branch v2.0.0 --depth 1 https://github.com/taut0logy/Serenite.git`. Open a terminal in the new folder.
+2. Start Docker, then run:
 
-Open `http://127.0.0.1:8081` and create an account. Emails, including the confirmation link, arrive in the local test inbox at `http://127.0.0.1:8025`. Stop everything with `$COMPOSE down`.
+   | System | Command |
+   | --- | --- |
+   | Linux, macOS | `sh demo.sh` |
+   | Windows (PowerShell) | `powershell -ExecutionPolicy Bypass -File demo.ps1` |
+
+3. Wait for `Serenite is running`. It prints four accounts and their password. Open <http://127.0.0.1:8081>.
+
+The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which can take half an hour or more the first time. Later starts take about a minute.
+
+| To | Linux, macOS | Windows |
+| --- | --- | --- |
+| Stop | `sh demo.sh stop` | `powershell -ExecutionPolicy Bypass -File demo.ps1 stop` |
+| Delete all demo data | `sh demo.sh reset` | `powershell -ExecutionPolicy Bypass -File demo.ps1 reset` |
+
+### Try it
+
+1. **Check-in.** Sign in as `member@demo.test` and start the check-in. When asked how to protect private entries, "Keep it simple" is the quickest. The result page shows the severity words and the suggested groups with their reasons.
+2. **Join a group.** Open **Open demo circle** and join it. Answers that point to risk show the crisis panel and pause group joining, which is intended.
+3. **Meet by video.** In another browser or a private window, sign in as `facilitator@demo.test`. Open the same group from both and join its session; it opens when the demo starts and lasts three hours. The facilitator lets the member in from the waiting room. Run the start command again for a new session.
+4. **Diary and companion.** Both work as the member. They answer with fixed stand-in text until a language model is configured ([how](infra/compose/deploy.md)).
+5. **Admin console.** Sign in as `admin@demo.test`, turn on two-factor authentication under security settings with any authenticator app, sign in again and open <http://127.0.0.1:8081/admin>.
+
+You can also create your own account. Its confirmation email arrives in the local test inbox at <http://127.0.0.1:8025>; no mail leaves your computer.
+
+### If something goes wrong
+
+| Message or symptom | What to do |
+| --- | --- |
+| `Docker is not running` | Start Docker Desktop and wait until it says it is running |
+| `port is already allocated` or `ports are not available` | Close the program that uses port 8081, 8025 or 40000 to 40003, then run the command again |
+| A service is `unhealthy`, or the build is `killed` | Give Docker at least 8 GB of memory (Settings, Resources), then run the command again |
+| Password not accepted | Every start sets a new one. Use the password printed last |
+| Signing in fails right after several tries | Wait a minute; sign-in is limited to five tries a minute |
+| Start again from nothing | Run the reset command, then the start command |
+
+The same command runs in the [demo check](https://github.com/taut0logy/Serenite/actions/workflows/demo.yml) on GitHub. It is meant for one computer only; for a server see [Deployment](#deployment).
 
 ---
 

@@ -64,6 +64,8 @@ jobs:
           DEMO_GROUP=$(grep -o 'http://127.0.0.1:8081/groups/[0-9a-f-]*' second.log)
           export DEMO_PASSWORD DEMO_GROUP
           pnpm --filter @serenite/web e2e --project=desktop demo
+      - name: memory and disk in use
+        run: docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' && docker system df && free -m && nproc
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

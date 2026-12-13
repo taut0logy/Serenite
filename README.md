@@ -75,7 +75,7 @@ You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or D
 
 3. Wait for `Serenite is running`. It prints four accounts, their password and the address of a group with an open video session. Open <http://127.0.0.1:8081>.
 
-The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which can take half an hour or more the first time. Later starts take about a minute.
+The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which took 10 minutes on GitHub's four-core machine and can take longer on a laptop. Later starts take less than a minute there.
 
 | To | Linux, macOS | Windows |
 | --- | --- | --- |

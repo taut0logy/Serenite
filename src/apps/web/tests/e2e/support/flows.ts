@@ -75,11 +75,11 @@ export async function signOut(page: Page) {
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
 }
 
-export async function enableTwoFactor(page: Page) {
+export async function enableTwoFactor(page: Page, password = PASSWORD) {
   await page.goto('/account/security');
   const card = section(page, 'Two-factor authentication');
   await card.getByRole('button', { name: 'Turn on' }).click();
-  await card.locator('input[name=password]').fill(PASSWORD);
+  await card.locator('input[name=password]').fill(password);
   await card.getByRole('button', { name: 'Turn on' }).click();
   const secret = (await card.locator('code').textContent()) ?? '';
   await card.locator('input[name=code]').fill(totp(secret));

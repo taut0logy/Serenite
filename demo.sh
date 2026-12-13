@@ -28,7 +28,7 @@ echo 'Starting'
 compose up -d --wait
 compose exec -T groups node dist/seed.js
 accounts=$(compose exec -T auth node dist/demo-accounts.js)
-compose exec -T groups node dist/demo-session.js
+group=$(compose exec -T groups node dist/demo-session.js)
 
 cat <<EOF
 
@@ -37,6 +37,8 @@ Test inbox for its emails: http://127.0.0.1:8025
 
 Accounts and their password (new at every start):
 $accounts
+
+Group with an open video session: http://127.0.0.1:8081/groups/$group
 
 Next: "Try it" in README.md. Stop with: sh demo.sh stop. Delete everything with: sh demo.sh reset
 EOF

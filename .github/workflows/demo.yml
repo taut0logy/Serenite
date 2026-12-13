@@ -10,6 +10,7 @@ on:
       - 'infra/docker/**'
       - 'src/services/auth/src/demo-accounts.ts'
       - 'src/services/groups/src/demo-session.ts'
+      - 'src/apps/web/tests/e2e/demo.spec.ts'
       - '.github/workflows/demo.yml'
     branches: ['**']
   workflow_dispatch:
@@ -42,12 +43,35 @@ jobs:
           id=$(psql groups -c "select id from support_group where name = 'Open demo circle'")
           curl -sf -H "authorization: Bearer $token" "$base/v1/groups/$id/occurrences?limit=1" | tee /dev/stderr | jq -e '.items[0].status == "scheduled"' >/dev/null
       - name: PowerShell start, a second time
-        shell: pwsh
-        run: ./demo.ps1
+        run: pwsh -File demo.ps1 | tee second.log
       - name: one open session after two starts
         run: |
           n=$(docker exec serenite-demo-postgres-1 psql -U postgres -At groups -c "select count(*) from occurrence o join support_group g on g.id = o.group_id where g.name = 'Open demo circle' and o.status = 'scheduled' and o.starts_at < now() + interval '1 day'")
           [ "$n" = 1 ] || { echo "$n open sessions"; exit 1; }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @serenite/web...
+      - run: pnpm --filter @serenite/web exec playwright install --with-deps chromium
+      - name: the README tour in a browser, with a video session between two accounts
+        env:
+          E2E_POSTGRES: serenite-demo-postgres-1
+          CI: 'true'
+        run: |
+          DEMO_PASSWORD=$(awk '$1 == "member@demo.test" { print $2 }' second.log)
+          DEMO_GROUP=$(grep -o 'http://127.0.0.1:8081/groups/[0-9a-f-]*' second.log)
+          export DEMO_PASSWORD DEMO_GROUP
+          pnpm --filter @serenite/web e2e --project=desktop demo
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-report
+          path: |
+            src/apps/web/playwright-report
+            src/apps/web/test-results
+          if-no-files-found: ignore
       - if: failure()
         run: TAG=2.0.0 docker compose -f infra/compose/deploy.yml -f infra/compose/demo.yml --profile dev-mail logs --tail 100
       - name: reset removes the data

@@ -84,6 +84,7 @@ try {
       randomUUID(),
     );
   }
+  process.stdout.write(`${id}\n`);
 } finally {
   await db.$disconnect();
 }

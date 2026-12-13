@@ -73,7 +73,7 @@ You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or D
    | Linux, macOS | `sh demo.sh` |
    | Windows (PowerShell) | `powershell -ExecutionPolicy Bypass -File demo.ps1` |
 
-3. Wait for `Serenite is running`. It prints four accounts and their password. Open <http://127.0.0.1:8081>.
+3. Wait for `Serenite is running`. It prints four accounts, their password and the address of a group with an open video session. Open <http://127.0.0.1:8081>.
 
 The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which can take half an hour or more the first time. Later starts take about a minute.
 
@@ -85,8 +85,8 @@ The command creates its own secrets, downloads the ready-made images and starts 
 ### Try it
 
 1. **Check-in.** Sign in as `member@demo.test` and start the check-in. When asked how to protect private entries, "Keep it simple" is the quickest. The result page shows the severity words and the suggested groups with their reasons.
-2. **Join a group.** Open **Open demo circle** and join it. Answers that point to risk show the crisis panel and pause group joining, which is intended.
-3. **Meet by video.** In another browser or a private window, sign in as `facilitator@demo.test`. Open the same group from both and join its session; it opens when the demo starts and lasts three hours. The facilitator lets the member in from the waiting room. Run the start command again for a new session.
+2. **Join a group.** Open the group address that the command printed, **Open demo circle**, and join it. Answers that point to risk show the crisis panel and pause group joining, which is intended.
+3. **Meet by video.** In another browser or a private window, sign in as `facilitator@demo.test`. Open the same group from both and join its session; it opens when the demo starts and lasts three hours. The facilitator lets the member in from the waiting room. After that, run the start command again for a new one.
 4. **Diary and companion.** Both work as the member. They answer with fixed stand-in text until a language model is configured ([how](infra/compose/deploy.md)).
 5. **Admin console.** Sign in as `admin@demo.test`, turn on two-factor authentication under security settings with any authenticator app, sign in again and open <http://127.0.0.1:8081/admin>.
 

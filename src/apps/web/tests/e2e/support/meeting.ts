@@ -37,7 +37,7 @@ export async function enterAs(
   baseURL: string | undefined,
   email: string,
   next: string,
-  { deny = false }: { deny?: boolean } = {},
+  { deny = false, password }: { deny?: boolean; password?: string } = {},
 ) {
   const own = await browser
     .browserType()
@@ -47,7 +47,7 @@ export async function enterAs(
   await context.addInitScript(capturePeerConnections);
   if (deny) await context.addInitScript(denyMedia);
   const page = await context.newPage();
-  await signIn(page, email, next);
+  await signIn(page, email, next, password);
   await page.waitForURL((url) => url.pathname + url.search === next);
   return page;
 }

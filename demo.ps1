@@ -33,10 +33,11 @@ Write-Host 'Starting'
 Invoke-Compose up -d --wait
 Invoke-Compose exec -T groups node dist/seed.js
 $accounts = Invoke-Compose exec -T auth node dist/demo-accounts.js
-Invoke-Compose exec -T groups node dist/demo-session.js
+$group = Invoke-Compose exec -T groups node dist/demo-session.js
 
 Write-Host "`nSerenite is running: http://127.0.0.1:8081"
 Write-Host 'Test inbox for its emails: http://127.0.0.1:8025'
 Write-Host "`nAccounts and their password (new at every start):"
 $accounts | Write-Host
+Write-Host "`nGroup with an open video session: http://127.0.0.1:8081/groups/$group"
 Write-Host "`nNext: `"Try it`" in README.md. Stop with: demo.ps1 stop. Delete everything with: demo.ps1 reset"

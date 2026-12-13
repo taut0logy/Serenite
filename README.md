@@ -63,7 +63,7 @@ Shared packages live in `src/packages/`: event and token contracts, a service ki
 
 ## Run it in one command
 
-You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or Docker Engine with Compose on Linux, with about 8 GB of memory and 20 GB of free disk. Nothing else: no accounts, no API keys, no settings to edit.
+You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or Docker Engine with Compose on Linux, and 10 GB of free disk (30 GB if the images must be built, see below). The running system uses about 1.5 GB of memory; building needs more, so give Docker 8 GB if you can. Nothing else: no accounts, no API keys, no settings to edit.
 
 1. Download [version 2.0.0 as a ZIP file](https://github.com/taut0logy/Serenite/archive/refs/tags/v2.0.0.zip) and unpack it, or run `git clone --branch v2.0.0 --depth 1 https://github.com/taut0logy/Serenite.git`. Open a terminal in the new folder.
 2. Start Docker, then run:
@@ -75,7 +75,7 @@ You need [Docker Desktop](https://docs.docker.com/get-started/get-docker/), or D
 
 3. Wait for `Serenite is running`. It prints four accounts, their password and the address of a group with an open video session. Open <http://127.0.0.1:8081>.
 
-The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which took 10 minutes on GitHub's four-core machine and can take longer on a laptop. Later starts take less than a minute there.
+The command creates its own secrets, downloads the ready-made images and starts everything. If the images cannot be downloaded for your computer, it builds them from the source, which took 10 minutes on GitHub's four-core machine and can take longer on a laptop. Later starts take less than a minute there. After a build, `docker builder prune` frees most of the space; it clears the build cache of your other projects too.
 
 | To | Linux, macOS | Windows |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ The command creates its own secrets, downloads the ready-made images and starts 
 
 1. **Check-in.** Sign in as `member@demo.test` and start the check-in. When asked how to protect private entries, "Keep it simple" is the quickest. The result page shows the severity words and the suggested groups with their reasons.
 2. **Join a group.** Open the group address that the command printed, **Open demo circle**, and join it. Answers that point to risk show the crisis panel and pause group joining, which is intended.
-3. **Meet by video.** In another browser or a private window, sign in as `facilitator@demo.test`. Open the same group from both and join its session; it opens when the demo starts and lasts three hours. The facilitator lets the member in from the waiting room. After that, run the start command again for a new one.
+3. **Meet by video.** Use Chrome, which we tested. In another browser or a private window, sign in as `facilitator@demo.test`. Open the same group from both and join its session; it opens when the demo starts and lasts three hours. The facilitator lets the member in from the waiting room. After that, run the start command again for a new one.
 4. **Diary and companion.** Both work as the member. They answer with fixed stand-in text until a language model is configured ([how](infra/compose/deploy.md)).
 5. **Admin console.** Sign in as `admin@demo.test`, turn on two-factor authentication under security settings with any authenticator app, sign in again and open <http://127.0.0.1:8081/admin>.
 
@@ -99,6 +99,7 @@ You can also create your own account. Its confirmation email arrives in the loca
 | `Docker is not running` | Start Docker Desktop and wait until it says it is running |
 | `port is already allocated` or `ports are not available` | Close the program that uses port 8081, 8025 or 40000 to 40003, then run the command again |
 | A service is `unhealthy`, or the build is `killed` | Give Docker at least 8 GB of memory (Settings, Resources), then run the command again |
+| `no space left on device` | Free some disk space, or raise the disk limit in Docker Desktop (Settings, Resources), then run the command again |
 | Password not accepted | Every start sets a new one. Use the password printed last |
 | Signing in fails right after several tries | Wait a minute; sign-in is limited to five tries a minute |
 | Start again from nothing | Run the reset command, then the start command |
